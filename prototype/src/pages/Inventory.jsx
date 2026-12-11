@@ -1,0 +1,398 @@
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Boxes,
+  CalendarClock,
+  Download,
+  History,
+  PackageSearch,
+  Scale,
+  SlidersHorizontal,
+  TriangleAlert,
+  Warehouse,
+} from 'lucide-react'
+import { useAppStore } from '../store/useAppStore.js'
+import {
+  inventorySummary,
+  stockStatus,
+  STOCK_META,
+  expiryStatus,
+  movementMeta,
+  productMovements,
+} from '../services/inventoryService.js'
+import { exportInventory } from '../services/excelService.js'
+import { fmtINR, fmtQty } from '../utils/currency.js'
+import { formatDate, formatDateTime, relativeDays } from '../utils/date.js'
+import PageHeader from '../components/common/PageHeader.jsx'
+import Button from '../components/common/Button.jsx'
+import Badge from '../components/common/Badge.jsx'
+import SearchInput, { usePagination } from '../components/common/SearchInput.jsx'
+import DataTable from '../components/tables/DataTable.jsx'
+import Pagination from '../components/common/Pagination.jsx'
+import EmptyState from '../components/common/EmptyState.jsx'
+import Modal from '../components/common/Modal.jsx'
+import { Field, Input, Select } from '../components/common/Field.jsx'
+import StatCard from '../components/common/StatCard.jsx'
+import { useToast } from '../context/ToastContext.jsx'
+import { cx } from '../utils/cx.js'
+
+const TABS = [
+  { key: 'stock', label: 'Stock list', icon: Warehouse },
+  { key: 'movements', label: 'Movement history', icon: History },
+]
+
+export default function Inventory() {
+  const toast = useToast()
+  const [params] = useSearchParams()
+  const products = useAppStore((s) => s.products)
+  const settings = useAppStore((s) => s.settings)
+  const movements = useAppStore((s) => s.stockMovements)
+  const adjustStock = useAppStore((s) => s.adjustStock)
+
+  const [tab, setTab] = useState('stock')
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('All')
+  const [filter, setFilter] = useState(params.get('filter') === 'low' ? 'attention' : 'all')
+  const [mvType, setMvType] = useState('all')
+  const [adjusting, setAdjusting] = useState(null)
+  const [adjustForm, setAdjustForm] = useState({ mode: 'in', qty: '', note: '' })
+  const [adjustError, setAdjustError] = useState('')
+
+  const summary = useMemo(() => inventorySummary(products, settings), [products, settings])
+  const categories = useMemo(() => ['All', ...new Set(products.map((p) => p.category))], [products])
+
+  const stockRows = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return products
+      .filter((p) => {
+        if (category !== 'All' && p.category !== category) return false
+        const st = stockStatus(p, settings)
+        if (filter === 'attention' && st === 'ok') return false
+        if (filter === 'low' && st !== 'low') return false
+        if (filter === 'out' && st !== 'out') return false
+        if (filter === 'expiring' && !['expired', 'soon'].includes(expiryStatus(p).status)) return false
+        if (q && !`${p.name} ${p.product_id} ${p.barcode} ${p.category}`.toLowerCase().includes(q)) return false
+        return true
+      })
+      .sort((a, b) => {
+        const rank = { out: 0, low: 1, ok: 2 }
+        const diff = rank[stockStatus(a, settings)] - rank[stockStatus(b, settings)]
+        return diff !== 0 ? diff : a.name.localeCompare(b.name)
+      })
+  }, [products, query, category, filter, settings])
+
+  const stockPage = usePagination(stockRows, 12)
+
+  const movementRows = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    const byId = new Map(products.map((p) => [p.id, p]))
+    return movements
+      .filter((m) => {
+        if (mvType !== 'all' && m.type !== mvType) return false
+        if (!q) return true
+        const p = byId.get(m.productId)
+        return `${p?.name || ''} ${p?.product_id || ''} ${m.ref} ${m.note}`.toLowerCase().includes(q)
+      })
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+  }, [movements, products, mvType, query])
+
+  const mvPage = usePagination(movementRows, 15)
+  const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products])
+
+  const openAdjust = (product, mode = 'in') => {
+    setAdjusting(product)
+    setAdjustError('')
+    setAdjustForm({ mode, qty: '', note: '' })
+  }
+
+  const submitAdjust = () => {
+    if (!adjustForm.qty || Number(adjustForm.qty) <= 0) {
+      setAdjustError(adjustForm.mode === 'set' ? 'Enter the counted quantity' : 'Enter a quantity above zero')
+      return
+    }
+    const res = adjustStock({
+      productId: adjusting.id,
+      mode: adjustForm.mode,
+      qty: Number(adjustForm.qty),
+      note: adjustForm.note.trim(),
+    })
+    if (!res.ok) {
+      setAdjustError(res.error)
+      return
+    }
+    toast.success('Stock updated', `${adjusting.name} is now ${fmtQty(res.product.stock)} ${adjusting.unit}.`)
+    setAdjusting(null)
+  }
+
+  const expiryCount = products.filter((p) => ['expired', 'soon'].includes(expiryStatus(p).status)).length
+  const adjustAfter = adjusting
+    ? adjustForm.mode === 'in'
+      ? adjusting.stock + Number(adjustForm.qty || 0)
+      : adjustForm.mode === 'out'
+        ? adjusting.stock - Number(adjustForm.qty || 0)
+        : Number(adjustForm.qty || 0)
+    : 0
+
+  const stockColumns = [
+    {
+      key: 'name',
+      header: 'Product',
+      cell: (p) => (
+        <div>
+          <p className="font-medium text-slate-900">{p.name}</p>
+          <p className="font-mono text-[10.5px] text-slate-400">
+            {p.product_id} · {p.unit}
+          </p>
+        </div>
+      ),
+    },
+    { key: 'category', header: 'Category', cell: (p) => <span className="text-[12px] text-slate-600">{p.category}</span> },
+    {
+      key: 'stock',
+      header: 'On hand',
+      align: 'center',
+      cell: (p) => {
+        const st = stockStatus(p, settings)
+        return (
+          <div>
+            <p className={cx('num text-[13.5px] font-semibold', st === 'out' ? 'text-rose-600' : st === 'low' ? 'text-gold-600' : 'text-slate-900')}>
+              {fmtQty(p.stock)}
+            </p>
+            <p className="text-[10px] text-slate-400">min {fmtQty(p.min_stock)}</p>
+          </div>
+        )
+      },
+    },
+    { key: 'status', header: 'Status', align: 'center', cell: (p) => <span className={STOCK_META[stockStatus(p, settings)].className}>{STOCK_META[stockStatus(p, settings)].label}</span> },
+    { key: 'value', header: 'Cost value', align: 'right', cell: (p) => <span className="num text-[12px]">{fmtINR(p.stock * p.purchase_price)}</span> },
+    { key: 'retail', header: 'Retail value', align: 'right', cell: (p) => <span className="num text-[12px] text-slate-600">{fmtINR(p.stock * p.selling_price)}</span> },
+    {
+      key: 'expiry',
+      header: 'Expiry',
+      cell: (p) => {
+        const e = expiryStatus(p)
+        if (e.status === 'none') return <span className="text-[11px] text-slate-300">—</span>
+        return (
+          <div>
+            <p className="text-[11.5px] text-slate-700">{formatDate(p.expiry_date)}</p>
+            <span className={cx(e.className, '!px-1.5 !py-0 text-[9.5px]')}>{e.status === 'expired' ? 'Expired' : relativeDays(p.expiry_date)}</span>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'actions',
+      header: '',
+      align: 'right',
+      cell: (p) => (
+        <div className="flex justify-end gap-1">
+          <button type="button" className="btn-icon h-7 w-7" title="Stock in" onClick={() => openAdjust(p, 'in')}>
+            <ArrowDownToLine className="h-3.5 w-3.5" />
+          </button>
+          <button type="button" className="btn-icon h-7 w-7" title="Stock out" onClick={() => openAdjust(p, 'out')}>
+            <ArrowUpFromLine className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ),
+    },
+  ]
+
+  const mvColumns = [
+    { key: 'date', header: 'Date & time', cell: (m) => <span className="whitespace-nowrap text-[11px] text-slate-500">{formatDateTime(m.date)}</span> },
+    {
+      key: 'product',
+      header: 'Product',
+      cell: (m) => {
+        const p = productById.get(m.productId)
+        return (
+          <div>
+            <p className="text-[12px] font-medium text-slate-800">{p?.name || 'Removed product'}</p>
+            <p className="font-mono text-[10px] text-slate-400">{p?.product_id || m.productId}</p>
+          </div>
+        )
+      },
+    },
+    { key: 'type', header: 'Type', cell: (m) => <Badge tone={movementMeta(m.type).tone}>{movementMeta(m.type).label}</Badge> },
+    {
+      key: 'qty',
+      header: 'Change',
+      align: 'right',
+      cell: (m) => <span className={cx('num text-[12px] font-semibold', m.qty < 0 ? 'text-rose-600' : 'text-brand-700')}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>,
+    },
+    { key: 'balance', header: 'Balance', align: 'right', cell: (m) => <span className="num text-[12px]">{fmtQty(m.balance)}</span> },
+    { key: 'ref', header: 'Reference', cell: (m) => <span className="font-mono text-[10.5px] text-slate-500">{m.ref || '—'}</span> },
+    { key: 'note', header: 'Note', cell: (m) => <span className="text-[11.5px] text-slate-500">{m.note || '—'}</span> },
+  ]
+
+  return (
+    <div>
+      <PageHeader
+        title="Inventory"
+        description="Stock on hand, valuation, low-stock and expiry alerts. Every adjustment is written to the movement ledger."
+        actions={
+          <>
+            <Button variant="secondary" size="sm" icon={Download} onClick={() => { exportInventory(products, settings); toast.success('Inventory exported', 'Excel file downloaded.') }}>
+              Export
+            </Button>
+            <Button variant="primary" size="sm" icon={SlidersHorizontal} onClick={() => openAdjust(products[0], 'in')} disabled={!products.length}>
+              Adjust stock
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StatCard label="Stock value at cost" value={fmtINR(summary.costValue)} icon={Boxes} hint={`${fmtQty(summary.units)} units across ${summary.skus} SKUs`} />
+        <StatCard label="Retail value" value={fmtINR(summary.retailValue)} icon={Scale} accent="blue" hint="If everything sells at current prices" />
+        <StatCard label="Low / out of stock" value={`${summary.low} / ${summary.out}`} icon={TriangleAlert} accent="gold" hint="Products needing replenishment" />
+        <StatCard label="Expiring soon" value={fmtQty(expiryCount)} icon={CalendarClock} accent="rose" hint="Expired or within 30 days" />
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+          <div className="flex gap-0.5 rounded-lg bg-slate-100 p-0.5">
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setTab(t.key)}
+                className={cx(
+                  'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors',
+                  tab === t.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+                )}
+              >
+                <t.icon className="h-3.5 w-3.5" /> {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="hidden h-5 w-px bg-line sm:block" />
+          <SearchInput value={query} onChange={setQuery} placeholder={tab === 'stock' ? 'Search stock…' : 'Search movements, invoice…'} className="min-w-[200px] flex-1" />
+          {tab === 'stock' ? (
+            <>
+              <select className="select input-sm w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+                {categories.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+              <select className="select input-sm w-auto" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Stock filter">
+                <option value="all">All stock</option>
+                <option value="attention">Low &amp; out</option>
+                <option value="low">Low only</option>
+                <option value="out">Out only</option>
+                <option value="expiring">Expiring</option>
+              </select>
+            </>
+          ) : (
+            <select className="select input-sm w-auto" value={mvType} onChange={(e) => setMvType(e.target.value)} aria-label="Movement type">
+              <option value="all">All movements</option>
+              <option value="sale">Sales</option>
+              <option value="purchase">Purchases</option>
+              <option value="return">Returns</option>
+              <option value="adjustment">Adjustments</option>
+              <option value="import">Imports</option>
+              <option value="opening">Opening stock</option>
+            </select>
+          )}
+        </div>
+
+        {tab === 'stock' ? (
+          <>
+            <DataTable
+              columns={stockColumns}
+              rows={stockPage.pageRows}
+              empty={
+                <EmptyState
+                  icon={PackageSearch}
+                  title={products.length ? 'No stock matches these filters' : 'No products in the catalogue'}
+                  description={products.length ? 'Clear the filters to see the full stock list.' : 'Add or import products first.'}
+                  compact
+                />
+              }
+            />
+            <Pagination page={stockPage.page} totalPages={stockPage.totalPages} onChange={stockPage.setPage} total={stockPage.total} pageSize={12} label="products" />
+          </>
+        ) : (
+          <>
+            <DataTable
+              columns={mvColumns}
+              rows={mvPage.pageRows}
+              empty={<EmptyState icon={History} title="No stock movements yet" description="Sales, purchases and adjustments will appear here." compact />}
+            />
+            <Pagination page={mvPage.page} totalPages={mvPage.totalPages} onChange={mvPage.setPage} total={mvPage.total} pageSize={15} label="movements" />
+          </>
+        )}
+      </div>
+
+      <Modal
+        open={Boolean(adjusting)}
+        onClose={() => setAdjusting(null)}
+        title={adjusting ? `Adjust stock · ${adjusting.name}` : 'Adjust stock'}
+        description={adjusting ? `${adjusting.product_id} · currently ${fmtQty(adjusting.stock)} ${adjusting.unit}` : ''}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setAdjusting(null)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={submitAdjust}>
+              Save adjustment
+            </Button>
+          </>
+        }
+      >
+        {adjusting ? (
+          <div className="space-y-3">
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { key: 'in', label: 'Stock in', icon: ArrowDownToLine },
+                { key: 'out', label: 'Stock out', icon: ArrowUpFromLine },
+                { key: 'set', label: 'Stock take', icon: Scale },
+              ].map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => {
+                    setAdjustForm((f) => ({ ...f, mode: m.key, qty: '' }))
+                    setAdjustError('')
+                  }}
+                  className={cx(
+                    'flex flex-col items-center gap-1 rounded-lg border py-2.5 text-[11px] font-semibold',
+                    adjustForm.mode === m.key ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-slate-600 hover:bg-slate-50',
+                  )}
+                >
+                  <m.icon className="h-4 w-4" /> {m.label}
+                </button>
+              ))}
+            </div>
+            <Input
+              label={adjustForm.mode === 'set' ? 'Counted quantity' : 'Quantity'}
+              required
+              type="number"
+              min="0"
+              step="0.01"
+              value={adjustForm.qty}
+              onChange={(e) => setAdjustForm((f) => ({ ...f, qty: e.target.value }))}
+              error={adjustError}
+              autoFocus
+              hint={`Stock after adjustment: ${fmtQty(adjustAfter)} ${adjusting.unit}`}
+            />
+            <Field label="Reason / note" hint="Shown in the movement history.">
+              <textarea
+                className="input"
+                rows={2}
+                value={adjustForm.note}
+                onChange={(e) => setAdjustForm((f) => ({ ...f, note: e.target.value }))}
+                placeholder={adjustForm.mode === 'in' ? 'Received from supplier, found stock…' : 'Damaged, expired, cycle count…'}
+              />
+            </Field>
+            <div className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+              Every change is recorded with user, time and balance — nothing edits history in place.
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+    </div>
+  )
+}

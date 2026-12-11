@@ -1,0 +1,548 @@
+[
+ {
+  "sno": 1,
+  "name": "Tea Cup",
+  "unit": "Roll (80 pcs)",
+  "stock": "100.00",
+  "cost": "23.00",
+  "bal": "100.00",
+  "sell": "27.00"
+ },
+ {
+  "sno": 2,
+  "name": "Coffee Cup",
+  "unit": "Roll (80 pcs)",
+  "stock": "100.00",
+  "cost": "34.00",
+  "bal": "100.00",
+  "sell": "40.00"
+ },
+ {
+  "sno": 3,
+  "name": "Juice Cup",
+  "unit": "Roll (80 pcs)",
+  "stock": "20.00",
+  "cost": "50.00",
+  "bal": "20.00",
+  "sell": "65.00"
+ },
+ {
+  "sno": 4,
+  "name": "Jigarthanda Cup",
+  "unit": "Roll (50 pcs)",
+  "stock": "35.00",
+  "cost": "145.00",
+  "bal": "35.00",
+  "sell": "190.00"
+ },
+ {
+  "sno": 5,
+  "name": "Dalcha Cup",
+  "unit": "Roll (80 pcs)",
+  "stock": "60.00",
+  "cost": "80.00",
+  "bal": "60.00",
+  "sell": "110.00"
+ },
+ {
+  "sno": 6,
+  "name": "Butter Sheet (10 x 10)",
+  "unit": "1kg per Packet",
+  "stock": "30.00",
+  "cost": "75.00",
+  "bal": "30.00",
+  "sell": "85.00"
+ },
+ {
+  "sno": 7,
+  "name": "Butter Sheet (12 x 12)",
+  "unit": "1kg per Packet",
+  "stock": "30.00",
+  "cost": "75.00",
+  "bal": "30.00",
+  "sell": "85.00"
+ },
+ {
+  "sno": 8,
+  "name": "Silver Sheet (10 x 10)",
+  "unit": "1kg per Packet",
+  "stock": "1.00",
+  "cost": "55.00",
+  "bal": "1.00",
+  "sell": "65.00"
+ },
+ {
+  "sno": 9,
+  "name": "Silver Sheet (12 x 12)",
+  "unit": "1kg per Packet",
+  "stock": "45.00",
+  "cost": "55.00",
+  "bal": "45.00",
+  "sell": "65.00"
+ },
+ {
+  "sno": 10,
+  "name": "White Plate 6'",
+  "unit": "Bundle (400 pcs)",
+  "stock": "90.00",
+  "cost": "48.00",
+  "bal": "90.00",
+  "sell": "90.00"
+ },
+ {
+  "sno": 11,
+  "name": "Silver Plate 6'",
+  "unit": "Bundle (50 pcs)",
+  "stock": "-",
+  "cost": "-",
+  "sell": "-"
+ },
+ {
+  "sno": 12,
+  "name": "Silver Plate 7'",
+  "unit": "Bundle (50 pcs)",
+  "stock": "-",
+  "cost": "-",
+  "sell": "-"
+ },
+ {
+  "sno": 13,
+  "name": "Silver Plate 8'",
+  "unit": "Bundle (50 pcs)",
+  "stock": "5.00",
+  "cost": "-",
+  "bal": "5.00",
+  "sell": "-"
+ },
+ {
+  "sno": 14,
+  "name": "Silver Plate 9'",
+  "unit": "Bundle (50 pcs)",
+  "stock": "5.00",
+  "cost": "-",
+  "bal": "5.00",
+  "sell": "-"
+ },
+ {
+  "sno": 15,
+  "name": "Silver Plate 10'",
+  "unit": "Bundle (50 pcs)",
+  "stock": "5.00",
+  "cost": "-",
+  "bal": "5.00",
+  "sell": "-"
+ },
+ {
+  "sno": 16,
+  "name": "Silver Plate 12'",
+  "unit": "Bundle (50 pcs)",
+  "stock": "5.00",
+  "cost": "-",
+  "bal": "5.00",
+  "sell": "-"
+ },
+ {
+  "sno": 17,
+  "name": "Aluminium cover (5x7)",
+  "unit": "0.175/kilo",
+  "sell": "300.00"
+ },
+ {
+  "sno": 18,
+  "name": "Aluminium cover (6x8)",
+  "unit": "0.175/kilo",
+  "stock": "-",
+  "cost": "230.00",
+  "sell": "300.00"
+ },
+ {
+  "sno": 19,
+  "name": "Aluminium cover (6x9)",
+  "unit": "Kilo",
+  "stock": "-",
+  "cost": "230.00",
+  "sell": "300.00"
+ },
+ {
+  "sno": 20,
+  "name": "Aluminium cover (7x9)",
+  "unit": "Kilo",
+  "stock": "-",
+  "cost": "230.00",
+  "sell": "300.00"
+ },
+ {
+  "sno": 21,
+  "name": "Aluminium cover (7x10)",
+  "unit": "Kilo",
+  "stock": "-",
+  "cost": "230.00",
+  "sell": "300.00"
+ },
+ {
+  "sno": 22,
+  "name": "Aluminium cover (9x12)",
+  "unit": "Kilo",
+  "stock": "-",
+  "cost": "230.00",
+  "sell": "300.00"
+ },
+ {
+  "sno": 22,
+  "name": "Aluminium cover (8x10)",
+  "unit": "Kilo",
+  "stock": "-",
+  "cost": "230.00",
+  "sell": "300.00"
+ },
+ {
+  "sno": 23,
+  "name": "Biriyani Container",
+  "unit": "Box",
+  "stock": "10.00",
+  "cost": "310.00",
+  "bal": "10.00",
+  "sell": "360.00"
+ },
+ {
+  "sno": 24,
+  "name": "HM Cover 3.5x5",
+  "unit": "Packet",
+  "stock": "10.00",
+  "cost": "80.00",
+  "bal": "10.00",
+  "sell": "105.00"
+ },
+ {
+  "sno": 25,
+  "name": "Hm Cover 4x6",
+  "unit": "Packet",
+  "stock": "50.00",
+  "cost": "80.00",
+  "bal": "50.00",
+  "sell": "110.00"
+ },
+ {
+  "sno": 26,
+  "name": "HM Cover 5x7",
+  "unit": "Packet",
+  "stock": "90.00",
+  "cost": "80.00",
+  "bal": "90.00",
+  "sell": "115.00"
+ },
+ {
+  "sno": 27,
+  "name": "HM Cover 6x9",
+  "unit": "Packet",
+  "stock": "90.00",
+  "cost": "80.00",
+  "bal": "90.00",
+  "sell": "115.00"
+ },
+ {
+  "sno": 28,
+  "name": "HM cover 8x11",
+  "unit": "Packet",
+  "stock": "90.00",
+  "cost": "80.00",
+  "bal": "90.00",
+  "sell": "115.00"
+ },
+ {
+  "sno": 29,
+  "name": "Cover10x13",
+  "unit": "Bundle(10pcs)",
+  "stock": "10.00",
+  "cost": "75.00",
+  "bal": "10.00",
+  "sell": "95.00"
+ },
+ {
+  "sno": 30,
+  "name": "Cover13x16",
+  "unit": "Bundle(10pcs)",
+  "stock": "10.00",
+  "cost": "160.00",
+  "bal": "10.00",
+  "sell": "190.00"
+ },
+ {
+  "sno": 31,
+  "name": "Cover16x20",
+  "unit": "Bundle(10pcs)",
+  "stock": "10.00",
+  "cost": "280.00",
+  "bal": "10.00",
+  "sell": "350.00"
+ },
+ {
+  "sno": 32,
+  "name": "Cover17x23",
+  "unit": "Bundle(10pcs)",
+  "stock": "10.00",
+  "cost": "-",
+  "bal": "10.00"
+ },
+ {
+  "sno": 33,
+  "name": "Black cover(small)",
+  "unit": "0.500/kilo",
+  "stock": "100.00",
+  "cost": "40.00",
+  "bal": "100.00",
+  "sell": "55.00"
+ },
+ {
+  "sno": 34,
+  "name": "Black Cover(big)",
+  "unit": "0.500/kilo",
+  "stock": "100.00",
+  "cost": "40.00",
+  "bal": "100.00",
+  "sell": "55.00"
+ },
+ {
+  "sno": 35,
+  "name": "Tomato Sauce",
+  "unit": "Bottle",
+  "stock": "15.00",
+  "cost": "28.00",
+  "bal": "15.00",
+  "sell": "45.00"
+ },
+ {
+  "sno": 36,
+  "name": "Tomato Sauce",
+  "unit": "Bundle(100pcs)",
+  "stock": "48.00",
+  "cost": "48.00",
+  "bal": "48.00",
+  "sell": "65.00"
+ },
+ {
+  "sno": 37,
+  "name": "Green Chilli Sauce",
+  "unit": "Bottle",
+  "stock": "24.00",
+  "cost": "28.00",
+  "bal": "24.00",
+  "sell": "45.00"
+ },
+ {
+  "sno": 38,
+  "name": "Green Chilli Sauce",
+  "unit": "Bundle(100pcs)",
+  "stock": "36.00",
+  "cost": "48.00",
+  "bal": "36.00",
+  "sell": "65.00"
+ },
+ {
+  "sno": 39,
+  "name": "Soya Sauce",
+  "unit": "Bottle",
+  "stock": "24.00",
+  "cost": "38.00",
+  "bal": "24.00",
+  "sell": "45.00"
+ },
+ {
+  "sno": 40,
+  "name": "Dark Soya",
+  "unit": "Bottle",
+  "stock": "5.00",
+  "cost": "40.00",
+  "bal": "5.00",
+  "sell": "50.00"
+ },
+ {
+  "sno": 41,
+  "name": "Vinegar",
+  "unit": "Bottle",
+  "stock": "24.00",
+  "cost": "18.00",
+  "bal": "24.00",
+  "sell": "25.00"
+ },
+ {
+  "sno": 42,
+  "name": "Red Chilli Sauce",
+  "unit": "Bottle",
+  "stock": "5.00",
+  "cost": "40.00",
+  "bal": "5.00",
+  "sell": "50.00"
+ },
+ {
+  "sno": 43,
+  "name": "Broom 5g",
+  "unit": "Pcs",
+  "stock": "20.00",
+  "cost": "86.00",
+  "bal": "20.00",
+  "sell": "120.00"
+ },
+ {
+  "sno": 44,
+  "name": "Broom 5D",
+  "unit": "Pcs",
+  "stock": "20.00",
+  "cost": "82.00",
+  "bal": "20.00",
+  "sell": "100.00"
+ },
+ {
+  "sno": 45,
+  "name": "Mop",
+  "unit": "Pcs",
+  "stock": "25.00",
+  "cost": "105.00",
+  "bal": "25.00",
+  "sell": "150.00"
+ },
+ {
+  "sno": 46,
+  "name": "Wiper",
+  "unit": "Pcs",
+  "stock": "6.00",
+  "cost": "85.00",
+  "bal": "6.00",
+  "sell": "120.00"
+ },
+ {
+  "sno": 47,
+  "name": "Celling Brush",
+  "unit": "Pcs",
+  "stock": "10.00",
+  "cost": "68.00",
+  "bal": "10.00",
+  "sell": "110.00"
+ },
+ {
+  "sno": 48,
+  "name": "White Brush",
+  "unit": "Pcs",
+  "stock": "1.00",
+  "cost": "95.00",
+  "bal": "1.00",
+  "sell": "130.00"
+ },
+ {
+  "sno": 49,
+  "name": "Bathroom brush",
+  "unit": "Pcs",
+  "stock": "7.00",
+  "cost": "45.00",
+  "bal": "7.00",
+  "sell": "85.00"
+ },
+ {
+  "sno": 50,
+  "name": "Round Bathroom Brush",
+  "unit": "Pcs",
+  "stock": "7.00",
+  "cost": "50.00",
+  "bal": "7.00",
+  "sell": "80.00"
+ },
+ {
+  "sno": 51,
+  "name": "Paper Roll",
+  "unit": "Roll",
+  "stock": "148.00",
+  "cost": "72.00",
+  "bal": "148.00",
+  "sell": "110.00"
+ },
+ {
+  "sno": 52,
+  "name": "Aluminium Roll",
+  "unit": "Roll",
+  "stock": "6.00",
+  "cost": "80.00",
+  "bal": "6.00",
+  "sell": "130.00"
+ },
+ {
+  "sno": 53,
+  "name": "Cling Wrap roll BIG",
+  "unit": "Roll",
+  "stock": "6.00",
+  "cost": "50.00",
+  "bal": "6.00",
+  "sell": "80.00"
+ },
+ {
+  "sno": 54,
+  "name": "Cling Wrap roll SMALL",
+  "unit": "Roll",
+  "stock": "7.00",
+  "cost": "30.00",
+  "bal": "7.00",
+  "sell": "60.00"
+ },
+ {
+  "sno": 55,
+  "name": "Spoon SMALL",
+  "unit": "Packet",
+  "stock": "10.00",
+  "cost": "17.00",
+  "bal": "10.00",
+  "sell": "25.00"
+ },
+ {
+  "sno": 56,
+  "name": "Spoon MEDIUM",
+  "unit": "Packet",
+  "stock": "10.00",
+  "cost": "-",
+  "bal": "10.00",
+  "sell": "-"
+ },
+ {
+  "sno": 57,
+  "name": "Spoon LARGE",
+  "unit": "Packet",
+  "stock": "10.00",
+  "cost": "-",
+  "bal": "10.00",
+  "sell": "-"
+ },
+ {
+  "sno": 58,
+  "name": "Soup Spoon",
+  "unit": "Packet",
+  "stock": "10.00",
+  "cost": "45.00",
+  "bal": "10.00",
+  "sell": "55.00"
+ },
+ {
+  "sno": 59,
+  "name": "TATA salt",
+  "unit": "Packet",
+  "stock": "9.00",
+  "cost": "25.00",
+  "bal": "9.00",
+  "sell": "30.00"
+ },
+ {
+  "sno": 60,
+  "name": "Pepper White",
+  "unit": "Packet",
+  "stock": "20.00",
+  "cost": "45.00",
+  "bal": "20.00",
+  "sell": "65.00"
+ },
+ {
+  "sno": 61,
+  "name": "Pepper Black",
+  "unit": "Packet",
+  "stock": "60.00",
+  "cost": "45.00",
+  "bal": "60.00",
+  "sell": "65.00"
+ }
+]

@@ -1,0 +1,550 @@
+/**
+ * Demo catalogue + deterministic sample transactions.
+ *
+ * The first 62 rows come from the store's real "Aaliya Traders Stock list"
+ * (name, pack/unit, cost price, selling price, available quantity). Rows with
+ * no printed price were given sample prices and are clearly demo data. A further
+ * 38 household/retail lines bring the sample catalogue to 100 products so the
+ * dashboard, reports and low-stock alerts have realistic spread.
+ *
+ * Nothing here is random at runtime: a fixed seed keeps charts and totals stable
+ * across reloads and machines.
+ */
+import { computeBillTotals } from '../utils/gst.js'
+import { buildInvoiceNo } from '../utils/invoice.js'
+import { nowISO, todayKey, addDays, dateKey } from '../utils/date.js'
+
+/* ------------------------------------------------------------------ rng */
+function mulberry32(seed) {
+  let a = seed >>> 0
+  return function rng() {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)]
+const between = (rng, min, max) => min + Math.floor(rng() * (max - min + 1))
+
+/* ------------------------------------------------------------- catalogue */
+const CATEGORY_META = {
+  'Cup Items': { gst: 18, brand: 'Aaliya', prefix: 'CUP' },
+  'Foil & Sheets': { gst: 18, brand: 'FreshWrap', prefix: 'FSH' },
+  'Plates & Bowls': { gst: 18, brand: 'Aaliya', prefix: 'PLT' },
+  Packaging: { gst: 18, brand: 'PackPro', prefix: 'PKG' },
+  'Sauces & Condiments': { gst: 12, brand: "Ching's", prefix: 'SAU' },
+  Cleaning: { gst: 18, brand: 'Scotch-Brite', prefix: 'CLN' },
+  Cutlery: { gst: 18, brand: 'Aaliya', prefix: 'CTL' },
+  'Rolls & Wraps': { gst: 18, brand: 'FreshWrap', prefix: 'ROL' },
+  Grocery: { gst: 5, brand: 'Tata', prefix: 'GRO' },
+  Beverages: { gst: 12, brand: 'Amul', prefix: 'BEV' },
+  Snacks: { gst: 12, brand: 'Britannia', prefix: 'SNK' },
+  'Dairy & Bakery': { gst: 5, brand: 'Amul', prefix: 'DRY' },
+  'Personal Care': { gst: 18, brand: 'Dettol', prefix: 'PRS' },
+  Stationery: { gst: 12, brand: 'Classmate', prefix: 'STA' },
+  Household: { gst: 18, brand: 'GoodHome', prefix: 'HHD' },
+}
+
+export const CATEGORY_NAMES = Object.keys(CATEGORY_META)
+
+// [name, category, unit, cost ₹, sell ₹, stock, gst?]
+const REAL_STOCK = [
+  ['Tea Cup', 'Cup Items', 'Roll', 23, 27, 100],
+  ['Coffee Cup', 'Cup Items', 'Roll', 34, 40, 100],
+  ['Juice Cup', 'Cup Items', 'Roll', 50, 65, 20],
+  ['Jigarthanda Cup', 'Cup Items', 'Roll', 145, 190, 35],
+  ['Dalcha Cup', 'Cup Items', 'Roll', 80, 110, 60],
+  ['Butter Sheet (10 x 10)', 'Foil & Sheets', 'Packet', 75, 85, 30],
+  ['Butter Sheet (12 x 12)', 'Foil & Sheets', 'Packet', 75, 85, 30],
+  ['Silver Sheet (10 x 10)', 'Foil & Sheets', 'Packet', 55, 65, 1],
+  ['Silver Sheet (12 x 12)', 'Foil & Sheets', 'Packet', 55, 65, 45],
+  ["White Plate 6'", 'Plates & Bowls', 'Bundle', 48, 90, 90],
+  ["Silver Plate 6'", 'Plates & Bowls', 'Bundle', 72, 110, 0],
+  ["Silver Plate 7'", 'Plates & Bowls', 'Bundle', 82, 125, 0],
+  ["Silver Plate 8'", 'Plates & Bowls', 'Bundle', 95, 145, 5],
+  ["Silver Plate 9'", 'Plates & Bowls', 'Bundle', 110, 165, 5],
+  ["Silver Plate 10'", 'Plates & Bowls', 'Bundle', 128, 195, 5],
+  ["Silver Plate 12'", 'Plates & Bowls', 'Bundle', 152, 230, 5],
+  ['Aluminium cover (5x7)', 'Packaging', 'Kilo', 230, 300, 0],
+  ['Aluminium cover (6x8)', 'Packaging', 'Kilo', 230, 300, 0],
+  ['Aluminium cover (6x9)', 'Packaging', 'Kilo', 230, 300, 0],
+  ['Aluminium cover (7x9)', 'Packaging', 'Kilo', 230, 300, 0],
+  ['Aluminium cover (7x10)', 'Packaging', 'Kilo', 230, 300, 0],
+  ['Aluminium cover (9x12)', 'Packaging', 'Kilo', 230, 300, 0],
+  ['Aluminium cover (8x10)', 'Packaging', 'Kilo', 230, 300, 0],
+  ['Biriyani Container', 'Packaging', 'Box', 310, 360, 10],
+  ['HM Cover 3.5x5', 'Packaging', 'Packet', 80, 105, 10],
+  ['Hm Cover 4x6', 'Packaging', 'Packet', 80, 110, 50],
+  ['HM Cover 5x7', 'Packaging', 'Packet', 80, 115, 90],
+  ['HM Cover 6x9', 'Packaging', 'Packet', 80, 115, 90],
+  ['HM cover 8x11', 'Packaging', 'Packet', 80, 115, 90],
+  ['Cover10x13', 'Packaging', 'Bundle', 75, 95, 10],
+  ['Cover13x16', 'Packaging', 'Bundle', 160, 190, 10],
+  ['Cover16x20', 'Packaging', 'Bundle', 280, 350, 10],
+  ['Cover17x23', 'Packaging', 'Bundle', 320, 400, 10],
+  ['Black cover (small)', 'Packaging', 'Kilo', 40, 55, 100],
+  ['Black Cover (big)', 'Packaging', 'Kilo', 40, 55, 100],
+  ['Tomato Sauce (Bottle)', 'Sauces & Condiments', 'Bottle', 28, 45, 15],
+  ['Tomato Sauce (Bundle)', 'Sauces & Condiments', 'Bundle', 48, 65, 48],
+  ['Green Chilli Sauce (Bottle)', 'Sauces & Condiments', 'Bottle', 28, 45, 24],
+  ['Green Chilli Sauce (Bundle)', 'Sauces & Condiments', 'Bundle', 48, 65, 36],
+  ['Soya Sauce', 'Sauces & Condiments', 'Bottle', 38, 45, 24],
+  ['Dark Soya', 'Sauces & Condiments', 'Bottle', 40, 50, 5],
+  ['Vinegar', 'Sauces & Condiments', 'Bottle', 18, 25, 24],
+  ['Red Chilli Sauce', 'Sauces & Condiments', 'Bottle', 40, 50, 5],
+  ['Broom 5g', 'Cleaning', 'Piece', 86, 120, 20],
+  ['Broom 5D', 'Cleaning', 'Piece', 82, 100, 20],
+  ['Mop', 'Cleaning', 'Piece', 105, 150, 25],
+  ['Wiper', 'Cleaning', 'Piece', 85, 120, 6],
+  ['Celling Brush', 'Cleaning', 'Piece', 68, 110, 10],
+  ['White Brush', 'Cleaning', 'Piece', 95, 130, 1],
+  ['Bathroom brush', 'Cleaning', 'Piece', 45, 85, 7],
+  ['Round Bathroom Brush', 'Cleaning', 'Piece', 50, 80, 7],
+  ['Paper Roll', 'Rolls & Wraps', 'Roll', 72, 110, 148],
+  ['Aluminium Roll', 'Rolls & Wraps', 'Roll', 80, 130, 6],
+  ['Cling Wrap roll BIG', 'Rolls & Wraps', 'Roll', 50, 80, 6],
+  ['Cling Wrap roll SMALL', 'Rolls & Wraps', 'Roll', 30, 60, 7],
+  ['Spoon SMALL', 'Cutlery', 'Packet', 17, 25, 10],
+  ['Spoon MEDIUM', 'Cutlery', 'Packet', 15, 25, 10],
+  ['Spoon LARGE', 'Cutlery', 'Packet', 20, 30, 10],
+  ['Soup Spoon', 'Cutlery', 'Packet', 45, 55, 10],
+  ['TATA salt', 'Grocery', 'Packet', 25, 30, 9],
+  ['Pepper White', 'Grocery', 'Packet', 45, 65, 20],
+  ['Pepper Black', 'Grocery', 'Packet', 45, 65, 60],
+]
+
+const RETAIL_ROWS = [
+  ['Tata Tea Premium 250g', 'Beverages', 'Packet', 120, 150, 40, 5, 'Tata Tea'],
+  ['Nescafe Classic 50g', 'Beverages', 'Piece', 190, 230, 25, 18, 'Nescafe'],
+  ['Amul Taaza Milk 1L', 'Beverages', 'Packet', 62, 68, 60, 0, 'Amul'],
+  ['Real Orange Juice 1L', 'Beverages', 'Bottle', 95, 120, 35, 12, 'Real'],
+  ['Coca-Cola 750ml', 'Beverages', 'Bottle', 34, 40, 48, 28, 'Coca-Cola'],
+  ['Bisleri Water 1L', 'Beverages', 'Bottle', 12, 20, 120, 18, 'Bisleri'],
+  ['Lays Classic 52g', 'Snacks', 'Packet', 15, 20, 200, 12, 'Lays'],
+  ['Kurkure Masala 90g', 'Snacks', 'Packet', 20, 25, 150, 12, 'Kurkure'],
+  ['Parle-G 250g', 'Snacks', 'Packet', 23, 30, 80, 18, 'Parle'],
+  ['Good Day Cashew 200g', 'Snacks', 'Packet', 35, 45, 70, 18, 'Britannia'],
+  ['Haldiram Bhujia 200g', 'Snacks', 'Packet', 42, 55, 40, 12, 'Haldiram'],
+  ['Dairy Milk 55g', 'Snacks', 'Piece', 35, 45, 100, 18, 'Cadbury'],
+  ['Amul Butter 500g', 'Dairy & Bakery', 'Packet', 265, 295, 30, 12, 'Amul'],
+  ['Amul Cheese Slices 200g', 'Dairy & Bakery', 'Packet', 125, 150, 25, 12, 'Amul'],
+  ['Britannia Brown Bread 400g', 'Dairy & Bakery', 'Packet', 25, 40, 20, 5, 'Britannia'],
+  ['Aashirvaad Atta 5kg', 'Grocery', 'Packet', 250, 310, 35, 0, 'Aashirvaad'],
+  ['India Gate Basmati 5kg', 'Grocery', 'Packet', 480, 560, 25, 5, 'India Gate'],
+  ['Fortune Sunflower Oil 1L', 'Grocery', 'Bottle', 130, 155, 45, 5, 'Fortune'],
+  ['Toor Dal 1kg', 'Grocery', 'Packet', 135, 160, 50, 0, 'Aaliya'],
+  ['Sugar 1kg', 'Grocery', 'Packet', 42, 52, 60, 5, 'Madhur'],
+  ['Iodised Salt 1kg', 'Grocery', 'Packet', 18, 25, 80, 0, 'Tata'],
+  ['Turmeric Powder 200g', 'Grocery', 'Packet', 32, 42, 55, 5, 'Everest'],
+  ['Colgate Strong Teeth 200g', 'Personal Care', 'Piece', 88, 105, 40, 18, 'Colgate'],
+  ['Dove Shampoo 340ml', 'Personal Care', 'Bottle', 280, 340, 22, 18, 'Dove'],
+  ['Lux Soap 100g', 'Personal Care', 'Piece', 32, 45, 75, 18, 'Lux'],
+  ['Dettol Handwash 200ml', 'Personal Care', 'Bottle', 55, 70, 36, 18, 'Dettol'],
+  ['Surf Excel 1kg', 'Personal Care', 'Packet', 105, 130, 42, 18, 'Surf Excel'],
+  ['Vim Dishwash Liquid 500ml', 'Household', 'Bottle', 110, 140, 30, 18, 'Vim'],
+  ['Garbage Bags 30L', 'Household', 'Packet', 55, 75, 44, 18, 'GoodHome'],
+  ['Mosquito Repellent Refill', 'Household', 'Piece', 65, 85, 28, 18, 'GoodKnight'],
+  ['Match Box (10 pack)', 'Household', 'Packet', 20, 30, 60, 18, 'Homelite'],
+  ['Classmate Notebook 200pg', 'Stationery', 'Piece', 45, 60, 65, 12, 'Classmate'],
+  ['Reynolds Pen (10 pack)', 'Stationery', 'Packet', 50, 70, 40, 12, 'Reynolds'],
+  ['A4 Paper 500 sheets', 'Stationery', 'Bundle', 280, 350, 25, 12, 'JK Copier'],
+  ['Fevicol 200g', 'Stationery', 'Piece', 65, 85, 18, 18, 'Fevicol'],
+  ['Stapler 24/6', 'Stationery', 'Piece', 95, 140, 15, 18, 'Kangaro'],
+  ['File Folder', 'Stationery', 'Piece', 12, 20, 50, 12, 'Solo'],
+  ['Cello Tape 1 inch', 'Stationery', 'Piece', 25, 40, 35, 18, 'Cello'],
+  ['Aluminium Foil 72m', 'Household', 'Piece', 210, 265, 20, 18, 'FreshWrap'],
+]
+
+/** Normalise the PDF-ish stock towards a 100-product catalogue. */
+export function buildCatalogue() {
+  const rows = [...REAL_STOCK, ...RETAIL_ROWS].slice(0, 100)
+  const seqByPrefix = {}
+  return rows.map((row, i) => {
+    const [name, category, unit, cost, sell, stock, gstOverride, brandOverride] = row
+    const meta = CATEGORY_META[category] || CATEGORY_META.Household
+    seqByPrefix[meta.prefix] = (seqByPrefix[meta.prefix] || 0) + 1
+    const seq = String(i + 1).padStart(4, '0')
+    return {
+      id: `p-${String(i + 1).padStart(4, '0')}`,
+      product_id: `${meta.prefix}-${String(seqByPrefix[meta.prefix]).padStart(3, '0')}`,
+      barcode: `89012${String(1000000 + i * 37).slice(-7)}${String(i + 1).padStart(2, '0')}`.slice(0, 13),
+      name,
+      category,
+      brand: brandOverride || meta.brand,
+      unit,
+      purchase_price: Math.round(cost * 100),
+      selling_price: Math.round(sell * 100),
+      mrp: Math.round(sell * 1.05 * 100),
+      gst_percentage: gstOverride ?? meta.gst,
+      stock: stock,
+      min_stock: stock >= 50 ? 10 : stock >= 10 ? 5 : 2,
+      expiry_date: ['Dairy & Bakery', 'Beverages', 'Snacks', 'Grocery'].includes(category)
+        ? dateKey(addDays(new Date(), between(mulberry32(i + 7), -4, 210)))
+        : '',
+      is_sample: true,
+      created_at: addDays(new Date(), -between(mulberry32(i + 3), 120, 300)).toISOString(),
+      updated_at: nowISO(),
+      seq,
+    }
+  })
+}
+
+/* ------------------------------------------------------------- customers */
+const CUSTOMERS = [
+  ['Ramesh Kumar', '9840012345', '33AABCR1234F1Z5', '12, Anna Salai, Chennai 600002'],
+  ['Fathima Begum', '9841122334', '', '4/77, Big Street, Triplicane, Chennai 600005'],
+  ['Suresh Menon', '9445566778', '33AACSM5678K1Z2', '22, NSC Bose Road, Chennai 600001'],
+  ['Anitha Store', '9789012345', '33AAGFA9012L1Z9', '88, Bazaar Road, Mylapore, Chennai 600004'],
+  ['Mohammed Irfan', '9600123456', '', '5, Peters Road, Royapettah, Chennai 600014'],
+  ['Lakshmi Narayanan', '9444332211', '33AAJPN3456M1Z4', '17, Gandhi Nagar, Adyar, Chennai 600020'],
+  ['Priya Darshini', '9884455667', '', '3A, Lake View Road, Nungambakkam, Chennai 600034'],
+  ['Hotel Saravana', '9840099887', '33AAECS7788N1Z6', '45, Usman Road, T. Nagar, Chennai 600017'],
+  ['Karthik Raja', '9500778899', '', '9, Kamaraj Salai, Saidapet, Chennai 600015'],
+  ['Deepa Traders', '9789900112', '33AAFFD1122P1Z3', '120, Mint Street, Sowcarpet, Chennai 600079'],
+]
+
+const SUPPLIERS = [
+  ['Sri Balaji Packaging', 'N. Ganesh', '9840203040', 'sales@sribalajipack.in', '33AABCB1234C1Z8', '14, Godown Street, Chennai 600001'],
+  ['Chennai Paper Mart', 'S. Priya', '9445121212', 'orders@chennaipaper.in', '33AACCC5678D1Z5', '7, Paper Mills Road, Perambur, Chennai 600011'],
+  ['Southern Foods Dist.', 'K. Ravi', '9789030303', 'ravi@southernfoods.in', '33AADCS9012E1Z1', '55, Whites Road, Chennai 600014'],
+  ['Aaliya Wholesale', 'A. Hameed', '9600543210', 'wholesale@aaliya.in', '33AAECA3456F1Z7', '2, Elephant Gate, Chennai 600079'],
+  ['Clean Home Supplies', 'M. Divya', '9884070707', 'hello@cleanhome.in', '33AAFCH7890G1Z4', '31, Jawaharlal Nehru Road, Chennai 600032'],
+]
+
+/* ---------------------------------------------------------------- seed */
+export const DEFAULT_SETTINGS = {
+  storeName: 'Aaliya Traders',
+  tagline: 'Department Store · Wholesale & Retail',
+  address: '2, Elephant Gate Street, Sowcarpet, Chennai 600079',
+  phone: '044-2528 4410',
+  gstin: '33AAECA3456F1Z7',
+  invoicePrefix: 'INV',
+  nextInvoiceNumber: 1001,
+  receiptWidth: '80',
+  currency: 'INR',
+  defaultGst: 18,
+  priceIncludesTax: false,
+  lowStockThreshold: 5,
+  cashier: 'Counter 1',
+  thankYouMessage: 'Thank you for shopping with Aaliya Traders. Please visit again!',
+  terms: 'Goods once sold are only exchangeable within 7 days with this invoice.',
+  enableRoundOff: false,
+  created_at: addDays(new Date(), -320).toISOString(),
+  updated_at: nowISO(),
+}
+
+export function buildDemoDataset() {
+  const rng = mulberry32(20260311)
+  const products = buildCatalogue()
+  const categories = CATEGORY_NAMES.map((name, i) => ({
+    id: `cat-${String(i + 1).padStart(2, '0')}`,
+    name,
+    description: `${name} department`,
+    created_at: addDays(new Date(), -300).toISOString(),
+  }))
+
+  const customers = CUSTOMERS.map(([name, phone, gstin, address], i) => ({
+    id: `c-${String(i + 1).padStart(3, '0')}`,
+    code: `CUST-${String(i + 1).padStart(3, '0')}`,
+    name,
+    phone,
+    gstin,
+    email: '',
+    address,
+    created_at: addDays(new Date(), -between(rng, 20, 200)).toISOString(),
+  }))
+
+  const suppliers = SUPPLIERS.map(([name, contact, phone, email, gstin, address], i) => ({
+    id: `s-${String(i + 1).padStart(3, '0')}`,
+    code: `SUP-${String(i + 1).padStart(3, '0')}`,
+    name,
+    contact_person: contact,
+    phone,
+    email,
+    gstin,
+    address,
+    created_at: addDays(new Date(), -between(rng, 60, 300)).toISOString(),
+  }))
+
+  const settings = { ...DEFAULT_SETTINGS }
+
+
+  /* -------- purchases (last 5 months) */
+  const purchases = []
+  let purchaseSeq = 1
+  suppliers.forEach((supplier, si) => {
+    for (let week = 0; week < 2; week += 1) {
+      const date = addDays(new Date(), -(si * 18 + week * 9 + 6))
+      const chosen = []
+      const used = new Set()
+      const count = between(rng, 2, 5)
+      while (chosen.length < count) {
+        const p = pick(rng, products)
+        if (used.has(p.id)) continue
+        used.add(p.id)
+        chosen.push(p)
+      }
+      const items = chosen.map((p) => ({
+        productId: p.id,
+        name: p.name,
+        barcode: p.barcode,
+        unit: p.unit,
+        qty: between(rng, 5, 30),
+        purchase_price: p.purchase_price,
+        gstRate: p.gst_percentage,
+      }))
+      const totals = computeBillTotals(items, { inclusive: settings.priceIncludesTax })
+      const lineItems = items.map((it, i) => ({
+        productId: it.productId,
+        name: it.name,
+        barcode: it.barcode,
+        unit: it.unit,
+        qty: it.qty,
+        purchase_price: it.purchase_price,
+        gst_rate: it.gstRate,
+        taxable: totals.lines[i].finalTaxable,
+        tax: totals.lines[i].finalTax,
+        line_total: totals.lines[i].lineTotal,
+      }))
+      purchases.push({
+        id: `pur-${String(purchaseSeq).padStart(3, '0')}`,
+        purchase_no: `PUR-${date.getFullYear()}-${String(purchaseSeq).padStart(4, '0')}`,
+        supplier_id: supplier.id,
+        supplier_name: supplier.name,
+        date: date.toISOString(),
+        items: lineItems,
+        subtotal: totals.subtotal,
+        tax: totals.tax,
+        total: totals.total,
+        payment_status: 'paid',
+        created_at: date.toISOString(),
+      })
+      purchaseSeq += 1
+    }
+  })
+
+  /* -------- adjustments */
+  const adjustments = [
+    {
+      id: 'adj-001',
+      date: addDays(new Date(), -19).toISOString(),
+      type: 'adjustment',
+      note: 'Damaged in transit — written off',
+      items: [
+        { productId: products[5].id, qtyDelta: -2 },
+        { productId: products[45].id, qtyDelta: -1 },
+      ],
+    },
+    {
+      id: 'adj-002',
+      date: addDays(new Date(), -8).toISOString(),
+      type: 'adjustment',
+      note: 'Monthly cycle count correction',
+      items: [
+        { productId: products[20].id, qtyDelta: 4 },
+        { productId: products[60].id, qtyDelta: -3 },
+      ],
+    },
+  ]
+
+  /* -------- sales across 150 days */
+  const sales = []
+  let invNo = settings.nextInvoiceNumber
+  const paymentMix = ['cash', 'cash', 'cash', 'upi', 'upi', 'card', 'split']
+  const weightedProducts = products.filter((p) => p.stock > 0)
+
+  for (let dayOffset = 149; dayOffset >= 0; dayOffset -= 1) {
+    const day = addDays(new Date(), -dayOffset)
+    const dow = day.getDay()
+    const bills = between(rng, dow === 0 || dow === 6 ? 4 : 2, dow === 0 ? 8 : 6)
+    for (let b = 0; b < bills; b += 1) {
+      const date = new Date(day)
+      date.setHours(between(rng, 9, 20), between(rng, 0, 59), between(rng, 0, 59), 0)
+      const lineCount = between(rng, 1, 4)
+      const used = new Set()
+      const rawItems = []
+      while (rawItems.length < lineCount) {
+        const p = pick(rng, weightedProducts)
+        if (used.has(p.id)) continue
+        used.add(p.id)
+        const maxQty = ['Kilo', 'Kg'].includes(p.unit) ? 2 : 4
+        rawItems.push({
+          price: p.selling_price,
+          qty: between(rng, 1, maxQty),
+          discountPct: rng() < 0.12 ? pick(rng, [5, 10]) : 0,
+          gstRate: p.gst_percentage,
+          product: p,
+        })
+      }
+      const billDiscountPct = rng() < 0.1 ? 5 : 0
+      const totals = computeBillTotals(rawItems, {
+        inclusive: settings.priceIncludesTax,
+        billDiscountPct,
+      })
+      const items = rawItems.map((it, i) => {
+        const l = totals.lines[i]
+        return {
+          productId: it.product.id,
+          name: it.product.name,
+          barcode: it.product.barcode,
+          sku: it.product.product_id,
+          unit: it.product.unit,
+          qty: it.qty,
+          price: it.price,
+          cost_price: it.product.purchase_price,
+          discount_pct: it.discountPct,
+          gst_rate: it.gstRate,
+          taxable: l.finalTaxable,
+          tax: l.finalTax,
+          line_total: l.lineTotal,
+        }
+      })
+      const method = pick(rng, paymentMix)
+      let splits
+      if (method === 'split') {
+        const cashPart = Math.round(totals.total * 0.4)
+        splits = [
+          { method: 'cash', amount: cashPart },
+          { method: 'upi', amount: totals.total - cashPart },
+        ]
+      } else {
+        splits = [{ method, amount: totals.total }]
+      }
+      const received = method === 'cash' ? Math.ceil(totals.total / 1000) * 1000 : totals.total
+      sales.push({
+        id: `sale-${String(sales.length + 1).padStart(4, '0')}`,
+        client_id: `seed-${sales.length + 1}`,
+        invoice_no: buildInvoiceNo({ prefix: settings.invoicePrefix, number: invNo, date }),
+        date: date.toISOString(),
+        customer_id: rng() < 0.35 ? pick(rng, customers).id : null,
+        cashier: pick(rng, ['Counter 1', 'Counter 2']),
+        items,
+        subtotal: totals.subtotal,
+        item_discount: totals.itemDiscount,
+        bill_discount: totals.billDiscount,
+        taxable: totals.taxable,
+        tax: totals.tax,
+        total: totals.total,
+        payment: {
+          method,
+          splits,
+          received,
+          change: Math.max(0, received - totals.total),
+        },
+        status: 'completed',
+        created_at: date.toISOString(),
+      })
+      invNo += 1
+    }
+  }
+
+  /* -------- opening stock + movement replay */
+  const agg = new Map()
+  const touch = (id) => {
+    if (!agg.has(id)) agg.set(id, { sold: 0, purchased: 0, adjusted: 0 })
+    return agg.get(id)
+  }
+  sales.forEach((s) => s.items.forEach((it) => (touch(it.productId).sold += it.qty)))
+  purchases.forEach((p) => p.items.forEach((it) => (touch(it.productId).purchased += it.qty)))
+  adjustments.forEach((a) => a.items.forEach((it) => (touch(it.productId).adjusted += it.qtyDelta)))
+
+  const movements = []
+  let mvSeq = 1
+  const pushMovement = (productId, date, type, qty, balance, ref, note) => {
+    movements.push({
+      id: `mv-${String(mvSeq).padStart(5, '0')}`,
+      productId,
+      date: new Date(date).toISOString(),
+      type,
+      qty,
+      balance,
+      ref,
+      note,
+    })
+    mvSeq += 1
+  }
+
+  const openingByProduct = new Map()
+  products.forEach((p) => {
+    const a = touch(p.id)
+    const opening = Math.max(0, p.stock - a.purchased + a.sold - a.adjusted)
+    openingByProduct.set(p.id, opening)
+    p.stock = Math.max(0, opening + a.purchased - a.sold + a.adjusted)
+    p.opening_stock = opening
+    pushMovement(
+      p.id,
+      addDays(new Date(), -151),
+      'opening',
+      opening,
+      opening,
+      'OPENING',
+      'Opening stock carried forward',
+    )
+  })
+
+  const events = []
+  purchases.forEach((p) => events.push({ date: p.date, kind: 'purchase', doc: p }))
+  sales.forEach((s) => events.push({ date: s.date, kind: 'sale', doc: s }))
+  adjustments.forEach((a) => events.push({ date: a.date, kind: 'adjustment', doc: a }))
+  events.sort((a, b) => new Date(a.date) - new Date(b.date))
+
+  const balance = new Map(products.map((p) => [p.id, openingByProduct.get(p.id)]))
+  events.forEach((ev) => {
+    if (ev.kind === 'sale') {
+      ev.doc.items.forEach((it) => {
+        const next = (balance.get(it.productId) || 0) - it.qty
+        balance.set(it.productId, next)
+        pushMovement(it.productId, ev.date, 'sale', -it.qty, next, ev.doc.invoice_no, `Sold on ${ev.doc.invoice_no}`)
+      })
+    } else if (ev.kind === 'purchase') {
+      ev.doc.items.forEach((it) => {
+        const next = (balance.get(it.productId) || 0) + it.qty
+        balance.set(it.productId, next)
+        pushMovement(it.productId, ev.date, 'purchase', it.qty, next, ev.doc.purchase_no, `Received from ${ev.doc.supplier_name}`)
+      })
+    } else {
+      ev.doc.items.forEach((it) => {
+        const next = (balance.get(it.productId) || 0) + it.qtyDelta
+        balance.set(it.productId, next)
+        pushMovement(it.productId, ev.date, 'adjustment', it.qtyDelta, next, ev.doc.id.toUpperCase(), ev.doc.note)
+      })
+    }
+  })
+  movements.sort((a, b) => new Date(b.date) - new Date(a.date))
+
+  const totalStockValue = products.reduce((s, p) => s + p.stock * p.purchase_price, 0)
+
+  return {
+    schemaVersion: 2,
+    seeded: true,
+    demo: true,
+    products,
+    categories,
+    customers,
+    suppliers,
+    purchases,
+    sales,
+    returns: [],
+    stockMovements: movements,
+    settings: { ...settings, nextInvoiceNumber: invNo },
+    counters: { return: 0 },
+    meta: {
+      createdAt: nowISO(),
+      updatedAt: nowISO(),
+      sampleLabel: 'SAMPLE DATA',
+      totalStockValue,
+    },
+  }
+}
+
+/** Small helper used by Settings → reset confirmation. */
+export function demoCounts() {
+  return { products: 100, customers: 10, suppliers: 5 }
+}
+
+export function todayKeySafe() {
+  return todayKey()
+}

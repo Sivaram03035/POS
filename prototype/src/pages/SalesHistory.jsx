@@ -1,0 +1,361 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  CalendarRange,
+  Download,
+  Eye,
+  Printer,
+  ReceiptText,
+  RotateCcw,
+  SearchX,
+  Wallet,
+} from 'lucide-react'
+import { useAppStore } from '../store/useAppStore.js'
+import { filterSales, summarize } from '../services/reportService.js'
+import { returnableItems } from '../services/billingService.js'
+import { exportSales } from '../services/excelService.js'
+import { fmtINR, fmtQty } from '../utils/currency.js'
+import { formatDateTime, dateKey, addDays } from '../utils/date.js'
+import { paymentLabel, saleStatusMeta } from '../utils/invoice.js'
+import { printDocument } from '../utils/print.js'
+import PageHeader from '../components/common/PageHeader.jsx'
+import Button from '../components/common/Button.jsx'
+import Badge from '../components/common/Badge.jsx'
+import SearchInput, { usePagination } from '../components/common/SearchInput.jsx'
+import DataTable from '../components/tables/DataTable.jsx'
+import Pagination from '../components/common/Pagination.jsx'
+import EmptyState from '../components/common/EmptyState.jsx'
+import Modal from '../components/common/Modal.jsx'
+import PrintSheet from '../components/common/PrintSheet.jsx'
+import InvoiceDocument from '../components/common/InvoiceDocument.jsx'
+import StatCard from '../components/common/StatCard.jsx'
+import { useToast } from '../context/ToastContext.jsx'
+import { cx } from '../utils/cx.js'
+
+const QUICK_RANGES = [
+  { label: 'Today', days: 0 },
+  { label: '7 days', days: 6 },
+  { label: '30 days', days: 29 },
+  { label: '90 days', days: 89 },
+]
+
+export default function SalesHistory() {
+  const navigate = useNavigate()
+  const toast = useToast()
+  const [params, setParams] = useSearchParams()
+  const sales = useAppStore((s) => s.sales)
+  const customers = useAppStore((s) => s.customers)
+  const settings = useAppStore((s) => s.settings)
+  const returns = useAppStore((s) => s.returns)
+
+  const [from, setFrom] = useState(() => dateKey(addDays(new Date(), -29)))
+  const [to, setTo] = useState(() => dateKey(new Date()))
+  const [payment, setPayment] = useState('all')
+  const [status, setStatus] = useState('all')
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState(null)
+  const [printMode, setPrintMode] = useState('a4')
+
+  const custById = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers])
+
+  const filtered = useMemo(
+    () => filterSales(sales, { from, to, payment, status, search }),
+    [sales, from, to, payment, status, search],
+  )
+  const sorted = useMemo(
+    () => filtered.slice().sort((a, b) => new Date(b.date) - new Date(a.date)),
+    [filtered],
+  )
+  const summary = useMemo(() => summarize(filtered), [filtered])
+  const page = usePagination(sorted, 12)
+
+  // Deep link from the dashboard: open the invoice named in ?invoice=
+  useEffect(() => {
+    const inv = params.get('invoice')
+    if (!inv) return
+    const sale = sales.find((s) => s.invoice_no === inv)
+    if (sale) {
+      setSelected(sale)
+      setParams({}, { replace: true })
+    }
+  }, [params, sales, setParams])
+
+  const applyQuick = (days) => {
+    setFrom(dateKey(addDays(new Date(), -days)))
+    setTo(dateKey(new Date()))
+  }
+
+  const openSale = (s) => {
+    setSelected(s)
+    setPrintMode('a4')
+  }
+
+  const onExport = () => {
+    exportSales(sorted, customers)
+    toast.success('Sales exported', `${sorted.length} bills written to Excel.`)
+  }
+
+  const selectedCustomer = selected ? custById.get(selected.customer_id) : null
+  const canReturn = selected ? returnableItems(selected, returns).some((i) => i.remaining > 0) : false
+
+  const columns = [
+    {
+      key: 'invoice_no',
+      header: 'Invoice',
+      cell: (s) => (
+        <div>
+          <p className="font-mono text-[12px] font-semibold text-slate-900">{s.invoice_no}</p>
+          <p className="text-[10.5px] text-slate-400">{formatDateTime(s.date)}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'customer',
+      header: 'Customer',
+      cell: (s) => {
+        const c = custById.get(s.customer_id)
+        return (
+          <div>
+            <p className="text-[12px] font-medium text-slate-800">{c?.name || 'Walk-in customer'}</p>
+            <p className="text-[10.5px] text-slate-400">{c?.phone || 'No customer account'}</p>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'items',
+      header: 'Items',
+      align: 'center',
+      cell: (s) => (
+        <div className="text-center">
+          <p className="num text-[12px] font-semibold text-slate-800">{s.items.length}</p>
+          <p className="text-[10px] text-slate-400">{fmtQty(s.items.reduce((n, i) => n + i.qty, 0))} units</p>
+        </div>
+      ),
+    },
+    {
+      key: 'payment',
+      header: 'Payment',
+      cell: (s) => (
+        <div>
+          <p className="text-[12px] text-slate-700">{paymentLabel(s.payment?.method)}</p>
+          {s.payment?.method === 'split' ? (
+            <p className="text-[10px] text-slate-400">{s.payment.splits.map((x) => x.method).join(' + ')}</p>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: 'discount',
+      header: 'Discount',
+      align: 'right',
+      cell: (s) => <span className="num text-[12px] text-slate-600">{fmtINR((s.item_discount || 0) + (s.bill_discount || 0))}</span>,
+    },
+    {
+      key: 'tax',
+      header: 'GST',
+      align: 'right',
+      cell: (s) => <span className="num text-[12px] text-slate-600">{fmtINR(s.tax)}</span>,
+    },
+    {
+      key: 'total',
+      header: 'Total',
+      align: 'right',
+      cell: (s) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(s.total)}</span>,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      cell: (s) => {
+        const meta = saleStatusMeta(s.status)
+        return <Badge tone={meta.tone}>{meta.label}</Badge>
+      },
+    },
+    {
+      key: 'actions',
+      header: '',
+      align: 'right',
+      cell: (s) => (
+        <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="btn-icon h-7 w-7" title="View invoice" onClick={() => openSale(s)}>
+            <Eye className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            className="btn-icon h-7 w-7"
+            title="Print invoice"
+            onClick={() => {
+              openSale(s)
+              setTimeout(() => printDocument('a4'), 220)
+            }}
+          >
+            <Printer className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            className="btn-icon h-7 w-7"
+            title="Return items"
+            onClick={() => navigate(`/returns?sale=${s.id}`)}
+            disabled={!returnableItems(s, returns).some((i) => i.remaining > 0)}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <div>
+      <PageHeader
+        title="Sales history"
+        description="Every bill recorded on this counter, with GST, discounts, payment mode and return status."
+        actions={
+          <>
+            <Button variant="secondary" size="sm" icon={Download} onClick={onExport}>
+              Export
+            </Button>
+            <Button variant="primary" size="sm" icon={ReceiptText} onClick={() => navigate('/billing')}>
+              New bill
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StatCard label="Bills in range" value={fmtQty(summary.bills)} icon={ReceiptText} hint={`${fmtQty(sorted.reduce((n, s) => n + s.items.length, 0))} lines`} />
+        <StatCard label="Revenue" value={fmtINR(summary.revenue)} icon={Wallet} accent="brand" hint="Including GST" />
+        <StatCard label="Average bill" value={fmtINR(summary.avgBill)} icon={CalendarRange} accent="blue" hint={`${summary.margin}% gross margin`} />
+        <StatCard label="Discounts given" value={fmtINR(summary.discount)} icon={Download} accent="gold" hint="Item + bill discounts" />
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="space-y-2 border-b border-line px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput value={search} onChange={setSearch} placeholder="Search invoice number or customer…" className="min-w-[220px] flex-1" />
+            <div className="flex items-center gap-1.5">
+              <label className="text-[11px] font-medium text-slate-500" htmlFor="from-date">From</label>
+              <input id="from-date" type="date" className="input input-sm w-auto" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <label className="text-[11px] font-medium text-slate-500" htmlFor="to-date">To</label>
+              <input id="to-date" type="date" className="input input-sm w-auto" value={to} onChange={(e) => setTo(e.target.value)} />
+            </div>
+            <select className="select input-sm w-auto" value={payment} onChange={(e) => setPayment(e.target.value)} aria-label="Payment filter">
+              <option value="all">All payments</option>
+              <option value="cash">Cash</option>
+              <option value="upi">UPI</option>
+              <option value="card">Card</option>
+            </select>
+            <select className="select input-sm w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status filter">
+              <option value="all">All statuses</option>
+              <option value="completed">Completed</option>
+              <option value="partially_returned">Partly returned</option>
+              <option value="returned">Returned</option>
+            </select>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-400">Quick range</span>
+            {QUICK_RANGES.map((r) => (
+              <button
+                key={r.label}
+                type="button"
+                onClick={() => applyQuick(r.days)}
+                className={cx(
+                  'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+                  from === dateKey(addDays(new Date(), -r.days)) && to === dateKey(new Date())
+                    ? 'border-brand-700 bg-brand-700 text-white'
+                    : 'border-line text-slate-600 hover:bg-slate-50',
+                )}
+              >
+                {r.label}
+              </button>
+            ))}
+            <span className="ml-auto text-[11px] text-slate-400">
+              {summary.bills} bill{summary.bills === 1 ? '' : 's'} · {fmtINR(summary.revenue)}
+            </span>
+          </div>
+        </div>
+
+        <DataTable
+          columns={columns}
+          rows={page.pageRows}
+          onRowClick={openSale}
+          empty={
+            <EmptyState
+              icon={SearchX}
+              title="No bills in this range"
+              description="Adjust the dates or filters. New sales appear here automatically."
+              action={<Button variant="primary" size="sm" onClick={() => navigate('/billing')}>Start a bill</Button>}
+            />
+          }
+        />
+        <Pagination page={page.page} totalPages={page.totalPages} onChange={page.setPage} total={page.total} pageSize={12} label="bills" />
+      </div>
+
+      <Modal
+        open={Boolean(selected)}
+        onClose={() => setSelected(null)}
+        title={selected ? selected.invoice_no : 'Invoice'}
+        description={selected ? `${formatDateTime(selected.date)} · ${selected.cashier}` : ''}
+        size="lg"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setSelected(null)}>
+              Close
+            </Button>
+            {canReturn ? (
+              <Button
+                variant="secondary"
+                icon={RotateCcw}
+                onClick={() => {
+                  const id = selected.id
+                  setSelected(null)
+                  navigate(`/returns?sale=${id}`)
+                }}
+              >
+                Return items
+              </Button>
+            ) : null}
+            <Button variant="primary" icon={Printer} onClick={() => printDocument(printMode)}>
+              Print / Save PDF
+            </Button>
+          </>
+        }
+      >
+        {selected ? (
+          <div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-lg border border-line bg-slate-50 p-0.5">
+                {[
+                  { key: 'a4', label: 'A4 invoice' },
+                  { key: 'receipt', label: '80mm receipt' },
+                ].map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => setPrintMode(m.key)}
+                    className={cx(
+                      'rounded-md px-3 py-1 text-[11.5px] font-semibold transition-colors',
+                      printMode === m.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
+                    )}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              <Badge tone={saleStatusMeta(selected.status).tone}>{saleStatusMeta(selected.status).label}</Badge>
+            </div>
+            <div className={cx('mx-auto overflow-x-auto rounded-lg bg-white', printMode === 'receipt' && 'max-w-[340px]')}>
+              <InvoiceDocument sale={selected} settings={settings} customer={selectedCustomer} mode={printMode} />
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      {selected ? (
+        <PrintSheet>
+          <InvoiceDocument sale={selected} settings={settings} customer={selectedCustomer} mode={printMode} />
+        </PrintSheet>
+      ) : null}
+    </div>
+  )
+}
