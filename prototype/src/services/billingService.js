@@ -4,23 +4,30 @@
  * what a bill costs, which keeps GST/discount rules out of the components.
  */
 import { computeBillTotals, calcLine } from '../utils/gst.js'
+import { debtDueDate } from './debtService.js'
 
 /** Build the line inputs the tax engine expects from cart rows. */
 export function cartLineInputs(lines) {
-  return (lines || []).map((l) => ({
-    price: l.product?.selling_price ?? l.price ?? 0,
-    qty: Number(l.qty) || 0,
-    discountPct: Number(l.discountPct) || 0,
-    gstRate: l.product?.gst_percentage ?? l.gstRate ?? 0,
-  }))
+  return (lines || []).map((l) => {
+    const mode = l.discountMode === 'amt' ? 'amt' : 'pct'
+    const value = Math.max(0, Number(l.discountValue ?? l.discountPct) || 0)
+    return {
+      price: l.product?.selling_price ?? l.price ?? 0,
+      qty: Number(l.qty) || 0,
+      discountPct: mode === 'pct' ? value : 0,
+      discountAmount: mode === 'amt' ? Math.round(value) : 0,
+      gstRate: l.product?.gst_percentage ?? l.gstRate ?? 0,
+    }
+  })
 }
 
 /** Totals for a cart. Cart rows carry a `product` object. */
-export function cartTotals(lines, settings, billDiscountPct = 0) {
+export function cartTotals(lines, settings, billDiscount = {}) {
   return computeBillTotals(cartLineInputs(lines), {
     inclusive: Boolean(settings?.priceIncludesTax),
-    billDiscountPct,
     roundOff: Boolean(settings?.enableRoundOff),
+    billDiscountPct: billDiscount?.mode === 'pct' ? Number(billDiscount.value) || 0 : 0,
+    billDiscountAmount: billDiscount?.mode === 'amt' ? Math.round(Number(billDiscount.value) || 0) : 0,
   })
 }
 
@@ -51,7 +58,7 @@ export function validateStock(lines, products) {
 export function validatePayment(total, payment) {
   if (!payment) return { _: 'Payment method is required' }
   const method = payment.method
-  if (!['cash', 'upi', 'card', 'split'].includes(method)) return { _: 'Unknown payment method' }
+  if (!['cash', 'upi', 'card', 'split', 'debt'].includes(method)) return { _: 'Unknown payment method' }
   if (method === 'split') {
     const splits = (payment.splits || []).filter((s) => Number(s.amount) > 0)
     if (splits.length < 2) return { splits: 'A split payment needs at least two tenders' }
@@ -74,7 +81,7 @@ export function validatePayment(total, payment) {
 export function buildSale({
   lines,
   settings,
-  billDiscountPct = 0,
+  billDiscount = {},
   customerId = null,
   payment,
   invoiceNo,
@@ -83,7 +90,7 @@ export function buildSale({
   date = new Date(),
 }) {
   if (!lines?.length) throw new Error('Cannot record an empty bill')
-  const totals = cartTotals(lines, settings, billDiscountPct)
+  const totals = cartTotals(lines, settings, billDiscount)
   const payErrors = validatePayment(totals.total, payment)
   if (Object.keys(payErrors).length) {
     const err = new Error(Object.values(payErrors)[0])
@@ -94,6 +101,8 @@ export function buildSale({
   const items = lines.map((l, i) => {
     const p = l.product
     const t = totals.lines[i]
+    const discountMode = l.discountMode === 'amt' ? 'amt' : 'pct'
+    const discountValue = Math.max(0, Number(l.discountValue ?? l.discountPct) || 0)
     return {
       productId: p.id,
       sku: p.product_id,
@@ -103,7 +112,10 @@ export function buildSale({
       qty: Number(l.qty),
       price: p.selling_price,
       cost_price: p.purchase_price,
-      discount_pct: Number(l.discountPct) || 0,
+      discount_mode: discountMode,
+      discount_value: discountValue,
+      discount_pct: discountMode === 'pct' ? discountValue : t.gross ? Math.round((t.discount / t.gross) * 10000) / 100 : 0,
+      discount_amount: t.discount,
       gst_rate: p.gst_percentage,
       taxable: t.finalTaxable,
       tax: t.finalTax,
@@ -111,13 +123,26 @@ export function buildSale({
     }
   })
 
-  const received =
-    payment.method === 'cash'
+  const method = payment.method
+  const isDebt = method === 'debt'
+  // A credit bill may still collect an advance (installment) at billing time.
+  // Only that advance reaches the cash book; the rest becomes a receivable.
+  const advance = isDebt
+    ? Math.max(0, Math.min(totals.total, Math.round(Number(payment.advance) || 0)))
+    : 0
+  const advanceMethod = ['cash', 'upi', 'card'].includes(payment.advanceMethod)
+    ? payment.advanceMethod
+    : 'cash'
+  const received = isDebt
+    ? advance
+    : method === 'cash'
       ? Math.round(Number(payment.received) || totals.total)
       : totals.total
-  const method = payment.method
-  const splits =
-    method === 'split'
+  const splits = isDebt
+    ? advance > 0
+      ? [{ method: advanceMethod, amount: advance }]
+      : []
+    : method === 'split'
       ? (payment.splits || [])
           .filter((s) => Number(s.amount) > 0)
           .map((s) => ({ method: s.method, amount: Math.round(Number(s.amount)) }))
@@ -133,8 +158,12 @@ export function buildSale({
       cashier: cashier || settings?.cashier || 'Counter 1',
       items,
       subtotal: totals.subtotal,
+      gross_total: totals.gross,
       item_discount: totals.itemDiscount,
       bill_discount: totals.billDiscount,
+      bill_discount_mode: billDiscount?.mode === 'amt' ? 'amt' : 'pct',
+      bill_discount_value: Math.max(0, Number(billDiscount?.value) || 0),
+      bill_discount_pct: totals.billDiscountPct,
       taxable: totals.taxable,
       tax: totals.tax,
       round_off: totals.roundOff,
@@ -143,8 +172,20 @@ export function buildSale({
         method,
         splits,
         received,
-        change: Math.max(0, received - totals.total),
+        change: isDebt ? 0 : Math.max(0, received - totals.total),
+        advance_method: isDebt ? advanceMethod : undefined,
+        collections: [],
       },
+      payment_status: isDebt
+        ? advance >= totals.total
+          ? 'paid'
+          : advance > 0
+            ? 'partial'
+            : 'unpaid'
+        : 'paid',
+      amount_paid: isDebt ? advance : totals.total,
+      balance_due: isDebt ? Math.max(0, totals.total - advance) : 0,
+      due_date: isDebt ? payment.dueDate || debtDueDate(date) : '',
       status: 'completed',
       created_at: new Date().toISOString(),
     },
@@ -268,7 +309,7 @@ export function buildReturn({ sale, selections, returns, settings, returnNo, ref
  * broken into their tenders so cash/UPI/card totals stay truthful.
  */
 export function paymentTotals(sales) {
-  const out = { cash: 0, upi: 0, card: 0 }
+  const out = { cash: 0, upi: 0, card: 0, debt: 0 }
   ;(sales || []).forEach((s) => {
     ;(s.payment?.splits || []).forEach((sp) => {
       if (out[sp.method] !== undefined) out[sp.method] += Number(sp.amount) || 0

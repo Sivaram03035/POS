@@ -93,6 +93,15 @@ try {
     ['reports', '/src/pages/Reports.jsx'],
     ['excel', '/src/pages/ExcelImportExport.jsx'],
     ['settings', '/src/pages/Settings.jsx'],
+    ['parties', '/src/pages/HomeParties.jsx'],
+    ['expenses', '/src/pages/Expenses.jsx'],
+    ['expenses-new', '/src/pages/ExpenseForm.jsx'],
+    ['incomes', '/src/pages/Incomes.jsx'],
+    ['debts', '/src/pages/Debts.jsx'],
+    ['cash-bank', '/src/pages/CashBank.jsx'],
+    ['payments', '/src/pages/Payments.jsx'],
+    ['documents', '/src/pages/Documents.jsx'],
+    ['mobile-pos', '/src/pages/MobilePos.jsx'],
   ]
 
   for (const [name, path] of pages) {

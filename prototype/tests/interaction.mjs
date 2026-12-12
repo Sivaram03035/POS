@@ -15,6 +15,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import { build } from 'esbuild'
 import { JSDOM } from 'jsdom'
+import { fmtINR } from '../src/utils/currency.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
@@ -267,11 +268,24 @@ await test('the till opens by default at #/billing', () => {
 await test('the sidebar lists every module', () => {
   const nav = window.document.querySelector('nav')
   const navText = nav?.textContent || ''
-  ;['Dashboard', 'Billing / POS', 'Products', 'Categories', 'Inventory', 'Purchases', 'Suppliers', 'Customers', 'Sales History', 'Sales Returns', 'Reports', 'Excel Import / Export', 'Settings'].forEach(
-    (label) => {
-      assert.ok(navText.includes(label), `sidebar is missing "${label}"`)
-    },
-  )
+  ;[
+    'Billing / POS',
+    'Parties',
+    'Items',
+    'Business Dashboard',
+    'Reports',
+    'Sale',
+    'Purchase',
+    'Expense',
+    'Other Income',
+    'Cash & Bank',
+    'Categories',
+    'Inventory',
+    'Excel Import / Export',
+    'Settings',
+  ].forEach((label) => {
+    assert.ok(navText.includes(label), `sidebar is missing "${label}"`)
+  })
 })
 
 section('Billing')
@@ -323,6 +337,24 @@ await test('paying in cash records the sale, reduces stock and advances the invo
   assert.equal(useCartStore.getState().items.length, 0, 'the cart should clear after payment')
 })
 
+await test('a parked bill can be named, opened from the empty cart, and restored', async () => {
+  act(() => useCartStore.getState().add(firstProduct))
+  click(byText('button', 'Park bill'), 'Park bill')
+  assert.ok(text().includes('Parked bills'), 'the parked-bills dialog should open')
+  assert.equal(document.activeElement, findInput('bill name'), 'the bill-name field should receive focus')
+  setInput(findInput('table 5'), 'Test parked bill')
+  click(byText('button', 'Park current bill'), 'Park current bill')
+
+  assert.equal(useCartStore.getState().items.length, 0, 'parking should clear the active cart')
+  assert.equal(useAppStore.getState().parkedBills.length, 1, 'parking should add the bill to the saved list')
+  assert.equal(useAppStore.getState().parkedBills[0].name, 'Test parked bill', 'the custom name should be saved')
+
+  click(all('button').find((button) => button.getAttribute('aria-label') === 'Open 1 parked bill'), 'parked bills list')
+  click(byText('button', 'Restore'), 'Restore')
+  assert.equal(useCartStore.getState().items[0].productId, firstProduct.id, 'restoring should load the parked item')
+  assert.equal(useAppStore.getState().parkedBills.length, 0, 'restoring should remove it from the saved list')
+})
+
 await test('the printed invoice shows the store, invoice number and total', () => {
   const store = useAppStore.getState()
   const sale = store.sales[store.sales.length - 1]
@@ -331,6 +363,101 @@ await test('the printed invoice shows the store, invoice number and total', () =
   // The invoice preview is rendered into the page (and the print sheet portal).
   assert.ok(text().includes(sale.invoice_no), 'the invoice number should be on screen')
   assert.ok(text().includes(store.settings.storeName), 'the store name should be on screen')
+})
+
+await test('a line discount can be typed as a percent and switched to a rupee amount', async () => {
+  await go('#/billing')
+  act(() => useCartStore.getState().clear())
+  const search = findInput('barcode')
+  setInput(search, firstProduct.barcode)
+  pressEnter(search)
+  const line = () => useCartStore.getState().items.find((i) => i.productId === firstProduct.id)
+  assert.ok(line(), 'the product should be on the bill')
+
+  const pct = all('input').find((el) => el.getAttribute('aria-label') === 'Line discount in percent')
+  assert.ok(pct, 'a percent discount box should exist')
+  setInput(pct, '10')
+  assert.equal(line().discountMode, 'pct')
+  assert.equal(line().discountValue, 10)
+
+  click(
+    all('button').find((b) => b.getAttribute('aria-label') === 'Switch discount between rupees and percent'),
+    'discount mode toggle',
+  )
+  assert.equal(line().discountMode, 'amt', 'the toggle should switch to rupees')
+  assert.equal(
+    line().discountValue,
+    Math.round((firstProduct.selling_price * line().qty * 10) / 100),
+    '10% should convert to the same rupee amount',
+  )
+
+  const amt = all('input').find((el) => el.getAttribute('aria-label') === 'Line discount in rupees')
+  assert.ok(amt, 'a rupee discount box should exist')
+  setInput(amt, '5')
+  assert.equal(line().discountValue, 500, '₹5 should be stored as 500 paise')
+})
+
+await test('an overall bill discount is recorded and printed as a percentage', async () => {
+  await go('#/billing')
+  act(() => useCartStore.getState().clear())
+  const search = findInput('barcode')
+  setInput(search, firstProduct.barcode)
+  pressEnter(search)
+
+  const billPct = all('input').find((el) => el.getAttribute('aria-label') === 'Bill discount in percent')
+  assert.ok(billPct, 'an overall bill discount box should exist')
+  setInput(billPct, '10')
+  assert.ok(text().includes('Overall discount'), 'the totals panel should list the overall discount')
+
+  click(byText('button', 'Take payment'), 'Take payment')
+  click(byText('button', 'Complete sale'), 'Complete sale')
+
+  const sale = useAppStore.getState().sales[useAppStore.getState().sales.length - 1]
+  assert.equal(sale.bill_discount_mode, 'pct')
+  assert.equal(sale.bill_discount_pct, 10)
+  await settle(2)
+  assert.ok(text().includes('Bill discount'), 'the invoice should show the bill discount label')
+  assert.ok(text().includes('10%'), 'the invoice should show the discount percentage')
+})
+
+await test('the item sales tab lists products sold in the range', async () => {
+  const latest = useAppStore.getState().sales[useAppStore.getState().sales.length - 1]
+  const item = latest.items[0]
+  await go('#/reports')
+  click(byText('button', 'Item sales'), 'Item sales tab')
+  assert.ok(text().includes('Item sales report'), 'the item sales report should render')
+  assert.ok(text().includes(item.name), 'a sold item should be listed')
+
+  const filter = findInput('item, sku or category')
+  assert.ok(filter, 'the item report should have its own search box')
+  setInput(filter, 'zzz-no-such-item')
+  assert.ok(text().includes('No item matches this search'), 'an empty search should explain itself')
+})
+
+await test('a newly recorded bill appears on the Sale Invoice register', async () => {
+  const sale = useAppStore.getState().sales[useAppStore.getState().sales.length - 1]
+  await go('#/sale/invoice')
+  assert.ok(text().includes('Sales history'), 'the sale invoice register should render')
+  assert.ok(text().includes(sale.invoice_no), 'the newest invoice should be listed immediately')
+  assert.ok(text().includes(fmtINR(sale.total)), 'the invoice total should be listed')
+})
+
+await test('the newest bill sits at the top of the register, above the sample data', async () => {
+  const sale = useAppStore.getState().sales[useAppStore.getState().sales.length - 1]
+  const rows = all('tbody tr')
+  assert.ok(rows.length > 0, 'the register should render rows')
+  const firstRow = rows[0].textContent || ''
+  assert.ok(
+    firstRow.includes(sale.invoice_no),
+    `the newest invoice should be the first row, got "${firstRow.slice(0, 80)}"`,
+  )
+  const sample = useAppStore.getState().sales.filter((s) => s.client_id?.startsWith('seed-'))
+  sample.forEach((s) => {
+    assert.ok(
+      new Date(s.date).getTime() <= Date.now(),
+      `sample bill ${s.invoice_no} is dated in the future`,
+    )
+  })
 })
 
 section('Purchases')
@@ -527,6 +654,243 @@ await test('importing a workbook adds products and reports a summary', async () 
   )
   assert.ok(after.products.length > productsBefore, 'the catalogue should grow')
   assert.ok(text().includes('Import finished'), 'an import summary should be shown')
+})
+
+section('Debt & installments')
+
+await test('a credit sale records an unpaid debt against the chosen customer', async () => {
+  act(() => useCartStore.getState().clear())
+  await go('#/billing')
+  const { customers, products } = useAppStore.getState()
+  const customer = customers[0]
+  const product = products.find((p) => p.stock > 2)
+  assert.ok(customer && product, 'the demo seed needs a customer and stocked product')
+
+  setSelect(window.document.querySelector('#cart-customer'), customer.id)
+  const search = findInput('barcode')
+  setInput(search, product.barcode)
+  pressEnter(search)
+
+  const salesBefore = useAppStore.getState().sales.length
+  click(byText('button', 'Take payment'), 'Take payment')
+  click(byText('button', 'Debt', { exact: true }), 'Debt')
+  assert.ok(text().includes('Buy now, pay later'), 'the debt panel should explain the credit sale')
+  click(byText('button', 'Record credit sale'), 'Record credit sale')
+
+  const after = useAppStore.getState()
+  assert.equal(after.sales.length, salesBefore + 1, 'the credit sale should be recorded')
+  const sale = after.sales[after.sales.length - 1]
+  assert.equal(sale.payment.method, 'debt')
+  assert.equal(sale.customer_id, customer.id)
+  assert.equal(sale.amount_paid, 0)
+  assert.equal(sale.balance_due, sale.total)
+  assert.ok(sale.due_date, 'the bill should carry a due date')
+})
+
+await test('the debt register lists the bill and settles it when the balance is collected', async () => {
+  const sale = useAppStore.getState().sales[useAppStore.getState().sales.length - 1]
+  await go('#/debts')
+  assert.ok(text().includes('Debts & Installments'), 'the debt section should render')
+  assert.ok(text().includes(sale.invoice_no), 'the credit bill should be listed')
+
+  click(byText('button', 'Collect'), 'Collect')
+  assert.ok(text().includes('Collect debt payment'), 'the collection modal should open')
+  click(byText('button', 'Record collection'), 'Record collection')
+
+  const settled = useAppStore.getState().sales.find((s) => s.id === sale.id)
+  assert.equal(settled.balance_due, 0, 'collecting the full balance should clear the debt')
+  assert.equal(settled.payment_status, 'paid')
+
+  setSelect(all('select').find((el) => el.getAttribute('aria-label') === 'Filter debt status'), 'paid')
+  assert.ok(text().includes('Settled'), 'the register should show the bill as settled')
+})
+
+await test('a credit bill unpaid for more than a week raises the overdue alert', async () => {
+  const { products, customers, settings } = useAppStore.getState()
+  const product = products.find((p) => p.stock > 0)
+  const due = new Date()
+  due.setDate(due.getDate() - 2)
+  const res = useAppStore.getState().recordSale({
+    lines: [{ productId: product.id, product, qty: 1 }],
+    settings,
+    customerId: customers[0].id,
+    payment: { method: 'debt', dueDate: due.toISOString() },
+    clientId: `test-overdue-${Date.now()}`,
+  })
+  assert.ok(res.ok, res.error)
+
+  await go('#/debts')
+  assert.ok(
+    text().includes('unpaid for more than a week'),
+    'the register should warn about bills unpaid past the one-week term',
+  )
+  assert.ok(text().includes('overdue'), 'the top bar should carry an overdue badge')
+})
+
+section('Shell')
+
+await test('the shell is branded POS System and offers no business-profile switcher', async () => {
+  await go('#/parties')
+  assert.ok(text().includes('POS System'), 'the sidebar should show the POS System brand')
+  assert.equal(
+    all('button').some((b) => b.getAttribute('aria-label') === 'Switch business profile'),
+    false,
+    'business-profile switching should be gone',
+  )
+})
+
+section('Parties')
+
+await test('adding a party from the overview puts it in the address book', async () => {
+  await go('#/parties')
+  const before = useAppStore.getState().customers.length
+  click(byText('button', 'New Party'), 'New Party')
+  const name = findInput('party or business name')
+  assert.ok(name, 'the party modal needs a name field')
+  setInput(name, 'Test Provision Store')
+  click(byText('button', 'Add party'), 'Add party')
+  const after = useAppStore.getState()
+  assert.equal(after.customers.length, before + 1, 'the customer should be added')
+  assert.ok(after.customers.some((party) => party.name === 'Test Provision Store'))
+  assert.ok(text().includes('Test Provision Store'), 'the new party should be listed')
+})
+
+section('Expenses')
+
+await test('a new expense voucher is saved with computed totals and a number', async () => {
+  await go('#/expenses/new')
+  const before = useAppStore.getState().expenses.length
+  const category = all('select').find((el) => el.getAttribute('aria-label') === 'Expense category')
+  assert.ok(category, 'the expense form needs a category selector')
+  const firstCategory = category.options[1]
+  assert.ok(firstCategory, 'the demo seed should provide expense categories')
+  setSelect(category, firstCategory.value)
+  setInput(findInput('item 1 name'), 'Printer paper')
+  setInput(findInput('item 1 rate'), '250')
+  click(byText('button', 'Save', { exact: true }), 'Save')
+  await settle(3)
+  const after = useAppStore.getState()
+  assert.equal(after.expenses.length, before + 1, 'the voucher should be in the expense book')
+  const voucher = after.expenses.find((expense) => expense.items.some((item) => item.name === 'Printer paper'))
+  assert.ok(voucher, 'the saved voucher should keep its line item')
+  assert.match(voucher.voucher_no, /^EXP-\d{4}-\d{4}$/)
+  assert.equal(voucher.total, 25_000, 'one line at ₹250 should total ₹250 in paise')
+})
+
+await test('editing an expense voucher recalculates the total', async () => {
+  const voucher = useAppStore.getState().expenses.find((expense) =>
+    expense.items.some((item) => item.name === 'Printer paper'),
+  )
+  await go(`#/expenses/${voucher.id}/edit`)
+  setInput(findInput('item 1 rate'), '300')
+  click(byText('button', 'Save', { exact: true }), 'Save')
+  await settle(3)
+  const updated = useAppStore.getState().expenses.find((expense) => expense.id === voucher.id)
+  assert.equal(updated.total, 30_000, 'the edited rate should flow into the total')
+})
+
+await test('deleting an expense voucher removes it from the book', async () => {
+  const voucher = useAppStore.getState().expenses.find((expense) =>
+    expense.items.some((item) => item.name === 'Printer paper'),
+  )
+  const before = useAppStore.getState().expenses.length
+  await go(`#/expenses/${voucher.id}/edit`)
+  click(all('button').find((b) => b.getAttribute('aria-label') === 'More voucher actions'), 'voucher menu')
+  click(byText('button', 'Delete voucher'), 'Delete voucher')
+  const dialog = all('[role="dialog"]').pop()
+  assert.ok(dialog, 'a confirmation dialog should appear')
+  click(Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Delete voucher'), 'confirm delete')
+  await settle(3)
+  assert.equal(useAppStore.getState().expenses.length, before - 1, 'the voucher should be deleted')
+})
+
+section('Other income and payments')
+
+await test('recording other income adds a numbered receipt', async () => {
+  await go('#/incomes/new')
+  const before = useAppStore.getState().incomes.length
+  const amount = all('input').find((el) => el.getAttribute('inputmode') === 'decimal')
+  assert.ok(amount, 'the income modal needs an amount field')
+  setInput(amount, '1500')
+  click(byText('button', 'Save income'), 'Save income')
+  await settle(2)
+  const after = useAppStore.getState()
+  assert.equal(after.incomes.length, before + 1)
+  const income = after.incomes[0]
+  assert.match(income.voucher_no, /^INC-\d{4}-\d{4}$/)
+  assert.equal(income.amount, 150_000, '₹1,500 is stored as 150000 paise')
+})
+
+await test('Payment-In records money received against a customer', async () => {
+  await go('#/sale/payment-in')
+  const before = useAppStore.getState().payments.length
+  click(byText('button', 'New Payment-In'), 'New Payment-In')
+  const amount = all('input').find((el) => el.getAttribute('inputmode') === 'decimal')
+  assert.ok(amount, 'the payment modal needs an amount field')
+  setInput(amount, '800')
+  click(byText('button', 'Receive payment'), 'Receive payment')
+  await settle(2)
+  const after = useAppStore.getState()
+  assert.equal(after.payments.length, before + 1)
+  const payment = after.payments[0]
+  assert.equal(payment.direction, 'in')
+  assert.equal(payment.amount, 80_000)
+})
+
+await test('the cash book shows the expense, income and payment rows', async () => {
+  await go('#/cash-bank')
+  assert.ok(text().includes('Cash book'), 'the cash book should render')
+  assert.ok(text().includes('Other income'), 'income entries should reach the ledger')
+  assert.ok(text().includes('Payment in'), 'manual receipts should reach the ledger')
+})
+
+section('Trade documents')
+
+await test('an estimate is saved without touching stock', async () => {
+  await go('#/sale/estimate')
+  const before = useAppStore.getState().documents.length
+  const stockBefore = useAppStore.getState().products.reduce((sum, p) => sum + p.stock, 0)
+  click(byText('button', 'New Estimate'), 'New Estimate')
+  const picker = all('select').find((el) => {
+    const label = el.previousElementSibling?.textContent || ''
+    return label.includes('Add item') || el.getAttribute('aria-label') === 'Add item'
+  })
+  const addItem = picker || all('select').find((el) => Array.from(el.options).some((o) => o.textContent === 'Pick a product…'))
+  assert.ok(addItem, 'the document form needs a product picker')
+  const product = useAppStore.getState().products[0]
+  setSelect(addItem, product.id)
+  click(byText('button', 'Save Estimate'), 'Save Estimate')
+  await settle(2)
+  const after = useAppStore.getState()
+  assert.equal(after.documents.length, before + 1, 'the estimate should be registered')
+  assert.equal(after.documents[0].type, 'estimate')
+  assert.equal(
+    after.products.reduce((sum, p) => sum + p.stock, 0),
+    stockBefore,
+    'a non-posting document must not move stock',
+  )
+})
+
+section('Mobile POS')
+
+await test('charging a mobile bill records a sale and reduces stock', async () => {
+  await go('#/sale/mobile-pos')
+  const before = useAppStore.getState().sales.length
+  const product = useAppStore.getState().products.find((p) => p.stock > 0)
+  const tile = all('button').find((el) => el.textContent.includes(product.name) && !el.disabled)
+  assert.ok(tile, 'the till needs product tiles')
+  click(tile, `product ${product.name}`)
+  const charge = byText('button', 'Charge')
+  assert.ok(charge, 'the till needs a charge button')
+  click(charge, 'Charge')
+  await settle(3)
+  const after = useAppStore.getState()
+  assert.equal(after.sales.length, before + 1, 'the mobile sale should be recorded')
+  assert.equal(
+    after.products.find((p) => p.id === product.id).stock,
+    product.stock - 1,
+    'one unit should leave stock',
+  )
 })
 
 section('Settings')

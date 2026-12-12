@@ -3,7 +3,13 @@
  * or history happen here so LocalStorage, dashboards and reports stay in sync.
  */
 import { create } from 'zustand'
+import { useCartStore } from './useCartStore.js'
 import { buildDemoDataset, DEFAULT_SETTINGS } from '../data/demoData.js'
+import {
+  defaultCompanies,
+  DEFAULT_EXPENSE_CATEGORIES,
+  DEFAULT_PAYMENT_TYPES,
+} from '../data/businessData.js'
 import {
   buildBackup,
   readStoredState,
@@ -13,10 +19,18 @@ import {
 } from '../services/storageService.js'
 import { applyStockMoves, makeMovement, adjustmentDelta } from '../services/inventoryService.js'
 import { buildSale, buildReturn, validateStock } from '../services/billingService.js'
+import { debtDueDate, saleBalance } from '../services/debtService.js'
 import { repairPurchases } from '../services/purchaseService.js'
+import {
+  buildVoucherNo,
+  nextVoucherNumber,
+  computeExpenseTotals,
+  paymentTotal,
+} from '../services/expenseService.js'
+import { DOC_TYPES } from '../config/docTypes.js'
 import { buildInvoiceNo, returnNoFor } from '../utils/invoice.js'
 import { computeBillTotals } from '../utils/gst.js'
-import { nowISO, todayKey } from '../utils/date.js'
+import { nowISO, todayKey, clampFutureRows } from '../utils/date.js'
 
 const uid = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`
 
@@ -32,30 +46,169 @@ function maxSequence(items, field, prefix) {
 }
 
 /** Bumped whenever the shape or arithmetic of stored data changes. */
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 4
 
 /** Coerce a stored/backed-up blob into a complete, safe state shape. */
 export function normalizeState(raw) {
   const source = raw && typeof raw === 'object' ? raw : {}
   const settings = { ...DEFAULT_SETTINGS, ...(source.settings || {}) }
-  const sales = Array.isArray(source.sales) ? source.sales : []
-  const purchases = repairPurchases(Array.isArray(source.purchases) ? source.purchases : [], settings)
+  const companies = (
+    Array.isArray(source.companies) && source.companies.length
+      ? source.companies
+      : defaultCompanies(settings)
+  ).map((company, index) => ({
+    id: company.id || `co-${String(index + 1).padStart(3, '0')}`,
+    name: String(company.name || settings.storeName || 'My Business').trim(),
+    tagline: String(company.tagline || ''),
+    email: String(company.email || ''),
+    phone: String(company.phone || ''),
+    gstin: String(company.gstin || '').toUpperCase(),
+    address: String(company.address || ''),
+    opening_cash: Math.max(0, Math.round(Number(company.opening_cash) || 0)),
+    opening_bank: Math.max(0, Math.round(Number(company.opening_bank) || 0)),
+    primary: company.primary ?? index === 0,
+    created_at: company.created_at || nowISO(),
+  }))
+  const primaryCompanyId = companies.find((c) => c.primary)?.id || companies[0].id
+  const activeCompanyId = companies.some((c) => c.id === source.activeCompanyId)
+    ? source.activeCompanyId
+    : primaryCompanyId
+
+  // Older saves predate companies. Stamp their records onto the primary
+  // company once so a company switch never hides historical bills.
+  const stamp = (list) =>
+    (Array.isArray(list) ? list : []).map((item) =>
+      item && item.company_id ? item : { ...item, company_id: primaryCompanyId },
+    )
+
+  // Older demo saves were seeded with bills later today (e.g. 18:40 on a save
+  // made at 10:00). Those future rows pushed a real bill recorded earlier in
+  // the day down the register, so every forward-dated sale is slid back under
+  // the newest historical row on load.
+  const sales = clampFutureRows(stamp(source.sales)).map((sale) => {
+    const total = Math.max(0, Number(sale.total) || 0)
+    const credit = sale.payment?.method === 'debt'
+    const paid = Number.isFinite(Number(sale.amount_paid))
+      ? Number(sale.amount_paid)
+      : credit
+        ? 0
+        : total
+    const balance = Number.isFinite(Number(sale.balance_due))
+      ? Number(sale.balance_due)
+      : credit
+        ? Math.max(0, total - paid)
+        : 0
+    const billDiscount = Math.max(0, Number(sale.bill_discount) || 0)
+    const netSubtotal = Math.max(0, Number(sale.subtotal) || 0)
+    const billPct = Number.isFinite(Number(sale.bill_discount_pct))
+      ? Number(sale.bill_discount_pct)
+      : netSubtotal
+        ? Math.round((billDiscount / netSubtotal) * 10000) / 100
+        : 0
+    const grossTotal = Number.isFinite(Number(sale.gross_total))
+      ? Number(sale.gross_total)
+      : (sale.items || []).reduce((s, it) => s + Math.round((Number(it.price) || 0) * (Number(it.qty) || 0)), 0)
+    return {
+      ...sale,
+      gross_total: grossTotal,
+      bill_discount: billDiscount,
+      bill_discount_pct: billPct,
+      items: (sale.items || []).map((it) => ({
+        ...it,
+        discount_pct: Number.isFinite(Number(it.discount_pct))
+          ? Number(it.discount_pct)
+          : Number(it.discount_amount) > 0 && Number(it.price) > 0 && Number(it.qty) > 0
+            ? Math.round((Number(it.discount_amount) / (Number(it.price) * Number(it.qty))) * 10000) / 100
+            : 0,
+      })),
+      amount_paid: Math.max(0, Math.min(total, Math.round(paid))),
+      balance_due: Math.max(0, Math.min(total, Math.round(balance))),
+      payment_status:
+        sale.payment_status || (Math.round(balance) > 0 ? 'unpaid' : 'paid'),
+      due_date: sale.due_date || (credit ? debtDueDate(sale.date) : ''),
+      payment: {
+        ...(sale.payment || {}),
+        // A credit bill must never count the unpaid total as a tender. Older
+        // saves stored a synthetic `debt` split; keep only real collections.
+        splits: credit
+          ? (sale.payment?.splits || []).filter(
+              (split) =>
+                ['cash', 'upi', 'card'].includes(split.method) && Number(split.amount) > 0,
+            )
+          : sale.payment?.splits,
+        collections: Array.isArray(sale.payment?.collections) ? sale.payment.collections : [],
+      },
+    }
+  })
+  const purchases = repairPurchases(stamp(source.purchases), settings)
+  const expenseCategories = (
+    Array.isArray(source.expenseCategories) && source.expenseCategories.length
+      ? source.expenseCategories
+      : DEFAULT_EXPENSE_CATEGORIES
+  ).map((category, index) => ({
+    id: category.id || `ec-${String(index + 1).padStart(3, '0')}`,
+    name: String(category.name || 'Expense').trim(),
+    color: category.color || 'slate',
+    custom: Boolean(category.custom),
+    created_at: category.created_at || nowISO(),
+  }))
+  const paymentTypes = (
+    Array.isArray(source.paymentTypes) && source.paymentTypes.length
+      ? source.paymentTypes
+      : DEFAULT_PAYMENT_TYPES
+  ).map((type, index) => ({
+    id: type.id || `pt-${String(index + 1).padStart(3, '0')}`,
+    name: String(type.name || 'Cash').trim(),
+    account: type.account === 'bank' ? 'bank' : 'cash',
+    created_at: type.created_at || nowISO(),
+  }))
+  const expenses = stamp(source.expenses)
+  const incomes = stamp(source.incomes)
+  const documents = stamp(source.documents)
+  const payments = stamp(source.payments)
+
   const counters = {
     return: Number(source.counters?.return) || 0,
     purchase: Number(source.counters?.purchase) || maxSequence(purchases, 'purchase_no', 'PUR'),
+    expense: Number(source.counters?.expense) || maxSequence(expenses, 'voucher_no', 'EXP'),
+    income: Number(source.counters?.income) || maxSequence(incomes, 'voucher_no', 'INC'),
+    paymentIn: Number(source.counters?.paymentIn) || maxSequence(payments, 'voucher_no', 'RCPT'),
+    paymentOut: Number(source.counters?.paymentOut) || maxSequence(payments, 'voucher_no', 'PAY'),
   }
+
   return {
     schemaVersion: SCHEMA_VERSION,
     seeded: source.seeded !== false,
     demo: source.demo !== false,
-    products: Array.isArray(source.products) ? source.products : [],
+    products: (Array.isArray(source.products) ? source.products : []).map((product) => ({
+      ...product,
+      discount_type: product.discount_type === 'amount' ? 'amount' : 'percent',
+      discount_value: Math.max(0, Math.round(Number(product.discount_value) || 0)),
+    })),
     categories: Array.isArray(source.categories) ? source.categories : [],
-    customers: Array.isArray(source.customers) ? source.customers : [],
-    suppliers: Array.isArray(source.suppliers) ? source.suppliers : [],
+    customers: stamp(source.customers).map((c) => ({
+      ...c,
+      opening_balance: Math.max(0, Math.round(Number(c.opening_balance) || 0)),
+    })),
+    suppliers: stamp(source.suppliers).map((s) => ({
+      ...s,
+      opening_balance: Math.max(0, Math.round(Number(s.opening_balance) || 0)),
+    })),
     purchases,
     sales,
-    returns: Array.isArray(source.returns) ? source.returns : [],
-    stockMovements: Array.isArray(source.stockMovements) ? source.stockMovements : [],
+    returns: stamp(source.returns),
+    stockMovements: clampFutureRows(
+      Array.isArray(source.stockMovements) ? source.stockMovements : [],
+    ),
+    parkedBills: Array.isArray(source.parkedBills) ? source.parkedBills : [],
+    companies,
+    activeCompanyId,
+    expenseCategories,
+    paymentTypes,
+    expenses,
+    incomes,
+    documents,
+    payments,
     settings,
     counters,
     meta: { ...(source.meta || {}), sampleLabel: source.demo === false ? '' : 'SAMPLE DATA' },
@@ -118,6 +271,8 @@ export const useAppStore = create((set, get) => ({
       stock: Number(payload.stock) || 0,
       min_stock: Number(payload.min_stock) || 0,
       expiry_date: payload.expiry_date || '',
+      discount_type: payload.discount_type === 'amount' ? 'amount' : 'percent',
+      discount_value: Math.max(0, Math.round(Number(payload.discount_value) || 0)),
       created_at: nowISO(),
       updated_at: nowISO(),
     }
@@ -267,6 +422,8 @@ export const useAppStore = create((set, get) => ({
         stock: Number(d.stock),
         min_stock: d.min_stock,
         expiry_date: d.expiry_date,
+        discount_type: 'percent',
+        discount_value: 0,
         created_at: nowISO(),
         updated_at: nowISO(),
       }
@@ -337,6 +494,8 @@ export const useAppStore = create((set, get) => ({
       gstin: String(payload.gstin || '').trim().toUpperCase(),
       email: String(payload.email || '').trim(),
       address: String(payload.address || '').trim(),
+      company_id: payload.company_id || state.activeCompanyId,
+      opening_balance: Math.max(0, Math.round(Number(payload.opening_balance) || 0)),
       created_at: nowISO(),
     }
     set({ customers: [customer, ...state.customers] })
@@ -375,6 +534,8 @@ export const useAppStore = create((set, get) => ({
       gstin: String(payload.gstin || '').trim().toUpperCase(),
       email: String(payload.email || '').trim(),
       address: String(payload.address || '').trim(),
+      company_id: payload.company_id || state.activeCompanyId,
+      opening_balance: Math.max(0, Math.round(Number(payload.opening_balance) || 0)),
       created_at: nowISO(),
     }
     set({ suppliers: [supplier, ...state.suppliers] })
@@ -401,6 +562,467 @@ export const useAppStore = create((set, get) => ({
     return { ok: true }
   },
 
+  /* ------------------------------------------------------------ companies */
+  switchCompany(id) {
+    const state = get()
+    if (!state.companies.some((company) => company.id === id)) {
+      return { ok: false, error: 'Business profile not found' }
+    }
+    set({ activeCompanyId: id })
+    return { ok: true }
+  },
+
+  addCompany(payload) {
+    const state = get()
+    const name = String(payload.name || '').trim()
+    if (!name) return { ok: false, error: 'Business name is required' }
+    const company = {
+      id: uid('co'),
+      name,
+      tagline: String(payload.tagline || '').trim(),
+      email: String(payload.email || '').trim(),
+      phone: String(payload.phone || '').trim(),
+      gstin: String(payload.gstin || '').trim().toUpperCase(),
+      address: String(payload.address || '').trim(),
+      opening_cash: Math.max(0, Math.round(Number(payload.opening_cash) || 0)),
+      opening_bank: Math.max(0, Math.round(Number(payload.opening_bank) || 0)),
+      primary: false,
+      created_at: nowISO(),
+    }
+    set({ companies: [...state.companies, company], activeCompanyId: company.id })
+    return { ok: true, company }
+  },
+
+  updateCompany(id, patch) {
+    const state = get()
+    if (!state.companies.some((company) => company.id === id)) {
+      return { ok: false, error: 'Business profile not found' }
+    }
+    const companies = state.companies.map((company) =>
+      company.id === id
+        ? {
+            ...company,
+            ...patch,
+            name: String(patch.name ?? company.name).trim() || company.name,
+            gstin: String(patch.gstin ?? company.gstin).toUpperCase(),
+            opening_cash:
+              patch.opening_cash !== undefined
+                ? Math.max(0, Math.round(Number(patch.opening_cash) || 0))
+                : company.opening_cash,
+            opening_bank:
+              patch.opening_bank !== undefined
+                ? Math.max(0, Math.round(Number(patch.opening_bank) || 0))
+                : company.opening_bank,
+          }
+        : company,
+    )
+    set({ companies })
+    return { ok: true }
+  },
+
+  deleteCompany(id) {
+    const state = get()
+    if (state.companies.length <= 1) return { ok: false, error: 'Keep at least one business profile' }
+    const company = state.companies.find((c) => c.id === id)
+    if (!company) return { ok: false, error: 'Business profile not found' }
+    if (company.primary) return { ok: false, error: 'The primary profile cannot be removed' }
+    const companies = state.companies.filter((c) => c.id !== id)
+    set({
+      companies,
+      activeCompanyId: state.activeCompanyId === id ? companies[0].id : state.activeCompanyId,
+    })
+    return { ok: true }
+  },
+
+  /* --------------------------------------------------------------- parties */
+  addParty(payload) {
+    const kind = payload.kind === 'supplier' ? 'supplier' : 'customer'
+    return kind === 'supplier' ? get().addSupplier(payload) : get().addCustomer(payload)
+  },
+
+  updateParty(kind, id, patch) {
+    if (kind === 'supplier') get().updateSupplier(id, patch)
+    else get().updateCustomer(id, patch)
+  },
+
+  deleteParty(kind, id) {
+    return kind === 'supplier' ? get().deleteSupplier(id) : get().deleteCustomer(id)
+  },
+
+  importParties(rows) {
+    const state = get()
+    const contacts = Array.isArray(rows) ? rows : []
+    const customers = [...state.customers]
+    const suppliers = [...state.suppliers]
+    const phones = new Set(
+      [...customers, ...suppliers].map((p) => String(p.phone || '').replace(/\D/g, '')).filter(Boolean),
+    )
+    const names = new Set([...customers, ...suppliers].map((p) => p.name.toLowerCase()))
+    let created = 0
+    let skipped = 0
+    contacts.forEach((contact) => {
+      const name = String(contact.name || '').trim()
+      const phone = String(contact.phone || '').trim()
+      if (!name || names.has(name.toLowerCase()) || (phone && phones.has(phone.replace(/\D/g, '')))) {
+        skipped += 1
+        return
+      }
+      const kind = contact.kind === 'supplier' ? 'supplier' : 'customer'
+      const base = {
+        id: uid(kind === 'supplier' ? 's' : 'c'),
+        name,
+        phone,
+        email: String(contact.email || '').trim(),
+        gstin: '',
+        address: String(contact.address || '').trim(),
+        company_id: state.activeCompanyId,
+        opening_balance: 0,
+        created_at: nowISO(),
+      }
+      if (kind === 'supplier') {
+        suppliers.unshift({
+          ...base,
+          code: `SUP-${String(suppliers.length + 1).padStart(3, '0')}`,
+          contact_person: '',
+        })
+      } else {
+        customers.unshift({ ...base, code: `CUST-${String(customers.length + 1).padStart(3, '0')}` })
+      }
+      names.add(name.toLowerCase())
+      if (phone) phones.add(phone.replace(/\D/g, ''))
+      created += 1
+    })
+    set({ customers, suppliers })
+    return { created, skipped }
+  },
+
+  dismissPartiesBanner() {
+    const state = get()
+    set({ settings: { ...state.settings, partiesBannerDismissed: true, updated_at: nowISO() } })
+  },
+
+  /* ----------------------------------------------------- expense categories */
+  addExpenseCategory(payload) {
+    const state = get()
+    const name = String(typeof payload === 'string' ? payload : payload?.name || '').trim()
+    if (!name) throw new Error('Category name is required')
+    if (state.expenseCategories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+      throw new Error('An expense category with this name already exists')
+    }
+    const category = {
+      id: uid('ec'),
+      name,
+      color: payload?.color || 'slate',
+      custom: true,
+      created_at: nowISO(),
+    }
+    set({ expenseCategories: [...state.expenseCategories, category] })
+    return category
+  },
+
+  updateExpenseCategory(id, patch) {
+    const state = get()
+    const before = state.expenseCategories.find((c) => c.id === id)
+    if (!before) throw new Error('Category not found')
+    const name = String(patch.name ?? before.name).trim()
+    if (!name) throw new Error('Category name is required')
+    if (state.expenseCategories.some((c) => c.id !== id && c.name.toLowerCase() === name.toLowerCase())) {
+      throw new Error('Another category already uses this name')
+    }
+    set({
+      expenseCategories: state.expenseCategories.map((c) =>
+        c.id === id ? { ...c, ...patch, name } : c,
+      ),
+      expenses:
+        name !== before.name
+          ? state.expenses.map((e) =>
+              e.category_id === id ? { ...e, category_name: name } : e,
+            )
+          : state.expenses,
+    })
+  },
+
+  deleteExpenseCategory(id) {
+    const state = get()
+    const inUse = state.expenses.filter((e) => e.category_id === id).length
+    if (inUse) return { ok: false, error: `${inUse} voucher(s) use this category. Reassign them first.` }
+    set({ expenseCategories: state.expenseCategories.filter((c) => c.id !== id) })
+    return { ok: true }
+  },
+
+  /* ------------------------------------------------------------ expenses */
+  createExpense(payload) {
+    const state = get()
+    try {
+      const date = payload.date ? new Date(payload.date) : new Date()
+      const used = new Set(state.expenses.map((e) => e.voucher_no))
+      let n = Math.max(0, maxSequence(state.expenses, 'voucher_no', 'EXP')) + 1
+      let voucherNo = buildVoucherNo('EXP', n, date)
+      while (used.has(voucherNo)) {
+        n += 1
+        voucherNo = buildVoucherNo('EXP', n, date)
+      }
+      const expense = {
+        ...composeExpense(state, payload),
+        id: uid('exp'),
+        voucher_no: voucherNo,
+        created_at: nowISO(),
+      }
+      set({
+        expenses: [expense, ...state.expenses],
+        counters: { ...state.counters, expense: n },
+      })
+      return { ok: true, expense }
+    } catch (err) {
+      return { ok: false, error: err.message }
+    }
+  },
+
+  updateExpense(id, payload) {
+    const state = get()
+    const existing = state.expenses.find((e) => e.id === id)
+    if (!existing) return { ok: false, error: 'Voucher not found' }
+    try {
+      const expense = {
+        ...composeExpense(state, payload, existing),
+        id: existing.id,
+        voucher_no: existing.voucher_no,
+        created_at: existing.created_at,
+        updated_at: nowISO(),
+      }
+      set({ expenses: state.expenses.map((e) => (e.id === id ? expense : e)) })
+      return { ok: true, expense }
+    } catch (err) {
+      return { ok: false, error: err.message }
+    }
+  },
+
+  duplicateExpense(id) {
+    const state = get()
+    const source = state.expenses.find((e) => e.id === id)
+    if (!source) return { ok: false, error: 'Voucher not found' }
+    return get().createExpense({
+      categoryId: source.category_id,
+      date: nowISO(),
+      items: source.items,
+      gstEnabled: source.gst_enabled,
+      gstRate: source.gst_rate,
+      discount: source.discount,
+      charges: source.charges,
+      roundOff: Number(source.round_off) !== 0,
+      payments: source.payments,
+      notes: `Copy of ${source.voucher_no}${source.notes ? ` — ${source.notes}` : ''}`,
+    })
+  },
+
+  deleteExpense(id) {
+    const state = get()
+    set({ expenses: state.expenses.filter((e) => e.id !== id) })
+  },
+
+  /* ------------------------------------------------------------- incomes */
+  createIncome(payload) {
+    const state = get()
+    const amount = Math.max(0, Math.round(Number(payload.amount) || 0))
+    const category = String(payload.category || '').trim()
+    if (!category) return { ok: false, error: 'Choose an income category' }
+    if (!(amount > 0)) return { ok: false, error: 'Enter an amount greater than zero' }
+    const date = payload.date ? new Date(payload.date) : new Date()
+    const used = new Set(state.incomes.map((i) => i.voucher_no))
+    let n = Math.max(0, maxSequence(state.incomes, 'voucher_no', 'INC')) + 1
+    let voucherNo = buildVoucherNo('INC', n, date)
+    while (used.has(voucherNo)) {
+      n += 1
+      voucherNo = buildVoucherNo('INC', n, date)
+    }
+    const type = state.paymentTypes.find((t) => t.id === payload.paymentTypeId) || state.paymentTypes[0]
+    const income = {
+      id: uid('inc'),
+      company_id: state.activeCompanyId,
+      voucher_no: voucherNo,
+      date: date.toISOString(),
+      category,
+      amount,
+      payment_type: type?.name || 'Cash',
+      payment_type_id: type?.id || '',
+      account: type?.account || 'cash',
+      notes: String(payload.notes || '').trim(),
+      created_at: nowISO(),
+    }
+    set({
+      incomes: [income, ...state.incomes],
+      counters: { ...state.counters, income: n },
+    })
+    return { ok: true, income }
+  },
+
+  updateIncome(id, patch) {
+    const state = get()
+    const existing = state.incomes.find((i) => i.id === id)
+    if (!existing) return { ok: false, error: 'Income not found' }
+    const amount = patch.amount !== undefined ? Math.max(0, Math.round(Number(patch.amount) || 0)) : existing.amount
+    if (!(amount > 0)) return { ok: false, error: 'Enter an amount greater than zero' }
+    const type =
+      state.paymentTypes.find((t) => t.id === (patch.paymentTypeId ?? existing.payment_type_id)) ||
+      state.paymentTypes[0]
+    const income = {
+      ...existing,
+      ...patch,
+      amount,
+      category: String(patch.category ?? existing.category).trim(),
+      date: patch.date ? new Date(patch.date).toISOString() : existing.date,
+      payment_type: type?.name || existing.payment_type,
+      payment_type_id: type?.id || existing.payment_type_id,
+      account: type?.account || existing.account,
+      updated_at: nowISO(),
+    }
+    set({ incomes: state.incomes.map((i) => (i.id === id ? income : i)) })
+    return { ok: true, income }
+  },
+
+  deleteIncome(id) {
+    const state = get()
+    set({ incomes: state.incomes.filter((i) => i.id !== id) })
+  },
+
+  /* ------------------------------------------------------------ payments */
+  recordPayment(payload) {
+    const state = get()
+    const direction = payload.direction === 'out' ? 'out' : 'in'
+    const amount = Math.max(0, Math.round(Number(payload.amount) || 0))
+    if (!(amount > 0)) return { ok: false, error: 'Enter an amount greater than zero' }
+    const partyName = String(payload.partyName || '').trim()
+    if (!partyName) return { ok: false, error: 'Choose the party this payment belongs to' }
+    const type = state.paymentTypes.find((t) => t.id === payload.paymentTypeId) || state.paymentTypes[0]
+    const date = payload.date ? new Date(payload.date) : new Date()
+    const prefix = direction === 'out' ? 'PAY' : 'RCPT'
+    const scoped = state.payments.filter((p) => p.direction === direction)
+    const voucherNo = nextVoucherNumber(scoped, { field: 'voucher_no', prefix, date })
+    const payment = {
+      id: uid('pmt'),
+      company_id: state.activeCompanyId,
+      direction,
+      voucher_no: voucherNo,
+      date: date.toISOString(),
+      party_id: payload.partyId || '',
+      party_name: partyName,
+      amount,
+      method: type?.name || (direction === 'out' ? 'Cash' : 'Cash'),
+      payment_type_id: type?.id || '',
+      account: type?.account || 'cash',
+      reference: String(payload.reference || '').trim(),
+      notes: String(payload.notes || '').trim(),
+      created_at: nowISO(),
+    }
+    const counterKey = direction === 'out' ? 'paymentOut' : 'paymentIn'
+    set({
+      payments: [payment, ...state.payments],
+      counters: {
+        ...state.counters,
+        [counterKey]: Math.max(Number(state.counters[counterKey]) || 0, Number(voucherNo.split('-').pop()) || 0),
+      },
+    })
+    return { ok: true, payment }
+  },
+
+  deletePayment(id) {
+    const state = get()
+    set({ payments: state.payments.filter((p) => p.id !== id) })
+  },
+
+  /* ----------------------------------------------------------- documents */
+  createDocument(payload) {
+    const state = get()
+    const config = DOC_TYPES[payload.type]
+    if (!config) return { ok: false, error: 'Unknown document type' }
+    const partyPool = config.party === 'supplier' ? state.suppliers : state.customers
+    const party = partyPool.find((p) => p.id === payload.partyId)
+    if (!party) return { ok: false, error: `Choose a ${config.party}` }
+    const items = (payload.items || []).filter((line) => Number(line.qty) > 0)
+    if (!items.length) return { ok: false, error: 'Add at least one line item' }
+    const lineInputs = items.map((line) => ({
+      price: Math.max(0, Math.round(Number(line.price) || 0)),
+      qty: Number(line.qty) || 0,
+      gstRate: Number(line.gstRate) || 0,
+      discountPct: 0,
+    }))
+    const totals = computeBillTotals(lineInputs)
+    const date = payload.date ? new Date(payload.date) : new Date()
+    const scoped = state.documents.filter((d) => d.type === payload.type)
+    const docNo = nextVoucherNumber(scoped, { field: 'doc_no', prefix: config.prefix, date })
+    const document = {
+      id: uid('doc'),
+      type: payload.type,
+      company_id: state.activeCompanyId,
+      doc_no: docNo,
+      date: date.toISOString(),
+      party_id: party.id,
+      party_name: party.name,
+      party_kind: config.party,
+      items: items.map((line, index) => ({
+        productId: line.productId || '',
+        name: String(line.name || '').trim(),
+        qty: Number(line.qty) || 0,
+        price: lineInputs[index].price,
+        gst_rate: lineInputs[index].gstRate,
+        taxable: totals.lines[index].finalTaxable,
+        tax: totals.lines[index].finalTax,
+        line_total: totals.lines[index].lineTotal,
+      })),
+      subtotal: totals.subtotal,
+      tax: totals.tax,
+      total: totals.total,
+      notes: String(payload.notes || '').trim(),
+      status: 'open',
+      created_at: nowISO(),
+    }
+    set({ documents: [document, ...state.documents] })
+    return { ok: true, document }
+  },
+
+  updateDocumentStatus(id, status) {
+    const state = get()
+    set({
+      documents: state.documents.map((d) =>
+        d.id === id ? { ...d, status, updated_at: nowISO() } : d,
+      ),
+    })
+  },
+
+  deleteDocument(id) {
+    const state = get()
+    set({ documents: state.documents.filter((d) => d.id !== id) })
+  },
+
+  /* --------------------------------------------------------- payment types */
+  addPaymentType(payload) {
+    const state = get()
+    const name = String(typeof payload === 'string' ? payload : payload?.name || '').trim()
+    if (!name) throw new Error('Payment type name is required')
+    if (state.paymentTypes.some((t) => t.name.toLowerCase() === name.toLowerCase())) {
+      throw new Error('A payment type with this name already exists')
+    }
+    const type = {
+      id: uid('pt'),
+      name,
+      account: payload?.account === 'bank' ? 'bank' : 'cash',
+      created_at: nowISO(),
+    }
+    set({ paymentTypes: [...state.paymentTypes, type] })
+    return type
+  },
+
+  deletePaymentType(id) {
+    const state = get()
+    const used =
+      state.expenses.some((e) => (e.payments || []).some((p) => p.type_id === id)) ||
+      state.incomes.some((i) => i.payment_type_id === id) ||
+      state.payments.some((p) => p.payment_type_id === id)
+    if (used) return { ok: false, error: 'This payment type is used by saved documents' }
+    set({ paymentTypes: state.paymentTypes.filter((t) => t.id !== id) })
+    return { ok: true }
+  },
+
   /* --------------------------------------------------------------- sales */
   recordSale(payload) {
     const state = get()
@@ -422,13 +1044,14 @@ export const useAppStore = create((set, get) => ({
       const { sale, stockMoves } = buildSale({
         lines: payload.lines,
         settings: state.settings,
-        billDiscountPct: payload.billDiscountPct,
+        billDiscount: payload.billDiscount,
         customerId: payload.customerId,
         payment: payload.payment,
         invoiceNo,
         cashier: payload.cashier || state.settings.cashier,
         clientId: payload.clientId,
       })
+      sale.company_id = state.activeCompanyId
       const products = applyStockMoves(state.products, stockMoves)
       const movements = stockMoves.map((m) => {
         const p = products.find((x) => x.id === m.productId)
@@ -451,6 +1074,83 @@ export const useAppStore = create((set, get) => ({
     } catch (err) {
       return { ok: false, error: err.message, fieldErrors: err.fieldErrors }
     }
+  },
+
+  /**
+   * Record a collection against a credit bill. Partial collections are allowed,
+   * so an installment can be paid without closing the whole debt.
+   */
+  collectDebt(saleId, amount, { date = new Date(), method = 'cash' } = {}) {
+    const state = get()
+    const sale = state.sales.find((s) => s.id === saleId)
+    if (!sale) return { ok: false, error: 'Bill not found' }
+    const balance = saleBalance(sale)
+    const value = Math.max(0, Math.min(balance, Math.round(Number(amount) || 0)))
+    if (!(value > 0)) return { ok: false, error: 'Enter an amount greater than zero' }
+    const tender = ['cash', 'upi', 'card'].includes(method) ? method : 'cash'
+    const collection = {
+      id: uid('col'),
+      date: new Date(date).toISOString(),
+      amount: value,
+      method: tender,
+    }
+    const paid = Math.max(0, Number(sale.amount_paid) || 0) + value
+    const remaining = Math.max(0, balance - value)
+    const updated = {
+      ...sale,
+      amount_paid: Math.min(Number(sale.total) || 0, paid),
+      balance_due: remaining,
+      payment_status: remaining <= 0 ? 'paid' : 'partial',
+      payment: {
+        ...(sale.payment || {}),
+        collections: [...(sale.payment?.collections || []), collection],
+      },
+    }
+    set({ sales: state.sales.map((s) => (s.id === saleId ? updated : s)) })
+    return { ok: true, sale: updated, collection }
+  },
+
+  /* ----------------------------------------------------------- parked bills */
+  parkBill(payload) {
+    const state = get()
+    const cart = useCartStore.getState()
+    if (!cart.items.length) return { ok: false, error: 'Cart is empty' }
+    const billDiscount = payload?.billDiscount || cart.billDiscount || { mode: 'pct', value: 0 }
+    const parked = {
+      id: uid('parked'),
+      name: payload.name || `Bill ${state.parkedBills.length + 1}`,
+      items: cart.items,
+      customerId: cart.customerId,
+      note: cart.note,
+      billDiscount,
+      createdAt: nowISO(),
+      updatedAt: nowISO(),
+    }
+    set({ parkedBills: [...state.parkedBills, parked] })
+    // Clear cart after parking
+    useCartStore.getState().clear()
+    return { ok: true, parked }
+  },
+
+  restoreParkedBill(parkedId) {
+    const state = get()
+    const parked = state.parkedBills.find((p) => p.id === parkedId)
+    if (!parked) return { ok: false, error: 'Parked bill not found' }
+    // Load into cart
+    const cart = useCartStore.getState()
+    cart.setItems(parked.items)
+    cart.setCustomer(parked.customerId)
+    cart.setNote(parked.note)
+    cart.setBillDiscount(parked.billDiscount || { mode: 'pct', value: 0 })
+    // Remove from parked bills
+    set({ parkedBills: state.parkedBills.filter((p) => p.id !== parkedId) })
+    return { ok: true }
+  },
+
+  deleteParkedBill(parkedId) {
+    const state = get()
+    set({ parkedBills: state.parkedBills.filter((p) => p.id !== parkedId) })
+    return { ok: true }
   },
 
   /* ----------------------------------------------------------- purchases */
@@ -498,6 +1198,7 @@ export const useAppStore = create((set, get) => ({
       const purchase = {
         id: uid('pur'),
         purchase_no: purchaseNo,
+        company_id: state.activeCompanyId,
         supplier_id: supplier.id,
         supplier_name: supplier.name,
         date: date.toISOString(),
@@ -560,6 +1261,7 @@ export const useAppStore = create((set, get) => ({
         refundMethod: payload.refundMethod,
         reason: payload.reason,
       })
+      ret.company_id = state.activeCompanyId
       const products = applyStockMoves(state.products, stockMoves)
       const movements = stockMoves.map((m) => {
         const p = products.find((x) => x.id === m.productId)
@@ -643,6 +1345,8 @@ export const useAppStore = create((set, get) => ({
 
   clearAllData() {
     clearStoredState()
+    const settings = { ...DEFAULT_SETTINGS, storeName: 'My Department Store', nextInvoiceNumber: 1 }
+    const companies = defaultCompanies(settings)
     const data = normalizeState({
       products: [],
       categories: [],
@@ -652,7 +1356,16 @@ export const useAppStore = create((set, get) => ({
       sales: [],
       returns: [],
       stockMovements: [],
-      settings: { ...DEFAULT_SETTINGS, storeName: 'My Department Store', nextInvoiceNumber: 1 },
+      companies: [companies[0]],
+      activeCompanyId: companies[0].id,
+      expenseCategories: DEFAULT_EXPENSE_CATEGORIES,
+      paymentTypes: DEFAULT_PAYMENT_TYPES,
+      expenses: [],
+      incomes: [],
+      documents: [],
+      payments: [],
+      settings,
+      counters: { return: 0, purchase: 0, expense: 0, income: 0, paymentIn: 0, paymentOut: 0 },
       seeded: false,
       demo: false,
       meta: { sampleLabel: '' },
@@ -662,6 +1375,59 @@ export const useAppStore = create((set, get) => ({
     return result.ok ? { ok: true } : { ok: false, error: result.error }
   },
 }))
+
+/** Compose + validate an expense voucher. Throws on invalid drafts. */
+function composeExpense(state, payload, existing = null) {
+  const category = state.expenseCategories.find((c) => c.id === payload.categoryId)
+  if (!category) throw new Error('Choose an expense category')
+  const totals = computeExpenseTotals({
+    items: payload.items,
+    gstEnabled: payload.gstEnabled,
+    gstRate: payload.gstRate,
+    discount: payload.discount,
+    charges: payload.charges,
+    roundOff: payload.roundOff,
+  })
+  const usable = totals.activeLines.filter((line) => line.name && line.amount > 0)
+  if (!usable.length) throw new Error('Add at least one billed item with an amount')
+  if (!(totals.total > 0)) throw new Error('The voucher total must be greater than zero')
+  const payments = (payload.payments || [])
+    .map((payment) => {
+      const type = state.paymentTypes.find((t) => t.id === payment.typeId)
+      return {
+        type_id: payment.typeId || '',
+        type_name: type?.name || payment.typeName || 'Cash',
+        account: type?.account || (payment.account === 'bank' ? 'bank' : 'cash'),
+        amount: Math.max(0, Math.round(Number(payment.amount) || 0)),
+      }
+    })
+    .filter((payment) => payment.type_id && payment.amount > 0)
+  if (!payments.length) throw new Error('Add how this expense was paid')
+  if (paymentTotal(payments) !== totals.total) {
+    throw new Error('Payments must add up to the voucher total')
+  }
+  const date = payload.date ? new Date(payload.date) : new Date()
+  return {
+    ...(existing || {}),
+    company_id: existing?.company_id || state.activeCompanyId,
+    category_id: category.id,
+    category_name: category.name,
+    date: date.toISOString(),
+    items: usable.map((line) => ({ ...line })),
+    sub_total: totals.subTotal,
+    tax_amount: totals.taxAmount,
+    discount: totals.discount,
+    charges: totals.charges,
+    round_off: totals.roundOff,
+    total: totals.total,
+    gst_enabled: totals.gstEnabled,
+    gst_rate: totals.gstRate,
+    payment_type: payments[0]?.type_name || 'Cash',
+    payments,
+    notes: String(payload.notes || '').trim(),
+    updated_at: nowISO(),
+  }
+}
 
 /** Helper that pushes a movement onto a local array (used by bulk import). */
 function movementFor(list, productId, qty, balance, note) {

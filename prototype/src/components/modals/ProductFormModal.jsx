@@ -22,6 +22,8 @@ const blank = {
   stock: '0',
   min_stock: '5',
   expiry_date: '',
+  discount_type: 'percent',
+  discount_value: '0',
 }
 
 function randomBarcode() {
@@ -59,6 +61,11 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
         stock: String(product.stock ?? 0),
         min_stock: String(product.min_stock ?? 0),
         expiry_date: product.expiry_date || '',
+        discount_type: product.discount_type === 'amount' ? 'amount' : 'percent',
+        discount_value:
+          product.discount_type === 'amount'
+            ? rupeesInput(product.discount_value)
+            : String(product.discount_value ?? 0),
       })
     } else {
       setForm({ ...blank, category: initialCategory || 'Uncategorised', gst_percentage: String(settings.defaultGst ?? 18) })
@@ -96,6 +103,11 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
       stock: Number(form.stock) || 0,
       min_stock: Number(form.min_stock) || 0,
       expiry_date: form.expiry_date || '',
+      discount_type: form.discount_type === 'amount' ? 'amount' : 'percent',
+      discount_value:
+        form.discount_type === 'amount'
+          ? toPaise(form.discount_value)
+          : Math.max(0, Math.min(100, Number(form.discount_value) || 0)),
     }
     try {
       if (product) {
@@ -200,6 +212,27 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
             <Sparkles className="h-3 w-3 text-gold-500" />
             Margin {margin}% · {fmtINR(Math.max(0, selling - purchase))} profit per unit
           </p>
+          <div className="mt-3 grid gap-3 border-t border-line/70 pt-3 sm:grid-cols-[160px_minmax(0,1fr)]">
+            <Select
+              label="Default item discount"
+              value={form.discount_type}
+              onChange={set('discount_type')}
+              hint="Carried into billing"
+            >
+              <option value="percent">Percent (%)</option>
+              <option value="amount">Amount (₹)</option>
+            </Select>
+            <Input
+              label={form.discount_type === 'amount' ? 'Discount per bill line (₹)' : 'Discount per bill line (%)'}
+              type="number"
+              min="0"
+              max={form.discount_type === 'percent' ? 100 : undefined}
+              step={form.discount_type === 'percent' ? '0.01' : '0.01'}
+              value={form.discount_value}
+              onChange={set('discount_value')}
+              hint="Applied when this product is added to a bill; the line total can still be edited."
+            />
+          </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">

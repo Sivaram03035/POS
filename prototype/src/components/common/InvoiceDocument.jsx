@@ -1,5 +1,5 @@
 import { fmtINR, fmtQty } from '../../utils/currency.js'
-import { formatDateTime } from '../../utils/date.js'
+import { formatDate, formatDateTime } from '../../utils/date.js'
 import { paymentLabel } from '../../utils/invoice.js'
 import { gstBreakdown } from '../../utils/gst.js'
 import { cx } from '../../utils/cx.js'
@@ -16,6 +16,26 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
     })),
   )
   const totalQty = sale.items.reduce((s, it) => s + it.qty, 0)
+  // The printed bill shows every reduction as a percentage, however it was
+  // keyed at the counter. Gross is derivable from the stored line prices.
+  const grossTotal = Number.isFinite(Number(sale.gross_total))
+    ? Number(sale.gross_total)
+    : sale.items.reduce((s, it) => s + Math.round((Number(it.price) || 0) * (Number(it.qty) || 0)), 0)
+  const pctLabel = (amount, base) => `${base ? Math.round((amount / base) * 1000) / 10 : 0}%`
+  const lineDiscountPct = (it) => {
+    const stored = Number(it.discount_pct)
+    if (stored > 0) return stored
+    const lineGross = Math.round((Number(it.price) || 0) * (Number(it.qty) || 0))
+    return Number(it.discount_amount) > 0 && lineGross
+      ? Math.round((Number(it.discount_amount) / lineGross) * 1000) / 10
+      : 0
+  }
+  const billDiscountPct =
+    sale.bill_discount_pct !== undefined && sale.bill_discount_pct !== null
+      ? Number(sale.bill_discount_pct)
+      : sale.bill_discount
+        ? Math.round((sale.bill_discount / (sale.subtotal || 1)) * 1000) / 10
+        : 0
   const initials = (settings.storeName || 'AT')
     .split(/\s+/)
     .filter(Boolean)
@@ -93,7 +113,7 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                   <p className="font-medium text-slate-900">{it.name}</p>
                   <p className="text-[9.5px] text-slate-500">
                     {it.barcode}
-                    {it.discount_pct ? ` · ${it.discount_pct}% off` : ''} · GST {it.gst_rate}%
+                    {lineDiscountPct(it) > 0 ? ` · ${lineDiscountPct(it)}% off` : ''} · GST {it.gst_rate}%
                   </p>
                 </td>
                 <td className="py-1.5 text-center text-tabnum">{fmtQty(it.qty)}</td>
@@ -140,17 +160,25 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
           <div className={cx('w-full text-[11px]', receipt ? '' : 'max-w-[260px]')}>
             <div className="flex justify-between py-0.5">
               <span className="text-slate-500">Subtotal</span>
-              <span className="text-tabnum">{fmtINR(sale.subtotal)}</span>
+              <span className="text-tabnum">{fmtINR(grossTotal)}</span>
             </div>
             {sale.item_discount ? (
               <div className="flex justify-between py-0.5">
-                <span className="text-slate-500">Item discount</span>
+                <span className="text-slate-500">
+                  Item discount
+                  <span className="ml-1 text-[9.5px] text-slate-400">
+                    ({pctLabel(sale.item_discount, grossTotal)})
+                  </span>
+                </span>
                 <span className="text-tabnum">−{fmtINR(sale.item_discount)}</span>
               </div>
             ) : null}
             {sale.bill_discount ? (
               <div className="flex justify-between py-0.5">
-                <span className="text-slate-500">Bill discount</span>
+                <span className="text-slate-500">
+                  Bill discount
+                  <span className="ml-1 text-[9.5px] text-slate-400">({billDiscountPct}%)</span>
+                </span>
                 <span className="text-tabnum">−{fmtINR(sale.bill_discount)}</span>
               </div>
             ) : null}
@@ -190,6 +218,24 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                   <span className="text-slate-500">Change</span>
                   <span className="text-tabnum">{fmtINR(sale.payment.change)}</span>
                 </div>
+              </>
+            ) : null}
+            {sale.payment?.method === 'debt' ? (
+              <>
+                <div className="flex justify-between py-0.5 text-[10.5px]">
+                  <span className="text-slate-500">Paid now</span>
+                  <span className="text-tabnum">{fmtINR(sale.amount_paid)}</span>
+                </div>
+                <div className="flex justify-between py-0.5 text-[10.5px] font-semibold text-rose-700">
+                  <span>Balance due</span>
+                  <span className="text-tabnum">{fmtINR(sale.balance_due)}</span>
+                </div>
+                {sale.due_date ? (
+                  <div className="flex justify-between py-0.5 text-[10.5px]">
+                    <span className="text-slate-500">Due by</span>
+                    <span className="text-tabnum">{formatDate(sale.due_date)}</span>
+                  </div>
+                ) : null}
               </>
             ) : null}
           </div>

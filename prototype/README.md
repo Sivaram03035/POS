@@ -1,8 +1,9 @@
-# Aaliya Traders — Department Store POS (frontend prototype)
+# POS System — Department Store POS (frontend prototype)
 
-A complete, offline, single-browser point-of-sale and store-management UI for a
-department store: billing, GST, stock, purchases, returns, reports, Excel
-import/export and invoice printing. It runs entirely in the browser — no
+A complete, offline, single-browser point-of-sale and business-books UI for a
+department store: billing, GST, stock, purchases, returns, reports, parties,
+expenses, other income, debts & installments, cash & bank, trade documents,
+Excel import/export and invoice printing. It runs entirely in the browser — no
 backend, no login, no network calls at runtime.
 
 Built with React 18 + Vite, Tailwind CSS, Zustand, SheetJS and Recharts. All
@@ -43,9 +44,9 @@ data* resets it; Settings → *Backup* exports or restores JSON.
 | `npm run dev`         | Vite dev server with HMR                                                 |
 | `npm run build`       | Production build into `dist/`                                            |
 | `npm run preview`     | Serve the production build locally                                       |
-| `npm test`            | Domain tests (money, GST, billing, returns, imports, reports, demo data)  |
+| `npm test`            | Domain tests (money, GST, billing, debts, returns, expenses, parties, cash book, imports, reports, demo data) |
 | `npm run test:render` | Server-renders every screen once, so a broken page fails before you click |
-| `npm run test:dom`    | Drives the real app in a headless DOM (search → bill → pay → return, import, stock adjustment) |
+| `npm run test:dom`    | Drives the real app in a headless DOM (billing, debts, purchases, returns, imports, parties, expenses, payments, documents, mobile POS) |
 | `npm run test:all`    | All three suites                                                         |
 | `npm run make:template` | Regenerates `sample-data/products-template.xlsx`                       |
 
@@ -55,12 +56,12 @@ and no network.
 
 ---
 
-## The 13 modules
+## The core POS modules
 
 | Page | What actually works |
 | --- | --- |
 | **Dashboard** | Today's revenue/bills/units, 30-day trend, payment mix, top products, low-stock and expiring lists, recent bills, one-click jumps. |
-| **Billing / POS** | Search by name, SKU, barcode or category; USB scanner auto-add; line + bill discounts; GST per line; stock validation; cash/UPI/card/split with change; invoice preview and print (A4 or 80 mm). |
+| **Billing / POS** | Search by name, SKU, barcode or category; USB scanner auto-add; per-line discounts in ₹ or % (a product can carry a default); GST per line; stock validation; cash/UPI/card/split/debt with change; existing customer debt shown when a party is picked; invoice preview and print (A4 or 80 mm). |
 | **Products** | Full catalogue with barcode label preview, stock badges, add/edit modal, delete guard (products with sales history are blocked), pagination, CSV-style search. |
 | **Categories** | Category cards with SKU counts, revenue contribution and margin; add/rename/delete with re-assignment guard. |
 | **Inventory** | Stock-in / stock-out / set-to adjustment with reason notes, low-stock and expiry alerts, valuation at cost and retail, full movement ledger per product. |
@@ -75,20 +76,47 @@ and no network.
 
 ---
 
+## The business suite
+
+The books a shop needs alongside the till. Company-specific rows carry a
+`company_id`; catalogue and parties stay shared, and the active business is
+fixed at the primary profile — there is no profile switcher in the shell.
+
+| Page | What actually works |
+| --- | --- |
+| **Parties** | One address book over customers and suppliers: You'll Get / You'll Give balances, receivables/payables KPIs, current-month purchase/sale/expense/income totals, Parties / Transactions / Items tabs, add/edit/delete, sample device-contact import. |
+| **Expense** | Category cards with running totals and voucher counts, Categories / Items tabs, search and period filters, voucher list with edit/duplicate/delete, inline category creation. |
+| **Expense form** | GST toggle and rate, voucher number, date/time, category search + inline add, billed items with qty × rate, discount/charges, nearest-rupee round-off, split payments with payment-type creation, Save & New, duplicate/print/share/delete. |
+| **Other Income** | Numbered receipts for commission, rent, scrap or interest, with income head, amount, date, payment mode and delete. |
+| **Debts & Installments** | Credit bills raised with the Debt payment option, advance and part-payments, due dates, overdue flag once a bill is unpaid for more than a week, a top-bar alert, and a collection sheet that clears the balance. |
+| **Payment-In / Payment-Out** | Manual party payments outside a bill, with mode, reference and notes; both feed the cash book. |
+| **Cash & Bank** | Cash book derived from sales, purchases, returns, expenses, income, debt collections and manual payments: opening cash/bank, balances, inflow/outflow, account/direction/date/search filters. |
+| **Trade documents** | Estimate, proforma, sale order, delivery challan, purchase order and purchase return / debit note. They register and print but never move stock or post to ledgers. |
+| **Mobile POS** | Touch tile till with the same products, GST, invoice numbers and stock as the desktop counter; cash/UPI/card with change. |
+
+---
+
 ## Billing flow
 
 1. Scan a barcode (scanner acts as a keyboard and presses Enter) or type into
    the search box. A scan adds the product immediately; the search box also
    matches SKU and name.
-2. Adjust quantity with `+`/`−`, set a line discount %, optionally apply a bill
-   discount and pick a customer.
-3. `F2` focuses the scanner/search field. `Ctrl+Enter` (or **Pay**) opens the
+2. Adjust quantity with `+`/`−`, then set a per-line discount as a percentage
+   or a flat rupee amount (the ₹ / % button switches mode). A product can carry
+   a default line discount from its product form.
+3. Pick a customer. If that customer already has outstanding credit, the bill
+   shows their debt and flags anything overdue by more than a week.
+4. `F2` focuses the scanner/search field. `Ctrl+Enter` (or **Pay**) opens the
    payment sheet.
-4. Choose Cash, UPI, Card or Split. Cash shows the change due; split requires
-   the tenders to add up to the bill exactly.
-5. **Complete sale** writes the bill, decrements stock, appends stock
-   movements, advances the invoice number and opens the invoice preview.
-6. Print **A4** (tax invoice) or **80 mm** (thermal receipt), then start a new
+5. Choose Cash, UPI, Card, Split or **Debt / Installment**. Cash shows the
+   change due; split requires the tenders to add up exactly. Debt requires a
+   customer: enter an optional advance, pick a due date (default one week) and
+   the unpaid balance is tracked as a receivable.
+6. **Complete sale** writes the bill, decrements stock, appends stock
+   movements, advances the invoice number and opens the invoice preview. A
+   credit bill also writes nothing to the cash book except the advance actually
+   collected.
+7. Print **A4** (tax invoice) or **80 mm** (thermal receipt), then start a new
    bill. The cart is deliberately *not* persisted, so a reload can never
    double-charge a half-finished bill.
 
@@ -138,11 +166,15 @@ Daily sales, plus the current report tab.
   the edges (`toPaise`, `toRupees`, `parseMoneyToPaise`, `fmtINR`).
 - GST is exclusive by default. Settings → *Prices include tax* switches every
   calculation to back-calculated inclusive tax (e.g. ₹118 at 18% = ₹100 + ₹18).
-- Line discount reduces the taxable value before tax. Bill discount is
-  allocated proportionally across lines with the remainder pinned to the last
-  line, so the sum of allocations always equals the bill discount exactly.
+- Line discount reduces the taxable value before tax and can be entered as a
+  percentage or a flat rupee amount. Bills no longer carry a separate common
+  discount; every reduction belongs to a line, so the GST of that line is
+  always reduced with it.
 - Returns refund `round(line_total × returned_qty / sold_qty)` per line, so a
   fully returned bill refunds exactly the amount collected.
+- Credit bills store the invoice total, the amount paid (advance plus later
+  collections) and the balance due. The cash book counts only money actually
+  received, never the unpaid remainder.
 - Round-off is optional (Settings) and kept as its own invoice field.
 
 ---
@@ -156,6 +188,9 @@ Daily sales, plus the current report tab.
   out to 100.
 - 10 customers, 5 suppliers, 10 purchases, 150 days of bills, opening stock and
   a movement ledger that replays exactly to the stock on hand.
+- The demo company `Aaliya Traders` is the fixed active business, with seeded
+  expenses, income and trade documents. A second profile remains in older
+  saved data but is no longer switchable from the shell.
 - Sales returns start empty on purpose so the seeded stock ledger stays
   consistent.
 - The extracted PDF table is kept at `scripts/pdf-extraction/pdf-products.json`
@@ -191,18 +226,21 @@ prototype/
 │  ├─ make-template.mjs                 regenerates the template
 │  └─ pdf-extraction/pdf-products.json  source rows used by the demo seed
 ├─ tests/
-│  ├─ run-tests.mjs                     38 domain assertions
-│  └─ smoke-render.mjs                  renders all 13 screens + invoices
+│  ├─ run-tests.mjs                     domain assertions
+│  ├─ smoke-render.mjs                  renders every screen + invoices
+│  └─ interaction.mjs                   jsdom click-through suite
 └─ src/
    ├─ App.jsx / main.jsx                HashRouter, boot splash, routes
    ├─ config/nav.js                     sidebar groups and page titles
+   ├─ config/docTypes.js                non-posting trade document definitions
    ├─ data/demoData.js                  catalogue, customers, 150-day history
+   ├─ data/businessData.js              companies, categories, seeded vouchers
    ├─ store/                            Zustand app store + non-persisted cart
-   ├─ services/                         billing, inventory, reports, Excel, storage
+   ├─ services/                         billing, debt, inventory, reports, expenses, parties, finance, Excel, storage
    ├─ utils/                            paise money, GST, invoice nos, dates, validation
    ├─ hooks/                            debounce, clock, keyboard-wedge scanner
    ├─ components/                       layout, common UI, modals, invoice, tables
-   └─ pages/                            the 13 screens
+   └─ pages/                            every screen and form
 ```
 
 `HashRouter` is used so refreshes, `file://` builds and Electron packaging all
@@ -214,23 +252,38 @@ work without server rewrites.
 
 1. Products → search a barcode; Billing → scan it (or type + Enter) — item is
    added with the right price and GST.
-2. Add two lines, set a 10% line discount on one and a 5% bill discount; check
-   tax, total and the GST breakdown.
+2. Add two lines, set a 10% line discount on one and a flat ₹5 discount on the
+   other (toggle ₹ / %); check tax, total and the GST breakdown.
 3. Pay by split tender; confirm change/tender validation rejects a short split.
-4. Print A4 and 80 mm previews; verify store details and invoice number.
-5. Sales History shows the bill; stock on Products/Inventory dropped by the
+4. Pick a customer and pay by **Debt / Installment** with no advance. The bill
+   appears under Debts & Installments with a due date; collect part of it, then
+   the rest, and confirm the balance clears and the cash book only shows the
+   collections.
+5. Print A4 and 80 mm previews; verify store details and invoice number.
+6. Sales History shows the bill; stock on Products/Inventory dropped by the
    sold quantity and a `sale` movement exists.
-6. Return one unit; stock returns, refund equals the pro-rated line total, a
+7. Return one unit; stock returns, refund equals the pro-rated line total, a
    second return cannot exceed the remaining quantity.
-7. Reports → 7 days: revenue and GST include the new bill, and the *Daily
+8. Reports → 7 days: revenue and GST include the new bill, and the *Daily
    revenue*, *Monthly trend* and *Revenue by hour* charts draw (not just their
    axes).
-8. Excel → export Products, edit a row, re-import: existing product is offered
+9. Excel → export Products, edit a row, re-import: existing product is offered
    as an update, not silently replaced.
-9. Import a 2,000-row file: preview stays responsive, invalid rows are listed,
-   summary is correct.
-10. Settings → Backup JSON → Clear all data → Restore the file; everything is
-    back. Disconnect the network and repeat 1–8 — nothing breaks.
+10. Import a 2,000-row file: preview stays responsive, invalid rows are listed,
+    summary is correct.
+11. Parties → add a party; it appears in Customers/Suppliers and can be billed.
+    Confirm the sidebar shows **POS System** and has no business-profile
+    switcher.
+12. Expenses → add a voucher with GST, a line item, round-off and a split
+    payment; edit it, duplicate it, print it, then delete it. Category totals
+    update at each step.
+13. Other Income → add a receipt; Payment-In → record a customer payment.
+    Cash & Bank shows both, with the right cash/bank split.
+14. Sale → Estimate: save a document and confirm product stock is unchanged.
+    Mobile POS: tap a product and charge it; stock drops and the invoice number
+    advances.
+15. Settings → Backup JSON → Clear all data → Restore the file; everything is
+    back. Disconnect the network and repeat 1–14 — nothing breaks.
 
 ---
 

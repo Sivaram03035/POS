@@ -8,6 +8,7 @@ import {
   Download,
   History,
   PackageSearch,
+  Pencil,
   Scale,
   SlidersHorizontal,
   TriangleAlert,
@@ -31,6 +32,7 @@ import Badge from '../components/common/Badge.jsx'
 import SearchInput, { usePagination } from '../components/common/SearchInput.jsx'
 import DataTable from '../components/tables/DataTable.jsx'
 import Pagination from '../components/common/Pagination.jsx'
+import ProductFormModal from '../components/modals/ProductFormModal.jsx'
 import EmptyState from '../components/common/EmptyState.jsx'
 import Modal from '../components/common/Modal.jsx'
 import { Field, Input, Select } from '../components/common/Field.jsx'
@@ -57,6 +59,7 @@ export default function Inventory() {
   const [filter, setFilter] = useState(params.get('filter') === 'low' ? 'attention' : 'all')
   const [mvType, setMvType] = useState('all')
   const [adjusting, setAdjusting] = useState(null)
+  const [editing, setEditing] = useState(null)
   const [adjustForm, setAdjustForm] = useState({ mode: 'in', qty: '', note: '' })
   const [adjustError, setAdjustError] = useState('')
 
@@ -167,6 +170,20 @@ export default function Inventory() {
     },
     { key: 'status', header: 'Status', align: 'center', cell: (p) => <span className={STOCK_META[stockStatus(p, settings)].className}>{STOCK_META[stockStatus(p, settings)].label}</span> },
     { key: 'value', header: 'Cost value', align: 'right', cell: (p) => <span className="num text-[12px]">{fmtINR(p.stock * p.purchase_price)}</span> },
+    {
+      key: 'discount',
+      header: 'Discount',
+      align: 'center',
+      cell: (p) => {
+        const value = Number(p.discount_value) || 0
+        if (!value) return <span className="text-[11px] text-slate-300">—</span>
+        return (
+          <span className="num text-[11.5px] font-medium text-slate-700">
+            {p.discount_type === 'amount' ? fmtINR(value) : `${value}%`}
+          </span>
+        )
+      },
+    },
     { key: 'retail', header: 'Retail value', align: 'right', cell: (p) => <span className="num text-[12px] text-slate-600">{fmtINR(p.stock * p.selling_price)}</span> },
     {
       key: 'expiry',
@@ -188,6 +205,9 @@ export default function Inventory() {
       align: 'right',
       cell: (p) => (
         <div className="flex justify-end gap-1">
+          <button type="button" className="btn-icon h-7 w-7" title="Edit product & discount" onClick={() => setEditing(p)}>
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
           <button type="button" className="btn-icon h-7 w-7" title="Stock in" onClick={() => openAdjust(p, 'in')}>
             <ArrowDownToLine className="h-3.5 w-3.5" />
           </button>
@@ -393,6 +413,12 @@ export default function Inventory() {
           </div>
         ) : null}
       </Modal>
+
+      <ProductFormModal
+        open={Boolean(editing)}
+        product={editing}
+        onClose={() => setEditing(null)}
+      />
     </div>
   )
 }

@@ -14,7 +14,7 @@ import * as XLSX from 'xlsx'
 import { toPaise, toRupees, parseMoneyToPaise, fmtINR } from '../src/utils/currency.js'
 import { calcLine, computeBillTotals, gstBreakdown } from '../src/utils/gst.js'
 import { buildInvoiceNo, returnNoFor } from '../src/utils/invoice.js'
-import { addDays, dateKey } from '../src/utils/date.js'
+import { addDays, dateKey, clampToPast, clampFutureRows } from '../src/utils/date.js'
 import {
   validateImportRows,
   normalizeDate,
@@ -27,20 +27,47 @@ import {
   buildReturn,
   validateStock,
   validatePayment,
+  cartTotals,
   returnableItems,
   saleProfit,
 } from '../src/services/billingService.js'
+import {
+  debtRows,
+  debtSummary,
+  customerDebt,
+  overdueDays,
+  debtDueDate,
+  saleBalance,
+} from '../src/services/debtService.js'
 import {
   applyStockMoves,
   adjustmentDelta,
   stockStatus,
   inventorySummary,
 } from '../src/services/inventoryService.js'
-import { buildBackup, validateBackup } from '../src/services/storageService.js'
+import { buildBackup, snapshotState, validateBackup } from '../src/services/storageService.js'
 import { repairPurchases, recomputePurchaseTotals } from '../src/services/purchaseService.js'
 import { productRows, buildTemplateWorkbook } from '../src/services/excelService.js'
-import { filterSales, summarize, gstSummary, paymentBreakdown, dailyRows, monthlyRows } from '../src/services/reportService.js'
+import { filterSales, summarize, gstSummary, paymentBreakdown, dailyRows, monthlyRows, productSalesRows } from '../src/services/reportService.js'
+import {
+  computeExpenseTotals,
+  paymentTotal,
+  buildVoucherNo,
+  nextVoucherNumber,
+  expenseCategoryTotals,
+  inCompany,
+} from '../src/services/expenseService.js'
+import { partyLabel, partyRows, partyKpis } from '../src/services/partyService.js'
+import {
+  buildFinanceLedger,
+  financeSummary,
+  filterLedger,
+  monthTotal,
+} from '../src/services/financeService.js'
+import { DOC_TYPES, DOC_TYPE_OPTIONS } from '../src/config/docTypes.js'
+import { INCOME_CATEGORIES, PRIMARY_COMPANY_ID } from '../src/data/businessData.js'
 import { buildDemoDataset, DEFAULT_SETTINGS } from '../src/data/demoData.js'
+import { normalizeState } from '../src/store/useAppStore.js'
 
 let passed = 0
 let failed = 0
@@ -121,19 +148,17 @@ test('inclusive pricing back-calculates taxable and tax', () => {
   assert.equal(line.total, 11800)
 })
 
-test('bill discount is allocated across lines without losing a paisa', () => {
-  const totals = computeBillTotals(
-    [
-      { price: 10000, qty: 2, gstRate: 18 },
-      { price: 5000, qty: 1, gstRate: 5 },
-    ],
-    { billDiscountPct: 10 },
-  )
+test('mixed-rate lines keep their own GST and no bill discount is implied', () => {
+  const totals = computeBillTotals([
+    { price: 10000, qty: 2, gstRate: 18 },
+    { price: 5000, qty: 1, gstRate: 5 },
+  ])
   assert.equal(totals.subtotal, 25000)
-  assert.equal(totals.billDiscount, 2500)
-  assert.equal(totals.taxable, 22500)
-  const allocated = totals.lines.reduce((s, l) => s + l.discountAlloc, 0)
-  assert.equal(allocated, 2500)
+  assert.equal(totals.billDiscount, 0)
+  assert.equal(totals.taxable, 25000)
+  assert.equal(totals.lines[0].finalTax, 3600)
+  assert.equal(totals.lines[1].finalTax, 250)
+  assert.equal(totals.tax, 3850)
   assert.equal(totals.total, totals.taxable + totals.tax)
 })
 
@@ -206,6 +231,188 @@ test('buildSale refuses an empty bill and a bad payment', () => {
     () => buildSale({ lines: [{ product: productA, qty: 1 }], settings, payment: { method: 'cash', received: 1 }, invoiceNo: 'X' }),
     /less than the bill total/,
   )
+})
+
+test('a flat rupee line discount is applied before GST', () => {
+  const line = calcLine({ price: 10000, qty: 2, gstRate: 18, discountAmount: 5000 })
+  assert.equal(line.gross, 20000)
+  assert.equal(line.discount, 5000)
+  assert.equal(line.net, 15000)
+  assert.equal(line.taxable, 15000)
+  assert.equal(line.tax, 2700)
+  assert.equal(line.total, 17700)
+})
+
+test('cart totals read the per-line discount mode and value', () => {
+  const lines = [
+    { product: { selling_price: 10000, gst_percentage: 18 }, qty: 2, discountMode: 'amt', discountValue: 1000 },
+    { product: { selling_price: 5000, gst_percentage: 5 }, qty: 1, discountMode: 'pct', discountValue: 10 },
+  ]
+  const totals = cartTotals(lines, {})
+  assert.equal(totals.subtotal, 23500)
+  assert.equal(totals.itemDiscount, 1500)
+  assert.equal(totals.taxable, 23500)
+  assert.equal(totals.lines[0].discount, 1000)
+  assert.equal(totals.lines[1].discount, 500)
+})
+
+test('an overall bill discount is allocated across lines and reported as a percentage', () => {
+  const totals = computeBillTotals(
+    [
+      { price: 10000, qty: 2, gstRate: 18 },
+      { price: 5000, qty: 1, gstRate: 5 },
+    ],
+    { billDiscountPct: 10 },
+  )
+  assert.equal(totals.gross, 25000)
+  assert.equal(totals.billDiscount, 2500)
+  assert.equal(totals.billDiscountPct, 10)
+  assert.equal(totals.taxable, 22500)
+  assert.equal(totals.lines.reduce((s, l) => s + l.discountAlloc, 0), 2500)
+  assert.equal(totals.lines[0].finalTax, 3240)
+  assert.equal(totals.lines[1].finalTax, 225)
+  assert.equal(totals.total, totals.taxable + totals.tax)
+})
+
+test('a flat rupee overall discount is clamped to the bill value', () => {
+  const totals = computeBillTotals([{ price: 10000, qty: 1, gstRate: 18 }], {
+    billDiscountAmount: 99000,
+  })
+  assert.equal(totals.billDiscount, 10000)
+  assert.equal(totals.billDiscountPct, 100)
+  assert.equal(totals.total, 0)
+})
+
+test('buildSale stores the bill discount and its effective percentage', () => {
+  const { sale, totals } = buildSale({
+    lines: [{ product: productA, qty: 2 }],
+    settings,
+    billDiscount: { mode: 'pct', value: 10 },
+    payment: { method: 'cash', received: 100000 },
+    invoiceNo: 'INV-2026-0002',
+  })
+  assert.equal(totals.billDiscount, 2000)
+  assert.equal(sale.bill_discount, 2000)
+  assert.equal(sale.bill_discount_pct, 10)
+  assert.equal(sale.bill_discount_mode, 'pct')
+  assert.equal(sale.bill_discount_value, 10)
+  assert.equal(sale.gross_total, 20000)
+  assert.equal(sale.total, 21240)
+})
+
+test('an amount-mode bill discount keeps an equivalent percentage', () => {
+  const { sale } = buildSale({
+    lines: [{ product: productA, qty: 2 }],
+    settings,
+    billDiscount: { mode: 'amt', value: 2000 },
+    payment: { method: 'cash', received: 100000 },
+    invoiceNo: 'INV-2026-0003',
+  })
+  assert.equal(sale.bill_discount, 2000)
+  assert.equal(sale.bill_discount_pct, 10)
+  assert.equal(sale.bill_discount_mode, 'amt')
+  assert.equal(sale.bill_discount_value, 2000)
+})
+
+test('a debt bill carries the full balance and a due date', () => {
+  const { sale } = buildSale({
+    lines: [{ product: productA, qty: 1 }],
+    settings,
+    payment: { method: 'debt' },
+    invoiceNo: 'INV-D001',
+  })
+  assert.equal(sale.payment.method, 'debt')
+  assert.equal(sale.payment_status, 'unpaid')
+  assert.equal(sale.amount_paid, 0)
+  assert.equal(sale.balance_due, sale.total)
+  assert.equal(saleBalance(sale), sale.total)
+  assert.deepEqual(sale.payment.splits, [])
+  assert.ok(sale.due_date, 'a credit bill must store a due date')
+})
+
+test('an advance on a credit bill is collected and the rest stays due', () => {
+  const { sale } = buildSale({
+    lines: [{ product: productA, qty: 1 }],
+    settings,
+    payment: { method: 'debt', advance: 5000, advanceMethod: 'upi', dueDate: '2026-12-31T23:59:59.000Z' },
+    invoiceNo: 'INV-D002',
+  })
+  assert.ok(sale.total > 5000)
+  assert.equal(sale.amount_paid, 5000)
+  assert.equal(sale.balance_due, sale.total - 5000)
+  assert.equal(sale.payment_status, 'partial')
+  assert.deepEqual(sale.payment.splits, [{ method: 'upi', amount: 5000 }])
+  assert.equal(sale.due_date, '2026-12-31T23:59:59.000Z')
+})
+
+test('a bill unpaid past its one-week due date is overdue', () => {
+  const now = new Date('2026-12-12T10:00:00.000Z')
+  const dated = new Date(now)
+  dated.setDate(dated.getDate() - 10)
+  const sale = {
+    id: 'sale-overdue',
+    invoice_no: 'INV-D003',
+    date: dated.toISOString(),
+    customer_id: 'c-1',
+    total: 10000,
+    amount_paid: 0,
+    balance_due: 10000,
+    payment: { method: 'debt', collections: [] },
+  }
+  assert.equal(overdueDays(sale, now), 3)
+  const rows = debtRows([sale], { now })
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].status, 'overdue')
+  assert.equal(rows[0].is_week_overdue, true)
+  assert.equal(rows[0].overdue_days, 3)
+  assert.equal(debtSummary(rows).overdueAmount, 10000)
+})
+
+test('customer debt aggregates open bills only', () => {
+  const sale = (id, balance, date) => ({
+    id,
+    invoice_no: id,
+    date,
+    customer_id: 'c-1',
+    total: balance,
+    amount_paid: 0,
+    balance_due: balance,
+    payment: { method: 'debt', collections: [] },
+  })
+  const rows = debtRows([
+    sale('a', 5000, new Date().toISOString()),
+    sale('b', 3000, new Date().toISOString()),
+  ])
+  const debt = customerDebt(rows, 'c-1')
+  assert.equal(debt.balance, 8000)
+  assert.equal(debt.bills, 2)
+  assert.equal(debt.overdue, 0)
+  const start = new Date(2026, 0, 1)
+  assert.equal(Math.round((new Date(debtDueDate(start)) - start) / 86_400_000), 7)
+})
+
+test('the cash book only counts the advance and later collections of a credit bill', () => {
+  const created = new Date('2026-12-01T10:00:00.000Z')
+  const sale = {
+    id: 'sale-credit',
+    invoice_no: 'INV-D004',
+    date: created.toISOString(),
+    customer_id: 'c-1',
+    total: 10000,
+    payment: {
+      method: 'debt',
+      splits: [{ method: 'cash', amount: 2000 }],
+      collections: [
+        { id: 'col-1', date: '2026-12-05T10:00:00.000Z', amount: 3000, method: 'upi' },
+      ],
+    },
+  }
+  const entries = buildFinanceLedger({
+    sales: [sale],
+    customers: [{ id: 'c-1', name: 'Credit Customer' }],
+  })
+  assert.equal(entries.filter((row) => row.flow === 'in').reduce((s, row) => s + row.amount, 0), 5000)
+  assert.equal(entries.filter((row) => row.kind === 'Debt collection').length, 1)
 })
 
 /* -------------------------------------------------------------- returns */
@@ -444,6 +651,30 @@ test('gstSummary and paymentBreakdown reconcile with the bills', () => {
   assert.equal(pay.find((p) => p.key === 'card').amount, saleOld.total)
 })
 
+test('product sales rows feed the item report with units, bills and margin', () => {
+  const discounted = buildSale({
+    lines: [
+      { product: productA, qty: 2, discountMode: 'pct', discountValue: 10 },
+      { product: productB, qty: 1 },
+    ],
+    settings,
+    payment: { method: 'cash', received: 100000 },
+    invoiceNo: 'INV-2026-9003',
+    date: new Date(),
+  }).sale
+  const rows = productSalesRows([saleToday, discounted], [productA, productB])
+  const rowA = rows.find((r) => r.productId === productA.id)
+  const rowB = rows.find((r) => r.productId === productB.id)
+  assert.equal(rows[0].productId, productA.id, 'rows are ranked by revenue')
+  assert.equal(rowA.qty, 3, 'units are summed across bills')
+  assert.equal(rowA.bills, 2, 'the same item sold twice counts two bills')
+  assert.ok(rowA.discount > 0, 'line discounts are carried to the item report')
+  assert.equal(rowA.revenue, rowA.taxable + rowA.tax)
+  assert.equal(rowA.profit, rowA.taxable - rowA.cogs)
+  assert.equal(rowB.qty, 1)
+  assert.equal(rowB.bills, 1)
+})
+
 test('chart series expose rupee values the charts can plot', () => {
   const daily = dailyRows([saleToday, saleOld], 30)
   const monthly = monthlyRows([saleToday, saleOld])
@@ -484,12 +715,206 @@ test('buildBackup wraps the state and validateBackup accepts it', () => {
   assert.equal(validateBackup({ products: 'nope' }).ok, false)
 })
 
+test('saved state includes parked bills', () => {
+  const parkedBills = [{ id: 'parked-1', items: [{ productId: productA.id, qty: 1 }] }]
+  assert.deepEqual(snapshotState({ parkedBills }).parkedBills, parkedBills)
+})
+
 test('settings validation rejects nonsense invoice numbers and GSTINs', () => {
   const ok = validateSettings({ ...DEFAULT_SETTINGS, nextInvoiceNumber: '1001', receiptWidth: '80' })
   assert.deepEqual(ok, {})
   const bad = validateSettings({ ...DEFAULT_SETTINGS, nextInvoiceNumber: '0', gstin: 'BAD' })
   assert.ok(bad.nextInvoiceNumber)
   assert.ok(bad.gstin)
+})
+
+/* ----------------------------------------------------------- expenses */
+section('Expenses')
+
+test('expense totals apply GST, discount, charges and round off in paise', () => {
+  const totals = computeExpenseTotals({
+    items: [{ name: 'Tea', qty: 3, rate: 1_050 }],
+    gstEnabled: true,
+    gstRate: 18,
+    discount: 0,
+    charges: 0,
+    roundOff: true,
+  })
+  assert.equal(totals.subTotal, 3_150)
+  assert.equal(totals.totalQty, 3)
+  assert.equal(totals.taxAmount, 567)
+  assert.equal(totals.roundOff, -17, 'round off should land on the nearest rupee')
+  assert.equal(totals.total, 3_700)
+  assert.equal(totals.lines[0].amount, 3_150)
+})
+
+test('blank expense rows never contribute to the voucher', () => {
+  const totals = computeExpenseTotals({
+    items: [
+      { name: 'Rent', qty: 1, rate: 180_000 },
+      { name: '', qty: 0, rate: 0 },
+    ],
+    gstEnabled: false,
+    discount: 20_000,
+    charges: 5_000,
+  })
+  assert.equal(totals.activeLines.length, 1)
+  assert.equal(totals.subTotal, 180_000)
+  assert.equal(totals.total, 165_000)
+})
+
+test('payment rows add up to the voucher total', () => {
+  assert.equal(paymentTotal([{ amount: 1_000 }, { amount: 2_500 }]), 3_500)
+  assert.equal(paymentTotal([]), 0)
+})
+
+test('voucher numbers keep the prefix, year and padded counter', () => {
+  assert.equal(buildVoucherNo('exp', 12, new Date(2026, 2, 4)), 'EXP-2026-0012')
+  const next = nextVoucherNumber(
+    [{ voucher_no: 'EXP-2026-0002' }, { voucher_no: 'EXP-2026-0005' }],
+    { prefix: 'EXP', date: new Date(2026, 2, 4) },
+  )
+  assert.equal(next, 'EXP-2026-0006')
+})
+
+test('expense category totals include empty categories and sort by spend', () => {
+  const totals = expenseCategoryTotals(
+    [
+      { category_id: 'a', category_name: 'Rent', total: 10_000 },
+      { category_id: 'a', category_name: 'Rent', total: 5_000 },
+      { category_id: 'b', category_name: 'Tea', total: 2_000 },
+    ],
+    [
+      { id: 'a', name: 'Rent' },
+      { id: 'b', name: 'Tea' },
+      { id: 'c', name: 'Petrol' },
+    ],
+  )
+  assert.deepEqual(
+    totals.map((row) => [row.id, row.total, row.count]),
+    [
+      ['a', 15_000, 2],
+      ['b', 2_000, 1],
+      ['c', 0, 0],
+    ],
+  )
+})
+
+test('company scoping keeps legacy rows but hides other businesses', () => {
+  assert.equal(inCompany({ company_id: 'co-001' }, 'co-001'), true)
+  assert.equal(inCompany({ company_id: 'co-002' }, 'co-001'), false)
+  assert.equal(inCompany({}, 'co-001'), true, 'legacy rows stay visible')
+  assert.equal(inCompany({ company_id: 'co-002' }, ''), true)
+})
+
+/* ------------------------------------------------------------ parties */
+section('Parties')
+
+test('party labels follow the balance direction', () => {
+  assert.equal(partyLabel('customer', 100), "You'll Get")
+  assert.equal(partyLabel('supplier', 100), "You'll Give")
+  assert.equal(partyLabel('customer', 0), 'Settled')
+  assert.equal(partyLabel('supplier', -100), "You'll Get")
+})
+
+test('parties combine opening balances, returns and pending purchases', () => {
+  const rows = partyRows({
+    customers: [
+      { id: 'c1', name: 'Ramesh', opening_balance: 250_000, company_id: 'co-001' },
+      { id: 'c2', name: 'Fathima', opening_balance: 0, company_id: 'co-001' },
+      { id: 'c3', name: 'Other shop', opening_balance: 999_999, company_id: 'co-002' },
+    ],
+    suppliers: [{ id: 's1', name: 'Balaji', opening_balance: 1_500_000, company_id: 'co-001' }],
+    sales: [{ id: 'sa1', customer_id: 'c1', date: '2026-12-01T10:00:00.000Z' }],
+    purchases: [
+      { id: 'p1', supplier_id: 's1', total: 100_000, payment_status: 'pending', date: '2026-12-02T10:00:00.000Z' },
+      { id: 'p2', supplier_id: 's1', total: 50_000, payment_status: 'paid', date: '2026-12-03T10:00:00.000Z' },
+    ],
+    returns: [{ id: 'r1', customer_id: 'c1', refund: 5_000, date: '2026-12-04T10:00:00.000Z' }],
+    companyId: 'co-001',
+  })
+  assert.equal(rows.length, 3, 'the other company customer must be hidden')
+  const ramesh = rows.find((row) => row.id === 'c1')
+  assert.equal(ramesh.balance, 245_000)
+  assert.equal(ramesh.balance_label, "You'll Get")
+  assert.equal(ramesh.last_activity, '2026-12-04T10:00:00.000Z', 'the return is the latest activity')
+  const balaji = rows.find((row) => row.id === 's1')
+  assert.equal(balaji.balance, 1_600_000, 'only the unpaid purchase adds to payables')
+  const kpis = partyKpis(rows)
+  assert.equal(kpis.receivables, 245_000)
+  assert.equal(kpis.payables, 1_600_000)
+  assert.equal(kpis.customers, 2)
+  assert.equal(kpis.suppliers, 1)
+})
+
+/* ------------------------------------------------------ cash and bank */
+section('Cash and bank')
+
+const financeNow = new Date()
+const financeLedger = buildFinanceLedger({
+  sales: [
+    {
+      id: 's1',
+      invoice_no: 'INV-2026-0001',
+      date: financeNow.toISOString(),
+      total: 10_000,
+      payment: { method: 'split', splits: [{ method: 'cash', amount: 6_000 }, { method: 'upi', amount: 4_000 }] },
+    },
+  ],
+  purchases: [{ id: 'p1', purchase_no: 'PUR-2026-0001', supplier_name: 'Balaji', total: 5_000, payment_status: 'paid', date: financeNow.toISOString() }],
+  returns: [],
+  expenses: [
+    {
+      id: 'e1',
+      voucher_no: 'EXP-2026-0001',
+      category_name: 'Rent',
+      total: 5_000,
+      date: financeNow.toISOString(),
+      payments: [
+        { type_name: 'Cash', account: 'cash', amount: 2_000 },
+        { type_name: 'UPI', account: 'bank', amount: 3_000 },
+      ],
+    },
+  ],
+  incomes: [{ id: 'i1', voucher_no: 'INC-2026-0001', category: 'Commission', amount: 1_000, payment_type: 'Cash', account: 'cash', date: financeNow.toISOString() }],
+  payments: [{ id: 'm1', direction: 'in', voucher_no: 'RCPT-2026-0001', party_name: 'Ramesh', amount: 7_000, method: 'Bank Transfer', account: 'bank', date: financeNow.toISOString() }],
+  companyId: 'co-001',
+})
+
+test('the cash book derives cash and bank balances from every document', () => {
+  const summary = financeSummary(financeLedger, { openingCash: 10_000, openingBank: 20_000 })
+  assert.equal(summary.cash, 15_000)
+  assert.equal(summary.bank, 23_000)
+  assert.equal(summary.inflow, 18_000)
+  assert.equal(summary.outflow, 10_000)
+  assert.equal(summary.total, 38_000)
+})
+
+test('cash book filters narrow by account, direction and search', () => {
+  assert.equal(filterLedger(financeLedger, { account: 'cash' }).length, 3)
+  assert.equal(filterLedger(financeLedger, { direction: 'out' }).length, 3)
+  assert.equal(filterLedger(financeLedger, { search: 'Ramesh' }).length, 1)
+  assert.equal(filterLedger(financeLedger, { account: 'bank', direction: 'in' }).length, 2)
+})
+
+test('month totals only count the current month', () => {
+  assert.equal(monthTotal([{ date: financeNow.toISOString(), total: 4_000 }], 'date', financeNow, 'total'), 4_000)
+  assert.equal(monthTotal([{ date: '2000-01-01T00:00:00.000Z', total: 9_999 }], 'date', financeNow, 'total'), 0)
+})
+
+/* ---------------------------------------------------------- documents */
+section('Trade documents')
+
+test('every non-posting document type has a unique prefix and party side', () => {
+  assert.equal(DOC_TYPE_OPTIONS.length, 6)
+  const prefixes = new Set(DOC_TYPE_OPTIONS.map((config) => config.prefix))
+  assert.equal(prefixes.size, 6)
+  assert.equal(DOC_TYPES.estimate.party, 'customer')
+  assert.equal(DOC_TYPES['purchase-return'].party, 'supplier')
+  DOC_TYPE_OPTIONS.forEach((config) => {
+    assert.ok(config.label && config.short && config.description)
+  })
+  assert.ok(INCOME_CATEGORIES.length >= 4)
 })
 
 /* ----------------------------------------------------------- demo data */
@@ -550,6 +975,79 @@ test('demo purchases carry real cost, GST and line totals', () => {
       assert.ok(it.line_total > 0, `${p.purchase_no} line ${it.name} has a zero line total`)
     })
   })
+})
+
+test('no sample transaction is dated in the future', () => {
+  const now = Date.now()
+  const rows = [
+    ...demo.sales.map((s) => ({ label: s.invoice_no, date: s.date })),
+    ...demo.purchases.map((p) => ({ label: p.purchase_no, date: p.date })),
+    ...(demo.expenses || []).map((e) => ({ label: e.voucher_no, date: e.date })),
+    ...(demo.incomes || []).map((i) => ({ label: i.voucher_no, date: i.date })),
+    ...(demo.documents || []).map((d) => ({ label: d.doc_no, date: d.date })),
+  ]
+  rows.forEach((row) => {
+    assert.ok(
+      new Date(row.date).getTime() <= now,
+      `${row.label} is dated ${row.date}, which is in the future`,
+    )
+  })
+  const newestSample = demo.sales.reduce(
+    (max, s) => Math.max(max, new Date(s.date).getTime()),
+    0,
+  )
+  assert.ok(newestSample < now, 'the newest sample bill must predate the current session')
+})
+
+test('a stored future-dated sample bill is moved below the newest real bill', () => {
+  const realSale = { id: 'sale-real', invoice_no: 'INV-2026-9001', date: new Date(Date.now() - 60 * 60_000).toISOString() }
+  const futureSample = { id: 'sale-seed', invoice_no: 'INV-2026-8001', date: new Date(Date.now() + 6 * 60 * 60_000).toISOString(), created_at: new Date(Date.now() + 6 * 60 * 60_000).toISOString() }
+  const fixed = clampFutureRows([realSale, futureSample])
+  assert.equal(fixed[0], realSale, 'a real bill must not be touched')
+  assert.ok(
+    new Date(fixed[1].date).getTime() < new Date(realSale.date).getTime(),
+    'the future sample bill must sort below the real bill',
+  )
+  assert.ok(new Date(fixed[1].date).getTime() <= Date.now(), 'the sample bill must stay in the past')
+})
+
+test('clampToPast pulls a timestamp back into the past', () => {
+  const future = new Date(Date.now() + 3 * 60 * 60_000)
+  const clamped = clampToPast(future, 5)
+  assert.ok(clamped.getTime() <= Date.now(), 'the clamped timestamp must not be in the future')
+  const past = new Date(Date.now() - 3 * 60 * 60_000)
+  assert.equal(clampToPast(past, 5).getTime(), past.getTime(), 'past timestamps stay untouched')
+})
+
+test('the saved-state migration pulls a future sample bill into the past', () => {
+  const future = new Date(Date.now() + 5 * 60 * 60_000).toISOString()
+  const state = normalizeState({
+    demo: true,
+    sales: [
+      {
+        id: 'sale-real',
+        invoice_no: 'INV-2026-9001',
+        date: new Date(Date.now() - 60 * 60_000).toISOString(),
+        items: [],
+        total: 100,
+      },
+      {
+        id: 'sale-seed',
+        invoice_no: 'INV-2026-8001',
+        date: future,
+        created_at: future,
+        items: [],
+        total: 100,
+      },
+    ],
+  })
+  const seed = state.sales.find((s) => s.id === 'sale-seed')
+  const real = state.sales.find((s) => s.id === 'sale-real')
+  assert.ok(new Date(seed.date).getTime() <= Date.now(), 'the future sample bill must move into the past')
+  assert.ok(
+    new Date(seed.date).getTime() < new Date(real.date).getTime(),
+    'the future sample bill must sort below the real bill',
+  )
 })
 
 test('calcLine prices a purchase line that only carries purchase_price', () => {

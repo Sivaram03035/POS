@@ -49,6 +49,46 @@ export function addMonths(value, months) {
   return d
 }
 
+/**
+ * Keep a seeded timestamp strictly in the past. Sample bills are generated for
+ * the current day too; without this they can carry an evening time (e.g. 18:40)
+ * that has not happened yet and a bill recorded now sorts underneath them.
+ */
+export function clampToPast(value, minutesAgo = 1) {
+  const date = value instanceof Date ? new Date(value.getTime()) : new Date(value)
+  const limit = Date.now() - Math.max(1, Math.round(Number(minutesAgo) || 1)) * 60_000
+  return date.getTime() > limit ? new Date(limit) : date
+}
+
+/**
+ * Normalise a list of dated rows so none of them sits in the future. Rows that
+ * are already historical are returned untouched; forward-dated sample rows are
+ * slid to just below the newest historical row (one minute apart), which keeps
+ * the register chronological and a freshly recorded bill on top.
+ */
+export function clampFutureRows(rows, now = Date.now()) {
+  const list = Array.isArray(rows) ? rows : []
+  const limit = now - 60_000
+  const pastMax = list.reduce((max, row) => {
+    const t = new Date(row?.date || 0).getTime()
+    if (!Number.isFinite(t) || t > limit) return max
+    return Math.max(max, t)
+  }, 0)
+  let anchor = pastMax || limit
+  return list.map((row) => {
+    const t = new Date(row?.date || 0).getTime()
+    if (!Number.isFinite(t) || t <= limit) return row
+    anchor = Math.min(anchor, limit) - 60_000
+    const iso = new Date(anchor).toISOString()
+    const created = new Date(row?.created_at || 0).getTime()
+    return {
+      ...row,
+      date: iso,
+      created_at: Number.isFinite(created) && created > limit ? iso : row?.created_at,
+    }
+  })
+}
+
 export function pad(n) {
   return String(n).padStart(2, '0')
 }
@@ -81,6 +121,23 @@ export function formatTime(value) {
   const ampm = h >= 12 ? 'PM' : 'AM'
   h = h % 12 || 12
   return `${pad(h)}:${pad(d.getMinutes())} ${ampm}`
+}
+
+/** HH:mm in local time, suitable for <input type="time">. */
+export function timeKey(value) {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** Combine a yyyy-mm-dd date key and an HH:mm time into a local ISO string. */
+export function combineDateTime(dayKey, time) {
+  const base = dayKey ? new Date(`${dayKey}T00:00:00`) : new Date()
+  if (Number.isNaN(base.getTime())) return nowISO()
+  const [h, m] = String(time || '').split(':').map(Number)
+  base.setHours(Number.isFinite(h) ? h : 0, Number.isFinite(m) ? m : 0, 0, 0)
+  return base.toISOString()
 }
 
 export function monthKey(value) {

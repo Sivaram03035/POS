@@ -12,7 +12,7 @@ const round = Math.round
 
 /**
  * Tax a single line.
- * @param {object} line { price, qty, discountPct, gstRate, inclusive }
+ * @param {object} line { price, qty, discountPct, discountAmount, gstRate, inclusive }
  * @returns {{gross:number, discount:number, net:number, taxable:number, tax:number, total:number}}
  */
 export function calcLine(line) {
@@ -23,7 +23,13 @@ export function calcLine(line) {
   const qty = Math.max(0, Number(line.qty) || 0)
   const rate = Math.max(0, Number(line.gstRate) || 0)
   const gross = round(price * qty)
-  const discount = Math.min(gross, round((gross * (Number(line.discountPct) || 0)) / 100))
+  // A line discount can be entered either as a percentage or as a flat rupee
+  // amount (already converted to paise at the edge). A flat amount wins when
+  // supplied, so switching mode never mixes the two.
+  const flat = Number(line.discountAmount)
+  const discount = Number.isFinite(flat) && flat > 0
+    ? Math.min(gross, round(flat))
+    : Math.min(gross, round((gross * (Number(line.discountPct) || 0)) / 100))
   const net = gross - discount
 
   let taxable
@@ -39,19 +45,18 @@ export function calcLine(line) {
 }
 
 /**
- * Complete bill calculation, including a bill-level discount that is allocated
- * across lines so the GST of every line stays proportional.
+ * Complete bill calculation. Line discounts are applied inside `calcLine`.
+ * An optional overall (bill-level) discount is allocated proportionally across
+ * lines, so the GST of every line stays proportional to what was actually
+ * charged, and the allocations always add up to the bill discount exactly.
  *
- * @param {Array} items  [{ price, qty, discountPct, gstRate }]
- * @param {object} opts  { billDiscountPct, billDiscountAmount, inclusive }
+ * @param {Array} items  [{ price, qty, discountPct, discountAmount, gstRate }]
+ * @param {object} opts  { inclusive, roundOff, billDiscountPct, billDiscountAmount }
  */
 export function computeBillTotals(items, opts = {}) {
   const inclusive = Boolean(opts.inclusive)
   const lines = (items || []).map((item) => {
     const base = calcLine({ ...item, inclusive })
-    // calcLine returns amounts only — keep the rate on the line so the
-    // bill-discount pass below can re-tax it. Losing this was silently
-    // producing 0% GST on every bill.
     return {
       ...base,
       gstRate: Number(item.gstRate) || 0,
@@ -63,6 +68,7 @@ export function computeBillTotals(items, opts = {}) {
     }
   })
 
+  const gross = lines.reduce((s, l) => s + l.gross, 0)
   const subtotal = lines.reduce((s, l) => s + l.net, 0)
   const itemDiscount = lines.reduce((s, l) => s + l.discount, 0)
 
@@ -70,12 +76,15 @@ export function computeBillTotals(items, opts = {}) {
   if (Number(opts.billDiscountPct) > 0) {
     billDiscount = round((subtotal * Number(opts.billDiscountPct)) / 100)
   } else if (Number(opts.billDiscountAmount) > 0) {
-    billDiscount = Number(opts.billDiscountAmount)
+    billDiscount = round(Number(opts.billDiscountAmount))
   }
   billDiscount = Math.max(0, Math.min(subtotal, billDiscount))
+  // The effective percentage is what the printed bill shows, whichever way
+  // the cashier entered the reduction.
+  const billDiscountPct = subtotal
+    ? Math.round((billDiscount / subtotal) * 10000) / 100
+    : 0
 
-  // proportional allocation; the rounding remainder goes to the last line so
-  // the allocations always add up to the bill discount exactly
   let allocated = 0
   lines.forEach((line, i) => {
     if (!subtotal) return
@@ -103,18 +112,20 @@ export function computeBillTotals(items, opts = {}) {
   const tax = lines.reduce((s, l) => s + l.finalTax, 0)
   // Optional rupee round-off: the invoice total is nudged to the nearest ₹1
   // and the difference is carried as its own line so the books still balance.
-  const gross = taxable + tax
-  const roundOff = opts.roundOff ? Math.round(gross / 100) * 100 - gross : 0
+  const charged = taxable + tax
+  const roundOff = opts.roundOff ? Math.round(charged / 100) * 100 - charged : 0
 
   return {
     lines,
+    gross,
     subtotal,
     itemDiscount,
     billDiscount,
+    billDiscountPct,
     taxable,
     tax,
     roundOff,
-    total: gross + roundOff,
+    total: charged + roundOff,
   }
 }
 

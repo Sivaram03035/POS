@@ -21,6 +21,7 @@ import {
   CalendarRange,
   Download,
   IndianRupee,
+  PackageSearch,
   Percent,
   ReceiptText,
   TrendingUp,
@@ -45,6 +46,7 @@ import PageHeader from '../components/common/PageHeader.jsx'
 import Button from '../components/common/Button.jsx'
 import StatCard from '../components/common/StatCard.jsx'
 import EmptyState from '../components/common/EmptyState.jsx'
+import SearchInput from '../components/common/SearchInput.jsx'
 import { cx } from '../utils/cx.js'
 import { useToast } from '../context/ToastContext.jsx'
 
@@ -82,6 +84,8 @@ export default function Reports() {
   const [preset, setPreset] = useState('30')
   const [from, setFrom] = useState(() => dateKey(addDays(new Date(), -29)))
   const [to, setTo] = useState(() => dateKey(new Date()))
+  const [tab, setTab] = useState('overview')
+  const [itemQuery, setItemQuery] = useState('')
 
   const applyPreset = (key) => {
     setPreset(key)
@@ -100,7 +104,27 @@ export default function Reports() {
   const daily = useMemo(() => dailyRows(filtered, 45).slice().reverse(), [filtered])
   const monthly = useMemo(() => monthlyRows(filtered).slice().reverse().slice(-6), [filtered])
   const byCategory = useMemo(() => categorySales(filtered, products), [filtered, products])
-  const byProduct = useMemo(() => productSalesRows(filtered, products).slice(0, 8), [filtered, products])
+  const byProduct = useMemo(() => productSalesRows(filtered, products), [filtered, products])
+  const itemRows = useMemo(() => {
+    const q = itemQuery.trim().toLowerCase()
+    if (!q) return byProduct
+    return byProduct.filter((row) =>
+      `${row.name} ${row.sku} ${row.category}`.toLowerCase().includes(q),
+    )
+  }, [byProduct, itemQuery])
+  const itemTotals = useMemo(() => {
+    const sum = byProduct.reduce(
+      (acc, row) => ({
+        qty: acc.qty + row.qty,
+        revenue: acc.revenue + row.revenue,
+        tax: acc.tax + row.tax,
+        discount: acc.discount + row.discount,
+        profit: acc.profit + row.profit,
+      }),
+      { qty: 0, revenue: 0, tax: 0, discount: 0, profit: 0 },
+    )
+    return { ...sum, items: byProduct.length, margin: sum.revenue ? Math.round((sum.profit / sum.revenue) * 1000) / 10 : 0 }
+  }, [byProduct])
   const gst = useMemo(() => gstSummary(filtered), [filtered])
   const payments = useMemo(() => paymentBreakdown(filtered).filter((p) => p.amount > 0), [filtered])
 
@@ -197,6 +221,114 @@ export default function Reports() {
         }
       />
 
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {[
+          { key: 'overview', label: 'Overview', icon: BarChart3 },
+          { key: 'items', label: 'Item sales', icon: PackageSearch },
+        ].map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setTab(t.key)}
+            className={cx(
+              'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors',
+              tab === t.key
+                ? 'border-brand-700 bg-brand-700 text-white'
+                : 'border-line bg-white text-slate-600 hover:bg-slate-50',
+            )}
+            aria-pressed={tab === t.key}
+          >
+            <t.icon className="h-3.5 w-3.5" />
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'items' ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <StatCard label="Units sold" value={fmtQty(itemTotals.qty)} icon={PackageSearch} accent="blue" hint={`${itemTotals.items} products sold`} />
+            <StatCard label="Item sales" value={fmtINRCompact(itemTotals.revenue)} icon={IndianRupee} hint={`${summary.bills} bills in range`} />
+            <StatCard label="Item discounts" value={fmtINRCompact(itemTotals.discount)} icon={Percent} accent="gold" hint="Line-level reductions" />
+            <StatCard label="Gross profit" value={fmtINRCompact(itemTotals.profit)} icon={TrendingUp} accent="brand" hint={`${itemTotals.margin}% margin`} />
+          </div>
+
+          <div className="card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+              <div>
+                <h3 className="text-[14px] font-semibold text-slate-900">Item sales report</h3>
+                <p className="text-[11.5px] text-slate-500">Units, revenue and margin for every product sold in the selected range</p>
+              </div>
+              <SearchInput
+                value={itemQuery}
+                onChange={setItemQuery}
+                placeholder="Search item, SKU or category…"
+                className="w-full sm:w-72"
+              />
+            </div>
+            {itemRows.length === 0 ? (
+              <EmptyState
+                icon={PackageSearch}
+                title={byProduct.length ? 'No item matches this search' : 'No item sales in this range'}
+                description={byProduct.length ? 'Clear the search to see every product.' : 'Pick a wider date range or record a bill.'}
+                compact
+              />
+            ) : (
+              <div className="overflow-auto">
+                <table className="table-shell">
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th className="text-center">Bills</th>
+                      <th className="text-center">Units</th>
+                      <th className="text-right">Discount</th>
+                      <th className="text-right">Tax</th>
+                      <th className="text-right">Revenue</th>
+                      <th className="text-right">Profit</th>
+                      <th className="text-right">Margin</th>
+                      <th className="text-right">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {itemRows.map((row) => (
+                      <tr key={row.productId}>
+                        <td>
+                          <p className="text-[12px] font-medium text-slate-800">{row.name}</p>
+                          <p className="text-[10px] text-slate-400">{row.category} · {row.sku}</p>
+                        </td>
+                        <td className="num text-center text-[11.5px] text-slate-500">{row.bills}</td>
+                        <td className="num text-center text-[11.5px]">{fmtQty(row.qty)}</td>
+                        <td className="num text-right text-[11.5px] text-slate-600">{row.discount ? `−${fmtINR(row.discount)}` : '—'}</td>
+                        <td className="num text-right text-[11.5px] text-slate-500">{fmtINR(row.tax)}</td>
+                        <td className="num text-right text-[12px] font-semibold">{fmtINR(row.revenue)}</td>
+                        <td className={cx('num text-right text-[11.5px]', row.profit >= 0 ? 'text-brand-700' : 'text-rose-600')}>{fmtINR(row.profit)}</td>
+                        <td className="text-right text-[11px] text-slate-500">{row.margin}%</td>
+                        <td className="text-right text-[11px] text-slate-500">
+                          {itemTotals.revenue ? `${Math.round((row.revenue / itemTotals.revenue) * 1000) / 10}%` : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-line bg-slate-50/60 font-semibold">
+                      <td className="text-[12px]">Range total</td>
+                      <td className="text-center text-[11.5px]">{summary.bills}</td>
+                      <td className="num text-center text-[11.5px]">{fmtQty(itemTotals.qty)}</td>
+                      <td className="num text-right text-[11.5px]">{itemTotals.discount ? `−${fmtINR(itemTotals.discount)}` : '—'}</td>
+                      <td className="num text-right text-[11.5px]">{fmtINR(itemTotals.tax)}</td>
+                      <td className="num text-right text-[12px]">{fmtINR(itemTotals.revenue)}</td>
+                      <td className="num text-right text-[11.5px]">{fmtINR(itemTotals.profit)}</td>
+                      <td className="text-right text-[11px]">{itemTotals.margin}%</td>
+                      <td className="text-right text-[11px]">100%</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
       <div className="card mb-4 flex flex-wrap items-end gap-3 p-3">
         <div className="flex flex-wrap gap-1.5">
           {PRESETS.map((p) => (
@@ -394,7 +526,7 @@ export default function Reports() {
                     </tr>
                   </thead>
                   <tbody>
-                    {byProduct.map((p) => (
+                    {byProduct.slice(0, 8).map((p) => (
                       <tr key={p.productId}>
                         <td>
                           <p className="text-[12px] font-medium text-slate-800">{p.name}</p>
@@ -451,6 +583,8 @@ export default function Reports() {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   )

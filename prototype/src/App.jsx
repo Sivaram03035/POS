@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { Compass, Home, Loader2 } from 'lucide-react'
 import { ToastProvider } from './context/ToastContext.jsx'
 import { useAppStore } from './store/useAppStore.js'
@@ -17,6 +17,15 @@ import SalesReturns from './pages/SalesReturns.jsx'
 import Reports from './pages/Reports.jsx'
 import ExcelImportExport from './pages/ExcelImportExport.jsx'
 import Settings from './pages/Settings.jsx'
+import HomeParties from './pages/HomeParties.jsx'
+import Expenses from './pages/Expenses.jsx'
+import ExpenseForm from './pages/ExpenseForm.jsx'
+import Incomes from './pages/Incomes.jsx'
+import CashBank from './pages/CashBank.jsx'
+import Payments from './pages/Payments.jsx'
+import Documents from './pages/Documents.jsx'
+import MobilePos from './pages/MobilePos.jsx'
+import Debts from './pages/Debts.jsx'
 import Button from './components/common/Button.jsx'
 
 function BootScreen() {
@@ -58,6 +67,12 @@ function NotFound() {
   )
 }
 
+/** /documents/:type renders the shared document register for that type. */
+function DocumentRoute() {
+  const { type } = useParams()
+  return <Documents type={type || 'estimate'} />
+}
+
 export default function App() {
   const hydrated = useAppStore((s) => s.hydrated)
   const hydrate = useAppStore((s) => s.hydrate)
@@ -76,18 +91,58 @@ export default function App() {
             {/* The till is the default screen: opening the app lands on Billing. */}
             <Route index element={<Navigate to="/billing" replace />} />
             <Route path="billing" element={<Billing />} />
-            <Route path="products" element={<Products />} />
+
+            {/* Parties & items */}
+            <Route path="parties" element={<HomeParties />} />
+            <Route path="parties/customers" element={<Customers />} />
+            <Route path="parties/suppliers" element={<Suppliers />} />
+            <Route path="items" element={<Products />} />
+
+            {/* Business */}
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="reports" element={<Reports />} />
+
+            {/* Sales */}
+            <Route path="sale" element={<Navigate to="/sale/invoice" replace />} />
+            <Route path="sale/invoice" element={<SalesHistory />} />
+            <Route path="sale/payment-in" element={<Payments direction="in" />} />
+            <Route path="sale/return" element={<SalesReturns />} />
+            <Route path="sale/estimate" element={<Documents type="estimate" />} />
+            <Route path="sale/proforma" element={<Documents type="proforma" />} />
+            <Route path="sale/order" element={<Documents type="sale-order" />} />
+            <Route path="sale/challan" element={<Documents type="challan" />} />
+            <Route path="sale/mobile-pos" element={<MobilePos />} />
+            <Route path="documents/:type" element={<DocumentRoute />} />
+
+            {/* Purchases */}
+            <Route path="purchase" element={<Navigate to="/purchase/bills" replace />} />
+            <Route path="purchase/bills" element={<Purchases />} />
+            <Route path="purchase/payment-out" element={<Payments direction="out" />} />
+            <Route path="purchase/return" element={<Documents type="purchase-return" />} />
+            <Route path="purchase/order" element={<Documents type="purchase-order" />} />
+
+            {/* Money */}
+            <Route path="expenses" element={<Expenses />} />
+            <Route path="expenses/new" element={<ExpenseForm />} />
+            <Route path="expenses/:id/edit" element={<ExpenseForm />} />
+            <Route path="incomes" element={<Incomes />} />
+            <Route path="incomes/new" element={<Incomes />} />
+            <Route path="debts" element={<Debts />} />
+            <Route path="cash-bank" element={<CashBank />} />
+
+            {/* Setup */}
             <Route path="categories" element={<Categories />} />
             <Route path="inventory" element={<Inventory />} />
+            <Route path="excel" element={<ExcelImportExport />} />
+            <Route path="settings" element={<Settings />} />
+
+            {/* Legacy destinations kept working for bookmarks and deep links. */}
+            <Route path="products" element={<Products />} />
             <Route path="purchases" element={<Purchases />} />
             <Route path="suppliers" element={<Suppliers />} />
             <Route path="customers" element={<Customers />} />
             <Route path="sales" element={<SalesHistory />} />
             <Route path="returns" element={<SalesReturns />} />
-            <Route path="reports" element={<Reports />} />
-            <Route path="excel" element={<ExcelImportExport />} />
-            <Route path="settings" element={<Settings />} />
-            <Route path="dashboard" element={<Dashboard />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

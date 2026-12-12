@@ -22,6 +22,15 @@ export const PERSISTED_KEYS = [
   'sales',
   'returns',
   'stockMovements',
+  'parkedBills',
+  'companies',
+  'activeCompanyId',
+  'expenseCategories',
+  'paymentTypes',
+  'expenses',
+  'incomes',
+  'documents',
+  'payments',
   'settings',
   'counters',
   'meta',
@@ -128,7 +137,22 @@ export function validateBackup(obj) {
   if (!data || typeof data !== 'object') return { ok: false, error: 'Backup is missing its data section' }
   if (!Array.isArray(data.products)) return { ok: false, error: 'Backup has no product list' }
   if (data.settings && typeof data.settings !== 'object') return { ok: false, error: 'Backup settings are malformed' }
-  const arrays = ['categories', 'customers', 'suppliers', 'sales', 'purchases', 'returns', 'stockMovements']
+  const arrays = [
+    'categories',
+    'customers',
+    'suppliers',
+    'sales',
+    'purchases',
+    'returns',
+    'stockMovements',
+    'companies',
+    'expenseCategories',
+    'paymentTypes',
+    'expenses',
+    'incomes',
+    'documents',
+    'payments',
+  ]
   for (const key of arrays) {
     if (data[key] !== undefined && !Array.isArray(data[key])) {
       return { ok: false, error: `Backup "${key}" section is malformed` }

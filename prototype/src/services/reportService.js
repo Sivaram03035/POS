@@ -139,18 +139,27 @@ export function productSalesRows(sales, products) {
         revenue: 0,
         taxable: 0,
         tax: 0,
+        discount: 0,
         cogs: 0,
+        bills: new Set(),
       }
       row.qty += it.qty
       row.revenue += it.line_total
       row.taxable += it.taxable
       row.tax += it.tax
+      row.discount += Number(it.discount_amount) || 0
       row.cogs += Math.round(it.cost_price * it.qty)
+      row.bills.add(s.id)
       map.set(it.productId, row)
     }),
   )
   return [...map.values()]
-    .map((r) => ({ ...r, profit: r.taxable - r.cogs, margin: r.taxable ? Math.round(((r.taxable - r.cogs) / r.taxable) * 1000) / 10 : 0 }))
+    .map((r) => ({
+      ...r,
+      bills: r.bills.size,
+      profit: r.taxable - r.cogs,
+      margin: r.taxable ? Math.round(((r.taxable - r.cogs) / r.taxable) * 1000) / 10 : 0,
+    }))
     .sort((a, b) => b.revenue - a.revenue)
 }
 

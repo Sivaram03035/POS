@@ -37,11 +37,11 @@ export default function Modal({
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const t = setTimeout(() => panelRef.current?.focus(), 30)
+    const initialFocus = panelRef.current?.querySelector('[data-modal-autofocus]') || panelRef.current
+    initialFocus?.focus()
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
-      clearTimeout(t)
     }
   }, [open, onClose])
 

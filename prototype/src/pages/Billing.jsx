@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowRight,
@@ -18,6 +18,8 @@ import {
 import { useAppStore } from '../store/useAppStore.js'
 import { useCartStore } from '../store/useCartStore.js'
 import { cartTotals, validateStock } from '../services/billingService.js'
+import { customerDebt } from '../services/debtService.js'
+import { inCompany } from '../services/expenseService.js'
 import { fmtINR, fmtQty } from '../utils/currency.js'
 import { invoiceNoFor } from '../utils/invoice.js'
 import { useBarcodeScanner } from '../hooks/index.js'
@@ -30,7 +32,9 @@ import EmptyState from '../components/common/EmptyState.jsx'
 import Modal from '../components/common/Modal.jsx'
 import PrintSheet from '../components/common/PrintSheet.jsx'
 import InvoiceDocument from '../components/common/InvoiceDocument.jsx'
+import { Input } from '../components/common/Field.jsx'
 import PaymentModal from '../components/modals/PaymentModal.jsx'
+import DiscountInput from '../components/common/DiscountInput.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
 
@@ -42,15 +46,23 @@ export default function Billing() {
   const products = useAppStore((s) => s.products)
   const categories = useAppStore((s) => s.categories)
   const customers = useAppStore((s) => s.customers)
+  const sales = useAppStore((s) => s.sales)
   const settings = useAppStore((s) => s.settings)
+  const activeCompanyId = useAppStore((s) => s.activeCompanyId)
   const recordSale = useAppStore((s) => s.recordSale)
 
   const items = useCartStore((s) => s.items)
   const customerId = useCartStore((s) => s.customerId)
-  const billDiscountPct = useCartStore((s) => s.billDiscountPct)
   const clientId = useCartStore((s) => s.clientId)
+  const billDiscount = useCartStore((s) => s.billDiscount || { mode: 'pct', value: 0 })
   const setCustomer = useCartStore((s) => s.setCustomer)
   const setBillDiscount = useCartStore((s) => s.setBillDiscount)
+  const billDiscountMode = billDiscount?.mode || 'pct'
+  const billDiscountValue = billDiscount?.value || 0
+  const parkedBills = useAppStore((s) => s.parkedBills || [])
+  const parkBill = useAppStore((s) => s.parkBill)
+  const restoreParkedBill = useAppStore((s) => s.restoreParkedBill)
+  const deleteParkedBill = useAppStore((s) => s.deleteParkedBill)
 
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All')
@@ -61,6 +73,8 @@ export default function Billing() {
   const [invoiceSale, setInvoiceSale] = useState(null)
   const [invoiceOpen, setInvoiceOpen] = useState(false)
   const [printMode, setPrintMode] = useState('a4')
+  const [parkedPanelOpen, setParkedPanelOpen] = useState(false)
+  const [parkName, setParkName] = useState('')
   const searchRef = useRef(null)
 
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products])
@@ -68,10 +82,7 @@ export default function Billing() {
     () => items.map((ci) => ({ ...ci, product: byId.get(ci.productId) })).filter((l) => l.product),
     [items, byId],
   )
-  const totals = useMemo(
-    () => cartTotals(lines, settings, billDiscountPct),
-    [lines, settings, billDiscountPct],
-  )
+  const totals = useMemo(() => cartTotals(lines, settings, { mode: billDiscountMode, value: billDiscountValue }), [lines, settings, billDiscountMode, billDiscountValue])
   const stockErrors = useMemo(() => validateStock(lines, products), [lines, products])
   const errorCount = Object.keys(stockErrors).length
 
@@ -158,9 +169,9 @@ export default function Billing() {
     setSubmitting(true)
     const res = recordSale({
       lines,
-      billDiscountPct,
       customerId,
       payment,
+      billDiscount: { mode: billDiscountMode, value: billDiscountValue },
       clientId,
       cashier: settings.cashier,
     })
@@ -193,6 +204,10 @@ export default function Billing() {
   }
 
   const activeCustomer = customers.find((c) => c.id === customerId)
+  const activeDebt = useMemo(
+    () => customerDebt(sales.filter((sale) => inCompany(sale, activeCompanyId)), customerId),
+    [sales, customerId, activeCompanyId],
+  )
   const nextInvoice = invoiceNoFor(settings)
 
   return (
@@ -361,12 +376,35 @@ export default function Billing() {
               <Badge tone="neutral">{lines.length} items</Badge>
             </div>
             {lines.length ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setParkName('')
+                    setParkedPanelOpen(true)
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] font-medium text-slate-500 hover:bg-gold-50 hover:text-gold-700"
+                >
+                  <Package className="h-3.5 w-3.5" /> Park bill
+                </button>
+                <button
+                  type="button"
+                  onClick={() => useCartStore.getState().clear()}
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Clear
+                </button>
+              </div>
+            ) : null}
+            {parkedBills.length && !lines.length ? (
               <button
                 type="button"
-                onClick={() => useCartStore.getState().clear()}
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                onClick={() => setParkedPanelOpen(true)}
+                aria-label={`Open ${parkedBills.length} parked bill${parkedBills.length > 1 ? 's' : ''}`}
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11.5px] font-medium text-brand-700 bg-brand-50 hover:bg-brand-100"
               >
-                <Trash2 className="h-3.5 w-3.5" /> Clear
+                <ShoppingCart className="h-3.5 w-3.5" />
+                <span>{parkedBills.length} parked bill{parkedBills.length > 1 ? 's' : ''}</span>
               </button>
             ) : null}
           </div>
@@ -445,17 +483,16 @@ export default function Billing() {
                           </button>
                         </div>
                         <div className="flex items-center gap-1">
-                          <div className="relative">
-                            <input
-                              className="h-7 w-14 rounded-md border border-line bg-white pr-4 text-center text-[11px] font-medium text-slate-700 focus:border-brand-400 focus:outline-none"
-                              value={l.discountPct}
-                              inputMode="decimal"
-                              onChange={(e) => useCartStore.getState().setDiscount(l.productId, e.target.value)}
-                              aria-label="Line discount percentage"
-                              title="Line discount %"
-                            />
-                            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-400">%</span>
-                          </div>
+                          <DiscountInput
+                            mode={l.discountMode}
+                            value={l.discountValue}
+                            basis={(Number(l.product.selling_price) || 0) * (Number(l.qty) || 0)}
+                            label="Line discount"
+                            toggleLabel="Switch discount between rupees and percent"
+                            onChange={(mode, value) =>
+                              useCartStore.getState().setDiscount(l.productId, mode, value)
+                            }
+                          />
                           <p className="num w-20 text-right text-[12.5px] font-semibold text-slate-900">
                             {fmtINR(totals.lines[lines.indexOf(l)]?.lineTotal || 0)}
                           </p>
@@ -480,29 +517,38 @@ export default function Billing() {
             <div className="space-y-1 text-[12px]">
               <div className="flex justify-between text-slate-600">
                 <span>Subtotal</span>
-                <span className="num">{fmtINR(totals.subtotal)}</span>
+                <span className="num">{fmtINR(totals.gross)}</span>
               </div>
               {totals.itemDiscount ? (
                 <div className="flex justify-between text-slate-600">
-                  <span>Item discount</span>
+                  <span>
+                    Item discount
+                    <span className="ml-1 text-[10px] text-slate-400">
+                      {totals.gross ? Math.round((totals.itemDiscount / totals.gross) * 1000) / 10 : 0}%
+                    </span>
+                  </span>
                   <span className="num">−{fmtINR(totals.itemDiscount)}</span>
                 </div>
               ) : null}
-              <div className="flex items-center justify-between text-slate-600">
-                <span className="flex items-center gap-1.5">
-                  Bill discount
-                  <span className="relative inline-flex items-center">
-                    <input
-                      className="h-5 w-12 rounded border border-line bg-white pr-3 text-center text-[10.5px] focus:border-brand-400 focus:outline-none"
-                      value={billDiscountPct}
-                      inputMode="decimal"
-                      onChange={(e) => setBillDiscount(e.target.value)}
-                      aria-label="Bill discount percentage"
-                    />
-                    <span className="pointer-events-none absolute right-1 text-[8.5px] text-slate-400">%</span>
-                  </span>
+              <div className="flex items-center justify-between gap-2 text-slate-600">
+                <span>
+                  Overall discount
+                  {totals.billDiscount ? (
+                    <span className="ml-1 text-[10px] text-slate-400">{totals.billDiscountPct}%</span>
+                  ) : null}
                 </span>
-                <span className="num">−{fmtINR(totals.billDiscount)}</span>
+                <div className="flex items-center gap-2">
+                  {totals.billDiscount ? (
+                    <span className="num text-[11px] text-slate-500">−{fmtINR(totals.billDiscount)}</span>
+                  ) : null}
+                  <DiscountInput
+                    mode={billDiscountMode}
+                    value={billDiscountValue}
+                    basis={totals.subtotal}
+                    label="Bill discount"
+                    onChange={(mode, value) => setBillDiscount({ mode, value })}
+                  />
+                </div>
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>Taxable value</span>
@@ -544,6 +590,29 @@ export default function Billing() {
                   </option>
                 ))}
               </select>
+
+              {activeCustomer && activeDebt.balance > 0 ? (
+                <div
+                  className={
+                    activeDebt.overdue
+                      ? 'mt-1.5 flex items-start gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-2 py-1.5 text-[10.5px] text-rose-700'
+                      : 'mt-1.5 flex items-start gap-1.5 rounded-md border border-gold-200 bg-gold-50 px-2 py-1.5 text-[10.5px] text-gold-800'
+                  }
+                >
+                  <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                  <span className="flex-1">
+                    Outstanding debt <strong className="num">{fmtINR(activeDebt.balance)}</strong> across{' '}
+                    {activeDebt.bills} bill{activeDebt.bills === 1 ? '' : 's'}
+                    {activeDebt.overdue
+                      ? ` · ${activeDebt.overdue} overdue by more than a week`
+                      : ''}
+                    .{' '}
+                    <Link to="/debts" className="font-semibold underline underline-offset-2">
+                      Review
+                    </Link>
+                  </span>
+                </div>
+              ) : null}
             </div>
 
             {errorCount ? (
@@ -644,6 +713,105 @@ export default function Billing() {
           />
         </PrintSheet>
       ) : null}
+
+      {/* Parked bills modal */}
+      <Modal
+        open={parkedPanelOpen}
+        onClose={() => setParkedPanelOpen(false)}
+        title="Parked bills"
+        description={lines.length ? 'Save the current bill to park it, or pick a parked bill to continue.' : `${parkedBills.length} parked bill${parkedBills.length > 1 ? 's' : ''} waiting.`}
+        size="lg"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setParkedPanelOpen(false)}>
+              Close
+            </Button>
+          </>
+        }
+      >
+        {lines.length ? (
+          <div className="mb-4">
+            <Input
+              label="Bill name (optional)"
+              placeholder="e.g. Table 5, Customer name, or leave blank"
+              aria-label="Bill name"
+              data-modal-autofocus
+              value={parkName}
+              onChange={(e) => setParkName(e.target.value)}
+            />
+            <Button variant="primary" icon={Package} className="w-full" onClick={() => {
+              const res = parkBill({ name: parkName || undefined, billDiscount: { mode: billDiscountMode, value: billDiscountValue } })
+              if (res.ok) {
+                toast.success('Bill parked', `${res.parked.name} saved. Cart cleared.`)
+                setParkedPanelOpen(false)
+                setParkName('')
+              } else {
+                toast.error('Cannot park bill', res.error)
+              }
+            }}>
+              Park current bill
+            </Button>
+          </div>
+        ) : null}
+
+        <div className="space-y-2 max-h-[400px] overflow-auto">
+          {parkedBills.length === 0 ? (
+            <div className="text-center py-6 text-slate-500">
+              <Package className="mx-auto h-8 w-8 text-slate-300" />
+              <p className="mt-2 text-[13px] font-medium text-slate-700">No parked bills</p>
+              <p className="text-[11.5px]">Park a bill to save it for later.</p>
+            </div>
+          ) : (
+            parkedBills.map((parked) => (
+              <div
+                key={parked.id}
+                className="flex items-center justify-between gap-3 rounded-lg border border-line bg-white p-3"
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="truncate font-medium text-slate-900">{parked.name}</p>
+                  <p className="text-[11.5px] text-slate-500 flex items-center gap-2">
+                    <span>{parked.items.length} item{parked.items.length > 1 ? 's' : ''}</span>
+                    {parked.customerId && (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span>{customers.find((c) => c.id === parked.customerId)?.name || 'Customer'}</span>
+                      </>
+                    )}
+                    <span className="text-slate-300">·</span>
+                    <span className="num">{fmtINR(
+                      parked.items.reduce((sum, item) => {
+                        const product = products.find((p) => p.id === item.productId)
+                        return sum + (product?.selling_price || 0) * item.qty
+                      }, 0)
+                    )}</span>
+                    <span className="text-slate-300">·</span>
+                    <span className="text-[10px]">{new Date(parked.createdAt).toLocaleString()}</span>
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Button variant="secondary" size="sm" icon={ArrowRight} onClick={() => {
+                    const res = restoreParkedBill(parked.id)
+                    if (res.ok) {
+                      toast.success('Bill restored', `${parked.name} loaded into cart.`)
+                      setParkedPanelOpen(false)
+                    } else {
+                      toast.error('Cannot restore bill', res.error)
+                    }
+                  }}>
+                    Restore
+                  </Button>
+                  <Button variant="ghost" size="sm" icon={Trash2} tone="red" onClick={() => {
+                    if (window.confirm(`Delete "${parked.name}" permanently?`)) {
+                      deleteParkedBill(parked.id)
+                      toast.success('Parked bill deleted')
+                    }
+                  }} />
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </Modal>
     </div>
   )
 }

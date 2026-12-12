@@ -50,6 +50,7 @@ export const PAYMENT_METHODS = [
   { value: 'upi', label: 'UPI', short: 'UPI' },
   { value: 'card', label: 'Card', short: 'Card' },
   { value: 'split', label: 'Split payment', short: 'Split' },
+  { value: 'debt', label: 'Debt / Installment', short: 'Debt' },
 ]
 
 export function paymentLabel(method) {

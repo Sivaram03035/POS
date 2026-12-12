@@ -12,9 +12,22 @@ function newClientId() {
 export const useCartStore = create((set, get) => ({
   items: [],
   customerId: null,
-  billDiscountPct: 0,
   clientId: newClientId(),
   note: '',
+  billDiscount: { mode: 'pct', value: 0 },
+
+  setItems(items) {
+    set({ items: items || [] })
+  },
+
+  setBillDiscount(billDiscount) {
+    const next = billDiscount || { mode: 'pct', value: 0 }
+    set((state) => {
+      const curr = state.billDiscount || { mode: 'pct', value: 0 }
+      if (curr.mode === next.mode && curr.value === next.value) return state
+      return { billDiscount: next }
+    })
+  },
 
   add(product, qty = 1) {
     if (!product) return { ok: false, message: 'Product not found' }
@@ -30,9 +43,19 @@ export const useCartStore = create((set, get) => ({
         message: `Only ${stock} ${product.unit || 'units'} of ${product.name} available`,
       }
     }
+    const defaultMode = product.discount_type === 'amount' ? 'amt' : 'pct'
+    const defaultValue = Math.max(0, Number(product.discount_value) || 0)
     const next = existing
       ? items.map((i) => (i.productId === product.id ? { ...i, qty: requested } : i))
-      : [...items, { productId: product.id, qty: Number(qty), discountPct: 0 }]
+      : [
+          ...items,
+          {
+            productId: product.id,
+            qty: Number(qty),
+            discountMode: defaultMode,
+            discountValue: defaultValue,
+          },
+        ]
     set({ items: next })
     return { ok: true }
   },
@@ -50,10 +73,16 @@ export const useCartStore = create((set, get) => ({
     return capped < value ? { ok: false, message: 'Quantity clipped to available stock' } : { ok: true }
   },
 
-  setDiscount(productId, pct) {
-    const value = Math.min(100, Math.max(0, Number(pct) || 0))
+  setDiscount(productId, mode, value) {
+    const nextMode = mode === 'amt' ? 'amt' : 'pct'
+    const raw = Math.max(0, Number(value) || 0)
+    const nextValue = nextMode === 'pct' ? Math.min(100, raw) : Math.round(raw)
     set({
-      items: get().items.map((i) => (i.productId === productId ? { ...i, discountPct: value } : i)),
+      items: get().items.map((i) =>
+        i.productId === productId
+          ? { ...i, discountMode: nextMode, discountValue: nextValue }
+          : i,
+      ),
     })
   },
 
@@ -65,16 +94,12 @@ export const useCartStore = create((set, get) => ({
     set({ customerId: customerId || null })
   },
 
-  setBillDiscount(pct) {
-    set({ billDiscountPct: Math.min(100, Math.max(0, Number(pct) || 0)) })
-  },
-
   setNote(note) {
     set({ note: String(note || '') })
   },
 
   clear() {
-    set({ items: [], customerId: null, billDiscountPct: 0, note: '', clientId: newClientId() })
+    set({ items: [], customerId: null, note: '', clientId: newClientId(), billDiscount: { mode: 'pct', value: 0 } })
   },
 
   /** Drop lines whose product was deleted or whose stock no longer covers it. */

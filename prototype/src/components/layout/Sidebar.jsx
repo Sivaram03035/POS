@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { NavLink } from 'react-router-dom'
-import { Database, RotateCcw, Store, X } from 'lucide-react'
+import { NavLink, Link, useLocation } from 'react-router-dom'
+import { ChevronDown, Database, Plus, RotateCcw, Store, X } from 'lucide-react'
 import { NAV_GROUPS } from '../../config/nav.js'
 import { useAppStore } from '../../store/useAppStore.js'
 import { storageInfo } from '../../services/storageService.js'
@@ -8,15 +8,20 @@ import { cx } from '../../utils/cx.js'
 import Button from '../common/Button.jsx'
 
 export default function Sidebar({ open, onClose, onResetDemo }) {
-  const settings = useAppStore((s) => s.settings)
+  const location = useLocation()
   const demo = useAppStore((s) => s.demo)
   const salesCount = useAppStore((s) => s.sales.length)
   const productsCount = useAppStore((s) => s.products.length)
   const [info, setInfo] = useState(() => storageInfo())
+  const [expanded, setExpanded] = useState({})
 
   useEffect(() => {
     setInfo(storageInfo())
   }, [salesCount, productsCount])
+
+  useEffect(() => {
+    setExpanded({})
+  }, [location.pathname])
 
   return (
     <aside
@@ -25,14 +30,14 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
         open ? 'translate-x-0 shadow-float' : '-translate-x-full',
       )}
     >
-      <div className="flex items-center gap-2.5 px-4 pb-4 pt-4">
+      <div className="flex items-center gap-2.5 px-4 pb-2.5 pt-4">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-700 ring-1 ring-white/10">
           <Store className="h-4 w-4 text-gold-400" strokeWidth={1.8} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13.5px] font-semibold leading-tight text-white">{settings.storeName}</p>
-          <p className="truncate text-[10.5px] uppercase tracking-[0.13em] text-brand-200/60">
-            Billing &amp; Inventory
+          <p className="truncate text-[13.5px] font-semibold leading-tight text-white">POS System</p>
+          <p className="truncate text-[10px] uppercase tracking-[0.13em] text-brand-200/60">
+            Billing · Books · Business
           </p>
         </div>
         <button
@@ -52,23 +57,108 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
               {group.label}
             </p>
             <div className="space-y-0.5">
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  onClick={onClose}
-                  className={({ isActive }) => cx('nav-link', isActive && 'nav-link-active')}
-                >
-                  <item.icon className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.9} />
-                  <span className="flex-1 truncate">{item.label}</span>
-                  {item.badge ? (
-                    <span className="rounded border border-white/15 px-1 py-px font-mono text-[9px] text-brand-100/50">
-                      {item.badge}
-                    </span>
-                  ) : null}
-                </NavLink>
-              ))}
+              {group.items.map((item) => {
+                const parentActive =
+                  location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
+                const isOpen = expanded[item.to] ?? parentActive
+
+                if (item.children) {
+                  return (
+                    <div key={item.to}>
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setExpanded((prev) => ({ ...prev, [item.to]: !isOpen }))}
+                          className={cx('nav-link flex-1 text-left', parentActive && 'nav-link-active')}
+                          aria-expanded={isOpen}
+                        >
+                          <item.icon className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.9} />
+                          <span className="flex-1 truncate">{item.label}</span>
+                          <ChevronDown
+                            className={cx(
+                              'h-3.5 w-3.5 shrink-0 opacity-50 transition-transform',
+                              isOpen && 'rotate-180',
+                            )}
+                          />
+                        </button>
+                        {item.quickAdd ? (
+                          <Link
+                            to={item.quickAdd}
+                            onClick={onClose}
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-brand-100/40 transition-colors hover:bg-white/[0.08] hover:text-white"
+                            aria-label={`New ${item.label}`}
+                            title={`New ${item.label}`}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </Link>
+                        ) : null}
+                      </div>
+                      {isOpen ? (
+                        <div className="ml-4 mt-0.5 space-y-0.5 border-l border-white/10 pl-2">
+                          {item.children.map((child) => (
+                            <div key={`${item.to}-${child.to}-${child.label}`} className="flex items-center gap-0.5">
+                              <NavLink
+                                to={child.to}
+                                end={child.end}
+                                onClick={onClose}
+                                className={({ isActive }) =>
+                                  cx(
+                                    'flex flex-1 items-center rounded-md px-2.5 py-[6px] text-[12.5px] font-medium text-brand-100/60 transition-colors hover:bg-white/[0.06] hover:text-white',
+                                    isActive && 'bg-white/[0.08] text-white',
+                                  )
+                                }
+                              >
+                                <span className="flex-1 truncate">{child.label}</span>
+                              </NavLink>
+                              {child.quickAdd ? (
+                                <Link
+                                  to={child.quickAdd}
+                                  onClick={onClose}
+                                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-brand-100/35 transition-colors hover:bg-white/[0.08] hover:text-white"
+                                  aria-label={`New ${child.label}`}
+                                  title={`New ${child.label}`}
+                                >
+                                  <Plus className="h-3 w-3" />
+                                </Link>
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  )
+                }
+
+                return (
+                  <div key={item.to} className="flex items-center gap-0.5">
+                    <NavLink
+                      to={item.to}
+                      end={item.end}
+                      onClick={onClose}
+                      className={({ isActive }) => cx('nav-link flex-1', isActive && 'nav-link-active')}
+                    >
+                      <item.icon className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.9} />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.badge ? (
+                        <span className="rounded border border-white/15 px-1 py-px font-mono text-[9px] text-brand-100/50">
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </NavLink>
+                    {item.quickAdd ? (
+                      <Link
+                        to={item.quickAdd}
+                        onClick={onClose}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-brand-100/40 transition-colors hover:bg-white/[0.08] hover:text-white"
+                        aria-label={`New ${item.label}`}
+                        title={`New ${item.label}`}
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </Link>
+                    ) : null}
+                  </div>
+                )
+              })}
             </div>
           </div>
         ))}
@@ -81,7 +171,7 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-gold-400">Demo data active</p>
               <p className="text-[10px] leading-snug text-brand-100/45">
-                Sample catalogue, bills and customers. Stored in this browser only.
+                Sample catalogue, bills and vouchers. Stored in this browser only.
               </p>
             </div>
           </div>

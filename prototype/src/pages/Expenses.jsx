@@ -1,0 +1,468 @@
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  CalendarDays,
+  Copy,
+  Layers,
+  Pencil,
+  Plus,
+  ReceiptText,
+  SearchX,
+  Trash2,
+  Wallet,
+} from 'lucide-react'
+import { useAppStore } from '../store/useAppStore.js'
+import { inCompany, expenseCategoryTotals, flattenExpenseItems } from '../services/expenseService.js'
+import { monthTotal as expenseMonthTotal } from '../services/financeService.js'
+import { fmtINR, fmtQty, parseMoneyToPaise } from '../utils/currency.js'
+import { addDays, dateKey, formatDate, formatTime } from '../utils/date.js'
+import PageHeader from '../components/common/PageHeader.jsx'
+import Button from '../components/common/Button.jsx'
+import Badge from '../components/common/Badge.jsx'
+import StatCard from '../components/common/StatCard.jsx'
+import SearchInput, { usePagination } from '../components/common/SearchInput.jsx'
+import DataTable from '../components/tables/DataTable.jsx'
+import Pagination from '../components/common/Pagination.jsx'
+import EmptyState from '../components/common/EmptyState.jsx'
+import Modal from '../components/common/Modal.jsx'
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
+import { Input, Select } from '../components/common/Field.jsx'
+import { useToast } from '../context/ToastContext.jsx'
+import { cx } from '../utils/cx.js'
+
+const COLORS = {
+  brand: 'bg-brand-50 text-brand-700',
+  gold: 'bg-gold-500/15 text-gold-700',
+  blue: 'bg-sky-50 text-sky-700',
+  rose: 'bg-rose-50 text-rose-600',
+  slate: 'bg-slate-100 text-slate-600',
+}
+
+const PERIODS = [
+  { key: 'month', label: 'This month' },
+  { key: '30d', label: 'Last 30 days' },
+  { key: 'all', label: 'All time' },
+]
+
+function inPeriod(value, period) {
+  const day = dateKey(value)
+  if (period === 'all') return true
+  if (period === '30d') return day >= dateKey(addDays(new Date(), -30))
+  return day.slice(0, 7) === dateKey(new Date()).slice(0, 7)
+}
+
+export default function Expenses() {
+  const navigate = useNavigate()
+  const toast = useToast()
+  const expenses = useAppStore((s) => s.expenses)
+  const expenseCategories = useAppStore((s) => s.expenseCategories)
+  const activeCompanyId = useAppStore((s) => s.activeCompanyId)
+  const addExpenseCategory = useAppStore((s) => s.addExpenseCategory)
+  const deleteExpense = useAppStore((s) => s.deleteExpense)
+  const duplicateExpense = useAppStore((s) => s.duplicateExpense)
+
+  const [tab, setTab] = useState('categories')
+  const [query, setQuery] = useState('')
+  const [period, setPeriod] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [categoryModal, setCategoryModal] = useState(false)
+  const [categoryName, setCategoryName] = useState('')
+  const [categoryError, setCategoryError] = useState('')
+  const [deleting, setDeleting] = useState(null)
+
+  const companyExpenses = useMemo(
+    () => expenses.filter((expense) => inCompany(expense, activeCompanyId)),
+    [expenses, activeCompanyId],
+  )
+
+  const q = query.trim().toLowerCase()
+  const visible = useMemo(
+    () =>
+      companyExpenses
+        .filter((expense) => inPeriod(expense.date, period))
+        .filter((expense) => !categoryFilter || expense.category_id === categoryFilter)
+        .filter((expense) => {
+          if (!q) return true
+          const text = `${expense.voucher_no} ${expense.category_name} ${expense.notes || ''} ${(expense.items || [])
+            .map((item) => item.name)
+            .join(' ')}`
+          return text.toLowerCase().includes(q)
+        })
+        .sort((a, b) => new Date(b.date) - new Date(a.date)),
+    [companyExpenses, period, categoryFilter, q],
+  )
+
+  const rowTotals = useMemo(() => {
+    const total = visible.reduce((sum, expense) => sum + (Number(expense.total) || 0), 0)
+    const units = visible.reduce(
+      (sum, expense) => sum + (expense.items || []).reduce((n, item) => n + (Number(item.qty) || 0), 0),
+      0,
+    )
+    return { total, units }
+  }, [visible])
+
+  const monthTotal = expenseMonthTotal(companyExpenses, 'date', new Date(), 'total')
+  const allTime = companyExpenses.reduce((sum, expense) => sum + (Number(expense.total) || 0), 0)
+  const categoryCards = useMemo(
+    () => expenseCategoryTotals(companyExpenses, expenseCategories),
+    [companyExpenses, expenseCategories],
+  )
+  const topCategory = categoryCards[0]
+
+  const lineItems = useMemo(
+    () =>
+      flattenExpenseItems(visible)
+        .filter((item) => {
+          if (!q) return true
+          return `${item.name} ${item.category_name} ${item.voucher_no}`.toLowerCase().includes(q)
+        })
+        .sort((a, b) => new Date(b.date) - new Date(a.date)),
+    [visible, q],
+  )
+
+  const page = usePagination(visible, 10)
+  const itemPage = usePagination(lineItems, 12)
+
+  const saveCategory = () => {
+    try {
+      const category = addExpenseCategory({ name: categoryName })
+      toast.success('Category added', `${category.name} is ready for expense vouchers.`)
+      setCategoryFilter(category.id)
+      setCategoryModal(false)
+      setCategoryName('')
+      setCategoryError('')
+    } catch (err) {
+      setCategoryError(err.message)
+    }
+  }
+
+  const confirmDelete = () => {
+    if (!deleting) return
+    deleteExpense(deleting.id)
+    toast.success('Voucher deleted', `${deleting.voucher_no} removed from the expense book.`)
+    setDeleting(null)
+  }
+
+  const duplicate = (expense) => {
+    const result = duplicateExpense(expense.id)
+    if (!result.ok) {
+      toast.error('Could not duplicate', result.error)
+      return
+    }
+    toast.success('Voucher duplicated', `${result.expense.voucher_no} created as a copy.`)
+  }
+
+  return (
+    <div className="pb-4">
+      <PageHeader
+        title="Expenses"
+        description="Every business cost, filed by category with voucher numbers, GST and split payments."
+        actions={
+          <>
+            <Button variant="secondary" size="sm" icon={Layers} onClick={() => setCategoryModal(true)}>
+              Add category
+            </Button>
+            <Button variant="primary" size="sm" icon={Plus} onClick={() => navigate('/expenses/new')}>
+              Add Expenses
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="This month" value={fmtINR(monthTotal)} hint="Expense spend in the current month" icon={CalendarDays} accent="brand" />
+        <StatCard label="All time" value={fmtINR(allTime)} hint={`${companyExpenses.length} vouchers on record`} icon={Wallet} accent="gold" />
+        <StatCard label="Shown total" value={fmtINR(rowTotals.total)} hint={`${visible.length} vouchers · ${fmtQty(rowTotals.units)} units`} icon={ReceiptText} accent="blue" />
+        <StatCard
+          label="Top category"
+          value={topCategory ? topCategory.name : '—'}
+          hint={topCategory ? `${fmtINR(topCategory.total)} across ${topCategory.count} vouchers` : 'Add your first voucher'}
+          icon={Layers}
+          accent="rose"
+        />
+      </div>
+
+      <div className="mt-5 card overflow-hidden">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
+          <div className="flex rounded-lg bg-slate-100 p-0.5">
+            {[
+              { key: 'categories', label: 'Categories' },
+              { key: 'items', label: 'Items' },
+            ].map((entry) => (
+              <button
+                key={entry.key}
+                type="button"
+                onClick={() => setTab(entry.key)}
+                className={cx(
+                  'rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
+                  tab === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500 hover:text-slate-800',
+                )}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="ml-auto flex flex-1 flex-wrap items-center justify-end gap-2">
+            <Select
+              className="!w-auto !py-1.5 text-[12.5px]"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              aria-label="Filter by category"
+            >
+              <option value="">All categories</option>
+              {expenseCategories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              className="!w-auto !py-1.5 text-[12.5px]"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value)}
+              aria-label="Filter by period"
+            >
+              {PERIODS.map((entry) => (
+                <option key={entry.key} value={entry.key}>
+                  {entry.label}
+                </option>
+              ))}
+            </Select>
+            <SearchInput value={query} onChange={setQuery} placeholder="Search vouchers, items…" className="w-full sm:w-60" />
+          </div>
+        </div>
+
+        {tab === 'categories' ? (
+          <>
+            <div className="grid gap-2.5 border-b border-line bg-slate-50/60 p-3 sm:grid-cols-2 xl:grid-cols-4">
+              {categoryCards.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => setCategoryFilter((current) => (current === category.id ? '' : category.id))}
+                  className={cx(
+                    'flex items-center gap-2.5 rounded-lg border bg-white px-3 py-2.5 text-left transition-all hover:shadow-card',
+                    categoryFilter === category.id ? 'border-brand-400 ring-2 ring-brand-500/15' : 'border-line',
+                  )}
+                >
+                  <span
+                    className={cx(
+                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                      COLORS[category.color] || COLORS.slate,
+                    )}
+                  >
+                    <ReceiptText className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[12.5px] font-semibold text-slate-900">{category.name}</span>
+                    <span className="block text-[10.5px] text-slate-400">{category.count} vouchers</span>
+                  </span>
+                  <span className="num text-[12px] font-semibold text-slate-800">{fmtINR(category.total)}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setCategoryModal(true)}
+                className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-white px-3 py-2.5 text-[12.5px] font-semibold text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-700"
+              >
+                <Plus className="h-4 w-4" />
+                New category
+              </button>
+            </div>
+
+            <DataTable
+              columns={[
+                {
+                  key: 'voucher',
+                  header: 'Voucher',
+                  cell: (expense) => (
+                    <div>
+                      <p className="font-mono text-[12px] font-semibold text-slate-900">{expense.voucher_no}</p>
+                      <p className="text-[10.5px] text-slate-400">
+                        {formatDate(expense.date)} · {formatTime(expense.date)}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'category',
+                  header: 'Category',
+                  cell: (expense) => <span className="text-[12px] text-slate-700">{expense.category_name}</span>,
+                },
+                {
+                  key: 'items',
+                  header: 'Billed items',
+                  cell: (expense) => (
+                    <div className="max-w-[220px]">
+                      <p className="truncate text-[12px] text-slate-700">
+                        {(expense.items || [])[0]?.name || 'No item'}
+                        {(expense.items || []).length > 1 ? ` +${expense.items.length - 1}` : ''}
+                      </p>
+                      <p className="text-[10.5px] text-slate-400">
+                        {(expense.items || []).reduce((n, item) => n + (Number(item.qty) || 0), 0)} qty
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'payment',
+                  header: 'Payment',
+                  cell: (expense) => <Badge tone="neutral">{expense.payment_type || 'Cash'}</Badge>,
+                },
+                {
+                  key: 'total',
+                  header: 'Total',
+                  align: 'right',
+                  cell: (expense) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(expense.total)}</span>,
+                },
+                {
+                  key: 'actions',
+                  header: '',
+                  align: 'right',
+                  cell: (expense) => (
+                    <div className="flex justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/expenses/${expense.id}/edit`)}
+                        className="btn-icon h-7 w-7"
+                        aria-label={`Edit ${expense.voucher_no}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => duplicate(expense)}
+                        className="btn-icon h-7 w-7"
+                        aria-label={`Duplicate ${expense.voucher_no}`}
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleting(expense)}
+                        className="btn-icon h-7 w-7 hover:!bg-rose-50 hover:!text-rose-600"
+                        aria-label={`Delete ${expense.voucher_no}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ),
+                },
+              ]}
+              rows={page.pageRows}
+              empty={
+                <EmptyState
+                  icon={SearchX}
+                  title="No expense vouchers match"
+                  description="Clear the filters or record a new expense voucher."
+                  actionLabel="Add Expenses"
+                  onAction={() => navigate('/expenses/new')}
+                  compact
+                />
+              }
+            />
+            <Pagination
+              page={page.page}
+              totalPages={page.totalPages}
+              onChange={page.setPage}
+              total={page.total}
+              pageSize={10}
+              label="vouchers"
+            />
+          </>
+        ) : (
+          <>
+            <DataTable
+              columns={[
+                {
+                  key: 'name',
+                  header: 'Item',
+                  cell: (item) => (
+                    <div>
+                      <p className="text-[12.5px] font-semibold text-slate-900">{item.name}</p>
+                      <p className="text-[10.5px] text-slate-400">{item.category_name}</p>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'voucher',
+                  header: 'Voucher',
+                  cell: (item) => (
+                    <div>
+                      <p className="font-mono text-[11.5px] text-slate-700">{item.voucher_no}</p>
+                      <p className="text-[10.5px] text-slate-400">{formatDate(item.date)}</p>
+                    </div>
+                  ),
+                },
+                { key: 'qty', header: 'Qty', align: 'right', cell: (item) => <span className="num text-[12px]">{fmtQty(item.qty)}</span> },
+                { key: 'rate', header: 'Rate', align: 'right', cell: (item) => <span className="num text-[12px]">{fmtINR(item.rate)}</span> },
+                {
+                  key: 'amount',
+                  header: 'Amount',
+                  align: 'right',
+                  cell: (item) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(item.amount)}</span>,
+                },
+                { key: 'payment', header: 'Paid by', cell: (item) => <Badge tone="neutral">{item.payment_type || 'Cash'}</Badge> },
+              ]}
+              rows={itemPage.pageRows}
+              empty={
+                <EmptyState
+                  icon={SearchX}
+                  title="No billed items match"
+                  description="Expense line items appear here once a voucher is saved."
+                  compact
+                />
+              }
+            />
+            <Pagination
+              page={itemPage.page}
+              totalPages={itemPage.totalPages}
+              onChange={itemPage.setPage}
+              total={itemPage.total}
+              pageSize={12}
+              label="items"
+            />
+          </>
+        )}
+      </div>
+
+      <Modal
+        open={categoryModal}
+        onClose={() => setCategoryModal(false)}
+        title="Add expense category"
+        description="Categories group vouchers for the expense report and category totals."
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCategoryModal(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={saveCategory}>
+              Add category
+            </Button>
+          </>
+        }
+      >
+        <Input
+          label="Category name"
+          required
+          value={categoryName}
+          onChange={(e) => setCategoryName(e.target.value)}
+          placeholder="e.g. Electricity, Rent, Petrol"
+          error={categoryError}
+          autoFocus
+        />
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        onClose={() => setDeleting(null)}
+        onConfirm={confirmDelete}
+        title={`Delete ${deleting?.voucher_no || 'this voucher'}?`}
+        description="The expense voucher and its category totals will be removed. This cannot be undone."
+        confirmLabel="Delete voucher"
+      />
+    </div>
+  )
+}

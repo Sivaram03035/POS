@@ -12,7 +12,8 @@
  */
 import { computeBillTotals } from '../utils/gst.js'
 import { buildInvoiceNo } from '../utils/invoice.js'
-import { nowISO, todayKey, addDays, dateKey } from '../utils/date.js'
+import { nowISO, todayKey, addDays, dateKey, clampToPast } from '../utils/date.js'
+import { buildBusinessSeed, PRIMARY_COMPANY_ID } from './businessData.js'
 
 /* ------------------------------------------------------------------ rng */
 function mulberry32(seed) {
@@ -193,25 +194,27 @@ export function buildCatalogue() {
 }
 
 /* ------------------------------------------------------------- customers */
+// [name, phone, gstin, address, opening balance ₹]
 const CUSTOMERS = [
-  ['Ramesh Kumar', '9840012345', '33AABCR1234F1Z5', '12, Anna Salai, Chennai 600002'],
-  ['Fathima Begum', '9841122334', '', '4/77, Big Street, Triplicane, Chennai 600005'],
-  ['Suresh Menon', '9445566778', '33AACSM5678K1Z2', '22, NSC Bose Road, Chennai 600001'],
-  ['Anitha Store', '9789012345', '33AAGFA9012L1Z9', '88, Bazaar Road, Mylapore, Chennai 600004'],
-  ['Mohammed Irfan', '9600123456', '', '5, Peters Road, Royapettah, Chennai 600014'],
-  ['Lakshmi Narayanan', '9444332211', '33AAJPN3456M1Z4', '17, Gandhi Nagar, Adyar, Chennai 600020'],
-  ['Priya Darshini', '9884455667', '', '3A, Lake View Road, Nungambakkam, Chennai 600034'],
-  ['Hotel Saravana', '9840099887', '33AAECS7788N1Z6', '45, Usman Road, T. Nagar, Chennai 600017'],
-  ['Karthik Raja', '9500778899', '', '9, Kamaraj Salai, Saidapet, Chennai 600015'],
-  ['Deepa Traders', '9789900112', '33AAFFD1122P1Z3', '120, Mint Street, Sowcarpet, Chennai 600079'],
+  ['Ramesh Kumar', '9840012345', '33AABCR1234F1Z5', '12, Anna Salai, Chennai 600002', 2500],
+  ['Fathima Begum', '9841122334', '', '4/77, Big Street, Triplicane, Chennai 600005', 0],
+  ['Suresh Menon', '9445566778', '33AACSM5678K1Z2', '22, NSC Bose Road, Chennai 600001', 4800],
+  ['Anitha Store', '9789012345', '33AAGFA9012L1Z9', '88, Bazaar Road, Mylapore, Chennai 600004', 12000],
+  ['Mohammed Irfan', '9600123456', '', '5, Peters Road, Royapettah, Chennai 600014', 0],
+  ['Lakshmi Narayanan', '9444332211', '33AAJPN3456M1Z4', '17, Gandhi Nagar, Adyar, Chennai 600020', 0],
+  ['Priya Darshini', '9884455667', '', '3A, Lake View Road, Nungambakkam, Chennai 600034', 800],
+  ['Hotel Saravana', '9840099887', '33AAECS7788N1Z6', '45, Usman Road, T. Nagar, Chennai 600017', 22000],
+  ['Karthik Raja', '9500778899', '', '9, Kamaraj Salai, Saidapet, Chennai 600015', 0],
+  ['Deepa Traders', '9789900112', '33AAFFD1122P1Z3', '120, Mint Street, Sowcarpet, Chennai 600079', 6000],
 ]
 
+// [name, contact, phone, email, gstin, address, opening balance ₹]
 const SUPPLIERS = [
-  ['Sri Balaji Packaging', 'N. Ganesh', '9840203040', 'sales@sribalajipack.in', '33AABCB1234C1Z8', '14, Godown Street, Chennai 600001'],
-  ['Chennai Paper Mart', 'S. Priya', '9445121212', 'orders@chennaipaper.in', '33AACCC5678D1Z5', '7, Paper Mills Road, Perambur, Chennai 600011'],
-  ['Southern Foods Dist.', 'K. Ravi', '9789030303', 'ravi@southernfoods.in', '33AADCS9012E1Z1', '55, Whites Road, Chennai 600014'],
-  ['Aaliya Wholesale', 'A. Hameed', '9600543210', 'wholesale@aaliya.in', '33AAECA3456F1Z7', '2, Elephant Gate, Chennai 600079'],
-  ['Clean Home Supplies', 'M. Divya', '9884070707', 'hello@cleanhome.in', '33AAFCH7890G1Z4', '31, Jawaharlal Nehru Road, Chennai 600032'],
+  ['Sri Balaji Packaging', 'N. Ganesh', '9840203040', 'sales@sribalajipack.in', '33AABCB1234C1Z8', '14, Godown Street, Chennai 600001', 15000],
+  ['Chennai Paper Mart', 'S. Priya', '9445121212', 'orders@chennaipaper.in', '33AACCC5678D1Z5', '7, Paper Mills Road, Perambur, Chennai 600011', 0],
+  ['Southern Foods Dist.', 'K. Ravi', '9789030303', 'ravi@southernfoods.in', '33AADCS9012E1Z1', '55, Whites Road, Chennai 600014', 8500],
+  ['Aaliya Wholesale', 'A. Hameed', '9600543210', 'wholesale@aaliya.in', '33AAECA3456F1Z7', '2, Elephant Gate, Chennai 600079', 0],
+  ['Clean Home Supplies', 'M. Divya', '9884070707', 'hello@cleanhome.in', '33AAFCH7890G1Z4', '31, Jawaharlal Nehru Road, Chennai 600032', 4200],
 ]
 
 /* ---------------------------------------------------------------- seed */
@@ -232,6 +235,7 @@ export const DEFAULT_SETTINGS = {
   thankYouMessage: 'Thank you for shopping with Aaliya Traders. Please visit again!',
   terms: 'Goods once sold are only exchangeable within 7 days with this invoice.',
   enableRoundOff: false,
+  partiesBannerDismissed: false,
   created_at: addDays(new Date(), -320).toISOString(),
   updated_at: nowISO(),
 }
@@ -246,7 +250,7 @@ export function buildDemoDataset() {
     created_at: addDays(new Date(), -300).toISOString(),
   }))
 
-  const customers = CUSTOMERS.map(([name, phone, gstin, address], i) => ({
+  const customers = CUSTOMERS.map(([name, phone, gstin, address, opening], i) => ({
     id: `c-${String(i + 1).padStart(3, '0')}`,
     code: `CUST-${String(i + 1).padStart(3, '0')}`,
     name,
@@ -254,10 +258,12 @@ export function buildDemoDataset() {
     gstin,
     email: '',
     address,
+    company_id: PRIMARY_COMPANY_ID,
+    opening_balance: Math.round((opening || 0) * 100),
     created_at: addDays(new Date(), -between(rng, 20, 200)).toISOString(),
   }))
 
-  const suppliers = SUPPLIERS.map(([name, contact, phone, email, gstin, address], i) => ({
+  const suppliers = SUPPLIERS.map(([name, contact, phone, email, gstin, address, opening], i) => ({
     id: `s-${String(i + 1).padStart(3, '0')}`,
     code: `SUP-${String(i + 1).padStart(3, '0')}`,
     name,
@@ -266,6 +272,8 @@ export function buildDemoDataset() {
     email,
     gstin,
     address,
+    company_id: PRIMARY_COMPANY_ID,
+    opening_balance: Math.round((opening || 0) * 100),
     created_at: addDays(new Date(), -between(rng, 60, 300)).toISOString(),
   }))
 
@@ -312,6 +320,7 @@ export function buildDemoDataset() {
       purchases.push({
         id: `pur-${String(purchaseSeq).padStart(3, '0')}`,
         purchase_no: `PUR-${date.getFullYear()}-${String(purchaseSeq).padStart(4, '0')}`,
+        company_id: PRIMARY_COMPANY_ID,
         supplier_id: supplier.id,
         supplier_name: supplier.name,
         date: date.toISOString(),
@@ -361,8 +370,11 @@ export function buildDemoDataset() {
     const dow = day.getDay()
     const bills = between(rng, dow === 0 || dow === 6 ? 4 : 2, dow === 0 ? 8 : 6)
     for (let b = 0; b < bills; b += 1) {
-      const date = new Date(day)
+      let date = new Date(day)
       date.setHours(between(rng, 9, 20), between(rng, 0, 59), between(rng, 0, 59), 0)
+      // Never leave a sample bill in the future: today's history is squeezed
+      // into the time that has already passed so a real bill recorded now wins.
+      date = clampToPast(date, 2 + b * 2)
       const lineCount = between(rng, 1, 4)
       const used = new Set()
       const rawItems = []
@@ -379,10 +391,8 @@ export function buildDemoDataset() {
           product: p,
         })
       }
-      const billDiscountPct = rng() < 0.1 ? 5 : 0
       const totals = computeBillTotals(rawItems, {
         inclusive: settings.priceIncludesTax,
-        billDiscountPct,
       })
       const items = rawItems.map((it, i) => {
         const l = totals.lines[i]
@@ -395,7 +405,10 @@ export function buildDemoDataset() {
           qty: it.qty,
           price: it.price,
           cost_price: it.product.purchase_price,
+          discount_mode: 'pct',
+          discount_value: it.discountPct,
           discount_pct: it.discountPct,
+          discount_amount: l.discount,
           gst_rate: it.gstRate,
           taxable: l.finalTaxable,
           tax: l.finalTax,
@@ -419,12 +432,13 @@ export function buildDemoDataset() {
         client_id: `seed-${sales.length + 1}`,
         invoice_no: buildInvoiceNo({ prefix: settings.invoicePrefix, number: invNo, date }),
         date: date.toISOString(),
+        company_id: PRIMARY_COMPANY_ID,
         customer_id: rng() < 0.35 ? pick(rng, customers).id : null,
         cashier: pick(rng, ['Counter 1', 'Counter 2']),
         items,
         subtotal: totals.subtotal,
         item_discount: totals.itemDiscount,
-        bill_discount: totals.billDiscount,
+        bill_discount: 0,
         taxable: totals.taxable,
         tax: totals.tax,
         total: totals.total,
@@ -434,6 +448,10 @@ export function buildDemoDataset() {
           received,
           change: Math.max(0, received - totals.total),
         },
+        payment_status: 'paid',
+        amount_paid: totals.total,
+        balance_due: 0,
+        due_date: '',
         status: 'completed',
         created_at: date.toISOString(),
       })
@@ -516,9 +534,10 @@ export function buildDemoDataset() {
   movements.sort((a, b) => new Date(b.date) - new Date(a.date))
 
   const totalStockValue = products.reduce((s, p) => s + p.stock * p.purchase_price, 0)
+  const business = buildBusinessSeed({ settings, customers, suppliers, products, sales, purchases })
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 4,
     seeded: true,
     demo: true,
     products,
@@ -529,8 +548,10 @@ export function buildDemoDataset() {
     sales,
     returns: [],
     stockMovements: movements,
+    parkedBills: [],
+    ...business,
     settings: { ...settings, nextInvoiceNumber: invNo },
-    counters: { return: 0 },
+    counters: { return: 0, purchase: purchaseSeq - 1, ...business.counters },
     meta: {
       createdAt: nowISO(),
       updatedAt: nowISO(),

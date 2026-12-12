@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Banknote, CreditCard, Smartphone, SplitSquareHorizontal, Wallet } from 'lucide-react'
+import { Banknote, CreditCard, HandCoins, Smartphone, SplitSquareHorizontal, Wallet } from 'lucide-react'
 import Modal from '../common/Modal.jsx'
 import Button from '../common/Button.jsx'
 import { fmtINR, parseMoneyToPaise, rupeesInput } from '../../utils/currency.js'
+import { addDays, dateKey } from '../../utils/date.js'
 import { cx } from '../../utils/cx.js'
 
 const METHODS = [
@@ -10,11 +11,19 @@ const METHODS = [
   { key: 'upi', label: 'UPI', icon: Smartphone },
   { key: 'card', label: 'Card', icon: CreditCard },
   { key: 'split', label: 'Split', icon: SplitSquareHorizontal },
+  { key: 'debt', label: 'Debt', icon: HandCoins },
 ]
+
+function dueDateInput(date = new Date()) {
+  return dateKey(addDays(date, 7))
+}
 
 export default function PaymentModal({ open, total, onClose, onConfirm, submitting, error, customerName }) {
   const [method, setMethod] = useState('cash')
   const [received, setReceived] = useState('')
+  const [advance, setAdvance] = useState('0')
+  const [advanceMethod, setAdvanceMethod] = useState('cash')
+  const [dueDate, setDueDate] = useState('')
   const [splits, setSplits] = useState([
     { method: 'cash', amount: '' },
     { method: 'upi', amount: '' },
@@ -25,6 +34,9 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
     if (!open) return
     setMethod('cash')
     setReceived(rupeesInput(total))
+    setAdvance('0')
+    setAdvanceMethod('cash')
+    setDueDate(dueDateInput())
     setLocalError('')
     setSplits([
       { method: 'cash', amount: rupeesInput(Math.round(total / 2)) },
@@ -34,6 +46,8 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
 
   const receivedPaise = parseMoneyToPaise(received)
   const change = receivedPaise - total
+  const advancePaise = Math.max(0, Math.min(total, parseMoneyToPaise(advance)))
+  const creditBalance = Math.max(0, total - advancePaise)
   const splitTotal = useMemo(
     () => splits.reduce((s, x) => s + parseMoneyToPaise(x.amount), 0),
     [splits],
@@ -57,9 +71,22 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
         return
       }
     }
+    if (method === 'debt') {
+      if (!customerName) {
+        setLocalError('Choose the customer first — a credit bill is tracked against their name.')
+        return
+      }
+      if (!dueDate) {
+        setLocalError('Choose the date by which this debt should be cleared.')
+        return
+      }
+    }
     onConfirm({
       method,
-      received: method === 'cash' ? receivedPaise : total,
+      received: method === 'cash' ? receivedPaise : method === 'debt' ? advancePaise : total,
+      advance: method === 'debt' ? advancePaise : 0,
+      advanceMethod: method === 'debt' ? advanceMethod : undefined,
+      dueDate: method === 'debt' ? new Date(`${dueDate}T23:59:59`).toISOString() : undefined,
       splits: splits.map((s) => ({ method: s.method, amount: parseMoneyToPaise(s.amount) })),
     })
   }
@@ -99,7 +126,7 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
             Back to bill
           </Button>
           <Button variant="primary" icon={Wallet} onClick={submit} loading={submitting}>
-            Complete sale · {fmtINR(total)}
+            {method === 'debt' ? 'Record credit sale' : 'Complete sale'} · {fmtINR(total)}
           </Button>
         </>
       }
@@ -111,7 +138,7 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
           <p className="mt-0.5 text-[11.5px] text-brand-700/60">GST and discounts included</p>
         </div>
 
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {METHODS.map((m) => (
             <button
               key={m.key}
@@ -175,6 +202,78 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
             <p className="mt-0.5">
               Collect {fmtINR(total)} on the {method === 'upi' ? 'UPI terminal or QR code' : 'card machine'}, then confirm here.
             </p>
+          </div>
+        ) : null}
+
+        {method === 'debt' ? (
+          <div className="space-y-3">
+            <div className="rounded-lg border border-gold-200 bg-gold-50/70 px-4 py-3 text-[12.5px] text-gold-800">
+              <p className="flex items-center gap-1.5 font-semibold">
+                <HandCoins className="h-3.5 w-3.5" /> Buy now, pay later
+              </p>
+              <p className="mt-0.5 leading-relaxed">
+                The full bill is delivered and stock is deducted now. The unpaid balance is tracked as
+                customer debt and flagged when it crosses the due date.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="debt-advance">Advance paid now (₹)</label>
+                <input
+                  id="debt-advance"
+                  className="input num"
+                  inputMode="decimal"
+                  value={advance}
+                  onChange={(e) => setAdvance(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && submit()}
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor="debt-advance-method">Advance tender</label>
+                <select
+                  id="debt-advance-method"
+                  className="select"
+                  value={advanceMethod}
+                  onChange={(e) => setAdvanceMethod(e.target.value)}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="upi">UPI</option>
+                  <option value="card">Card</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="label" htmlFor="debt-due">Due by</label>
+              <input
+                id="debt-due"
+                type="date"
+                className="input"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[0, 0.25, 0.5].map((share) => (
+                <button
+                  key={share}
+                  type="button"
+                  className="btn btn-secondary btn-sm num"
+                  onClick={() => setAdvance(rupeesInput(Math.round(total * share)))}
+                >
+                  {share === 0 ? 'No advance' : `${share * 100}% advance`}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[13px]">
+              <span className="font-medium text-slate-600">Balance carried as debt</span>
+              <span className="num font-semibold text-slate-900">{fmtINR(creditBalance)}</span>
+            </div>
+            {!customerName ? (
+              <p className="rounded-lg bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">
+                Pick a customer on the bill before recording a credit sale.
+              </p>
+            ) : null}
           </div>
         ) : null}
 

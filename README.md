@@ -19,7 +19,7 @@ JSON file.
 - Import template: [`prototype/sample-data/products-template.xlsx`](prototype/sample-data/products-template.xlsx)
 - Domain tests: `cd prototype && npm test`
 - Renders every screen in Node: `cd prototype && npm run test:render`
-- Drives the real app in a headless DOM (bill → pay → return, import, stock): `cd prototype && npm run test:dom`
+- Drives the real app in a headless DOM (billing, debts, purchases, parties, expenses, payments, documents, mobile POS): `cd prototype && npm run test:dom`
 - All three suites: `cd prototype && npm run test:all`
 
 ## Production stack

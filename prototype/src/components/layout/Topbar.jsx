@@ -1,7 +1,9 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, Menu, Plus, ScanBarcode } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Menu, ScanBarcode, Store } from 'lucide-react'
 import { pageTitle } from '../../config/nav.js'
 import { useAppStore } from '../../store/useAppStore.js'
+import { inCompany } from '../../services/expenseService.js'
+import { debtRows } from '../../services/debtService.js'
 import { formatDate, nowClock } from '../../utils/date.js'
 import { useClock } from '../../hooks/index.js'
 import Button from '../common/Button.jsx'
@@ -11,8 +13,24 @@ export default function Topbar({ onMenu }) {
   const navigate = useNavigate()
   const now = useClock()
   const demo = useAppStore((s) => s.demo)
-  const storeName = useAppStore((s) => s.settings.storeName)
-  const today = useAppStore((s) => s.sales.filter((x) => new Date(x.date).toDateString() === new Date().toDateString()).length)
+  const companies = useAppStore((s) => s.companies)
+  const activeCompanyId = useAppStore((s) => s.activeCompanyId)
+  const activeCompany = companies.find((c) => c.id === activeCompanyId) || companies[0]
+  const storeName = activeCompany?.name || 'Aaliya Traders'
+  const today = useAppStore(
+    (s) =>
+      s.sales.filter(
+        (x) =>
+          inCompany(x, s.activeCompanyId) &&
+          new Date(x.date).toDateString() === new Date().toDateString(),
+      ).length,
+  )
+  const overdueDebts = useAppStore(
+    (s) =>
+      debtRows(s.sales.filter((x) => inCompany(x, s.activeCompanyId))).filter(
+        (row) => row.status === 'overdue',
+      ).length,
+  )
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/85 backdrop-blur-md">
@@ -33,8 +51,13 @@ export default function Topbar({ onMenu }) {
               <span className="badge-gold hidden sm:inline-flex">Sample data</span>
             ) : null}
           </div>
-          <p className="hidden truncate text-[11px] text-slate-500 sm:block">
-            {storeName} · {formatDate(now, { weekday: true })}
+          <p className="hidden items-center gap-1.5 truncate text-[11px] text-slate-500 sm:flex">
+            <span className="inline-flex items-center gap-1 rounded-md bg-brand-50 px-1.5 py-0.5 font-semibold text-brand-800 ring-1 ring-inset ring-brand-600/15">
+              <Store className="h-3 w-3" />
+              {storeName}
+            </span>
+            <span className="text-slate-400">·</span>
+            <span>{formatDate(now, { weekday: true })}</span>
           </p>
         </div>
 
@@ -51,6 +74,18 @@ export default function Topbar({ onMenu }) {
         </div>
 
         <div className="mx-1 hidden h-7 w-px bg-line sm:block" />
+
+        {overdueDebts > 0 ? (
+          <button
+            type="button"
+            onClick={() => navigate('/debts')}
+            className="hidden items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11.5px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 sm:inline-flex"
+            title="Credit bills unpaid for more than a week"
+          >
+            <AlertTriangle className="h-3.5 w-3.5" />
+            {overdueDebts} overdue
+          </button>
+        ) : null}
 
         <Button variant="secondary" size="sm" icon={CalendarDays} className="hidden xl:inline-flex" onClick={() => navigate('/reports')}>
           Reports
