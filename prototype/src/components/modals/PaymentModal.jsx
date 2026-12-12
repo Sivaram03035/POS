@@ -18,12 +18,29 @@ function dueDateInput(date = new Date()) {
   return dateKey(addDays(date, 7))
 }
 
-export default function PaymentModal({ open, total, onClose, onConfirm, submitting, error, customerName }) {
+function roundOffFor(total, mode) {
+  if (mode === 'up') return Math.ceil(total / 100) * 100 - total
+  if (mode === 'down') return Math.floor(total / 100) * 100 - total
+  if (mode === 'nearest') return Math.round(total / 100) * 100 - total
+  return 0
+}
+
+export default function PaymentModal({
+  open,
+  total,
+  initialRoundOffMode = 'none',
+  onClose,
+  onConfirm,
+  submitting,
+  error,
+  customerName,
+}) {
   const [method, setMethod] = useState('cash')
   const [received, setReceived] = useState('')
   const [advance, setAdvance] = useState('0')
   const [advanceMethod, setAdvanceMethod] = useState('cash')
   const [dueDate, setDueDate] = useState('')
+  const [roundOffMode, setRoundOffMode] = useState(initialRoundOffMode)
   const [splits, setSplits] = useState([
     { method: 'cash', amount: '' },
     { method: 'upi', amount: '' },
@@ -32,31 +49,53 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
 
   useEffect(() => {
     if (!open) return
+    const roundOff = roundOffFor(total, initialRoundOffMode)
+    const payableTotal = total + roundOff
+    setRoundOffMode(initialRoundOffMode)
     setMethod('cash')
-    setReceived(rupeesInput(total))
+    setReceived(rupeesInput(payableTotal))
     setAdvance('0')
     setAdvanceMethod('cash')
     setDueDate(dueDateInput())
     setLocalError('')
     setSplits([
-      { method: 'cash', amount: rupeesInput(Math.round(total / 2)) },
-      { method: 'upi', amount: rupeesInput(total - Math.round(total / 2)) },
+      { method: 'cash', amount: rupeesInput(Math.round(payableTotal / 2)) },
+      { method: 'upi', amount: rupeesInput(payableTotal - Math.round(payableTotal / 2)) },
     ])
-  }, [open, total])
+  }, [open, total, initialRoundOffMode])
 
   const receivedPaise = parseMoneyToPaise(received)
-  const change = receivedPaise - total
-  const advancePaise = Math.max(0, Math.min(total, parseMoneyToPaise(advance)))
-  const creditBalance = Math.max(0, total - advancePaise)
+  const roundOff = roundOffFor(total, roundOffMode)
+  const payableTotal = total + roundOff
+  const change = receivedPaise - payableTotal
+  const advancePaise = Math.max(0, Math.min(payableTotal, parseMoneyToPaise(advance)))
+  const creditBalance = Math.max(0, payableTotal - advancePaise)
   const splitTotal = useMemo(
     () => splits.reduce((s, x) => s + parseMoneyToPaise(x.amount), 0),
     [splits],
   )
-  const remainder = total - splitTotal
+  const remainder = payableTotal - splitTotal
+
+  const changeRoundOff = (mode) => {
+    const nextTotal = total + roundOffFor(total, mode)
+    if (receivedPaise === payableTotal) setReceived(rupeesInput(nextTotal))
+    setSplits((rows) => {
+      const currentTotal = rows.reduce((sum, row) => sum + parseMoneyToPaise(row.amount), 0)
+      if (currentTotal !== payableTotal || !rows.length) return rows
+      const last = rows.length - 1
+      return rows.map((row, index) =>
+        index === last
+          ? { ...row, amount: rupeesInput(parseMoneyToPaise(row.amount) + nextTotal - payableTotal) }
+          : row,
+      )
+    })
+    setRoundOffMode(mode)
+    setLocalError('')
+  }
 
   const submit = () => {
     setLocalError('')
-    if (method === 'cash' && receivedPaise < total) {
+    if (method === 'cash' && receivedPaise < payableTotal) {
       setLocalError('Cash received is less than the amount payable.')
       return
     }
@@ -66,8 +105,8 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
         setLocalError('Use at least two tenders for a split payment.')
         return
       }
-      if (splitTotal !== total) {
-        setLocalError(`Tenders must add up to ${fmtINR(total)}. Currently ${fmtINR(splitTotal)}.`)
+      if (splitTotal !== payableTotal) {
+        setLocalError(`Tenders must add up to ${fmtINR(payableTotal)}. Currently ${fmtINR(splitTotal)}.`)
         return
       }
     }
@@ -83,29 +122,30 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
     }
     onConfirm({
       method,
-      received: method === 'cash' ? receivedPaise : method === 'debt' ? advancePaise : total,
+      received: method === 'cash' ? receivedPaise : method === 'debt' ? advancePaise : payableTotal,
       advance: method === 'debt' ? advancePaise : 0,
       advanceMethod: method === 'debt' ? advanceMethod : undefined,
       dueDate: method === 'debt' ? new Date(`${dueDate}T23:59:59`).toISOString() : undefined,
       splits: splits.map((s) => ({ method: s.method, amount: parseMoneyToPaise(s.amount) })),
+      roundOffMode,
     })
   }
 
   const quickAmounts = (() => {
     const candidates = [
-      total,
-      Math.ceil(total / 5000) * 5000,
+      payableTotal,
+      Math.ceil(payableTotal / 5000) * 5000,
       50000,
       100000,
       200000,
     ]
     const seen = new Set()
     return candidates
-      .filter((value) => value >= total && !seen.has(value) && (seen.add(value), true))
+      .filter((value) => value >= payableTotal && !seen.has(value) && (seen.add(value), true))
       .slice(0, 5)
       .map((value) => ({
         value,
-        label: value === total ? 'Exact' : `₹${(value / 100).toLocaleString('en-IN')}`,
+        label: value === payableTotal ? 'Exact' : `₹${(value / 100).toLocaleString('en-IN')}`,
       }))
   })()
 
@@ -126,7 +166,7 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
             Back to bill
           </Button>
           <Button variant="primary" icon={Wallet} onClick={submit} loading={submitting}>
-            {method === 'debt' ? 'Record credit sale' : 'Complete sale'} · {fmtINR(total)}
+            {method === 'debt' ? 'Record credit sale' : 'Complete sale'} · {fmtINR(payableTotal)}
           </Button>
         </>
       }
@@ -134,8 +174,31 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
       <div className="space-y-4">
         <div className="rounded-lg border border-brand-100 bg-brand-50/60 px-4 py-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-700/70">Amount payable</p>
-          <p className="num mt-0.5 text-[26px] font-semibold text-brand-800">{fmtINR(total)}</p>
+          <p className="num mt-0.5 text-[26px] font-semibold text-brand-800">{fmtINR(payableTotal)}</p>
           <p className="mt-0.5 text-[11.5px] text-brand-700/60">GST and discounts included</p>
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-brand-100 pt-2">
+            <label htmlFor="payment-round-off" className="text-[11.5px] font-medium text-brand-800">
+              Round off
+            </label>
+            <select
+              id="payment-round-off"
+              aria-label="Round off"
+              className="select input-sm max-w-[190px] bg-white"
+              value={roundOffMode}
+              onChange={(e) => changeRoundOff(e.target.value)}
+            >
+              <option value="none">No round off</option>
+              <option value="nearest">Nearest rupee</option>
+              <option value="up">Round up</option>
+              <option value="down">Round down</option>
+            </select>
+          </div>
+          {roundOff !== 0 ? (
+            <div className="mt-1 flex justify-between text-[11.5px] text-brand-700/70">
+              <span>Round-off adjustment</span>
+              <span className="num">{roundOff > 0 ? '+' : '−'}{fmtINR(Math.abs(roundOff))}</span>
+            </div>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -200,7 +263,7 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
           <div className="rounded-lg border border-line bg-slate-50/70 px-4 py-3 text-[12.5px] text-slate-600">
             <p className="font-semibold text-slate-800">{method === 'upi' ? 'UPI collection' : 'Card payment'}</p>
             <p className="mt-0.5">
-              Collect {fmtINR(total)} on the {method === 'upi' ? 'UPI terminal or QR code' : 'card machine'}, then confirm here.
+              Collect {fmtINR(payableTotal)} on the {method === 'upi' ? 'UPI terminal or QR code' : 'card machine'}, then confirm here.
             </p>
           </div>
         ) : null}
@@ -225,6 +288,9 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
                   inputMode="decimal"
                   value={advance}
                   onChange={(e) => setAdvance(e.target.value)}
+                  onFocus={(e) => {
+                    if (e.currentTarget.value !== '' && Number(e.currentTarget.value) === 0) e.currentTarget.select()
+                  }}
                   onKeyDown={(e) => e.key === 'Enter' && submit()}
                   autoFocus
                 />
@@ -259,7 +325,7 @@ export default function PaymentModal({ open, total, onClose, onConfirm, submitti
                   key={share}
                   type="button"
                   className="btn btn-secondary btn-sm num"
-                  onClick={() => setAdvance(rupeesInput(Math.round(total * share)))}
+                  onClick={() => setAdvance(rupeesInput(Math.round(payableTotal * share)))}
                 >
                   {share === 0 ? 'No advance' : `${share * 100}% advance`}
                 </button>

@@ -19,12 +19,20 @@ export function Field({ label, required, error, hint, htmlFor, className = '', c
 export function Input({ label, required, error, hint, className = '', wrapperClassName = '', id, ...props }) {
   const autoId = useId()
   const inputId = id || autoId
+  const onFocus = (event) => {
+    const value = event.currentTarget.value
+    if (props.type === 'number' && value !== '' && Number(value) === 0) {
+      event.currentTarget.select()
+    }
+    props.onFocus?.(event)
+  }
   const input = (
     <input
       id={inputId}
       className={cx('input', error && 'input-error', className)}
       aria-invalid={error ? 'true' : undefined}
       {...props}
+      onFocus={onFocus}
     />
   )
   if (!label && !error && !hint) return input

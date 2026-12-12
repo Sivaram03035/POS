@@ -130,30 +130,22 @@ export default function MobilePos() {
           {visible.length === 0 ? (
             <EmptyState icon={ShoppingBag} title="No products match" description="Try a different name or barcode." compact />
           ) : (
-            <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-4">
-              {visible.map((product) => (
-                <button
-                  key={product.id}
-                  type="button"
-                  onClick={() => add(product)}
-                  disabled={product.stock <= 0}
-                  className={cx(
-                    'flex flex-col items-start gap-1 rounded-xl border border-line bg-white p-3 text-left transition-all hover:border-brand-300 hover:shadow-card active:scale-[0.98]',
-                    product.stock <= 0 && 'opacity-50',
-                  )}
-                >
-                  <span className="line-clamp-2 min-h-[32px] text-[12.5px] font-semibold leading-snug text-slate-800">
-                    {product.name}
-                  </span>
-                  <span className="text-[10.5px] text-slate-400">{product.category}</span>
-                  <span className="mt-auto flex w-full items-center justify-between">
-                    <span className="num text-[13px] font-semibold text-brand-800">{fmtINR(product.selling_price)}</span>
-                    <span className={cx('text-[10.5px] font-medium', product.stock <= 0 ? 'text-rose-500' : 'text-slate-400')}>
-                      {fmtQty(product.stock)} {product.unit}
-                    </span>
-                  </span>
-                </button>
-              ))}
+            <div className="p-3">
+              <Select
+                aria-label="Select product"
+                value=""
+                onChange={(e) => {
+                  const product = products.find((item) => item.id === e.target.value)
+                  if (product) add(product)
+                }}
+              >
+                <option value="">Choose a product to add ({visible.length})</option>
+                {visible.map((product) => (
+                  <option key={product.id} value={product.id} disabled={product.stock <= 0}>
+                    {product.name} · {fmtINR(product.selling_price)} · {fmtQty(product.stock)} {product.unit}
+                  </option>
+                ))}
+              </Select>
             </div>
           )}
         </div>

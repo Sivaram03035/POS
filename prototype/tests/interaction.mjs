@@ -16,6 +16,7 @@ import os from 'node:os'
 import { build } from 'esbuild'
 import { JSDOM } from 'jsdom'
 import { fmtINR } from '../src/utils/currency.js'
+import { cartTotals } from '../src/services/billingService.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
@@ -265,11 +266,22 @@ await test('the till opens by default at #/billing', () => {
   assert.ok(text().includes('Billing'), 'billing screen should be visible')
 })
 
+await test('billing offers a direct mobile till shortcut', async () => {
+  const mobilePos = all('button').find((button) => button.getAttribute('aria-label') === 'Open Mobile POS')
+  assert.ok(mobilePos, 'billing should offer a mobile till shortcut')
+  assert.ok(mobilePos.classList.contains('sm:hidden'), 'the shortcut should target compact screens')
+  click(mobilePos, 'Mobile POS shortcut')
+  await settle()
+  assert.ok(text().includes('Mobile POS'), 'the shortcut should open the touch-friendly till')
+  await go('#/billing')
+})
+
 await test('the sidebar lists every module', () => {
   const nav = window.document.querySelector('nav')
   const navText = nav?.textContent || ''
   ;[
     'Billing / POS',
+    'Mobile POS',
     'Parties',
     'Items',
     'Business Dashboard',
@@ -335,6 +347,76 @@ await test('paying in cash records the sale, reduces stock and advances the invo
   assert.ok(stockAfter < stockBefore, 'stock should fall after a sale')
   assert.ok(after.settings.nextInvoiceNumber > invoiceBefore, 'the invoice counter should advance')
   assert.equal(useCartStore.getState().items.length, 0, 'the cart should clear after payment')
+})
+
+await test('clearing a quantity input does not remove its cart item', async () => {
+  await go('#/billing')
+  act(() => useCartStore.getState().add(firstProduct, 2))
+  const quantity = all('input').find((input) => input.getAttribute('aria-label') === 'Quantity')
+  assert.ok(quantity, 'the cart line should have a quantity input')
+
+  act(() => quantity.focus())
+  setInput(quantity, '')
+  assert.equal(useCartStore.getState().items[0].qty, 2, 'an empty draft must not remove or change the item')
+
+  act(() => quantity.blur())
+  assert.equal(quantity.value, '2', 'an empty draft should restore the saved quantity')
+
+  setInput(quantity, '3')
+  act(() => quantity.blur())
+  assert.equal(useCartStore.getState().items[0].qty, 3, 'a committed quantity should update the cart')
+  act(() => useCartStore.getState().clear())
+})
+
+await test('billing quantity and discount inputs select their value on focus and click', async () => {
+  await go('#/billing')
+  act(() => useCartStore.getState().clear())
+  act(() => useCartStore.getState().add(firstProduct, 2))
+
+  const quantity = all('input').find((input) => input.getAttribute('aria-label') === 'Quantity')
+  const discount = all('input').find((input) => input.getAttribute('aria-label') === 'Line discount in percent')
+  assert.ok(quantity, 'the cart line should have a quantity input')
+  assert.ok(discount, 'the cart line should have a discount input')
+
+  for (const input of [quantity, discount]) {
+    act(() => input.focus())
+    assert.equal(input.selectionStart, 0, 'focus should select from the start')
+    assert.equal(input.selectionEnd, input.value.length, 'focus should select the full value')
+
+    act(() => input.setSelectionRange(0, 0))
+    click(input, 'billing numeric input')
+    assert.equal(input.selectionStart, 0, 'click should select from the start')
+    assert.equal(input.selectionEnd, input.value.length, 'click should select the full value')
+  }
+
+  act(() => useCartStore.getState().clear())
+})
+
+await test('payment lets the cashier round the total up or down', async () => {
+  await go('#/billing')
+  act(() => useCartStore.getState().clear())
+  act(() => useCartStore.getState().add(firstProduct))
+  const cart = useCartStore.getState()
+  const productsById = new Map(useAppStore.getState().products.map((product) => [product.id, product]))
+  const lines = cart.items.map((item) => ({ ...item, product: productsById.get(item.productId) }))
+  const billDiscount = { mode: 'pct', value: 0 }
+  const settings = useAppStore.getState().settings
+  const roundedUp = cartTotals(lines, settings, billDiscount, 'up')
+  const roundedDown = cartTotals(lines, settings, billDiscount, 'down')
+
+  click(byText('button', 'Take payment'), 'Take payment')
+  const roundOff = all('select').find((select) => select.getAttribute('aria-label') === 'Round off')
+  assert.ok(roundOff, 'the payment dialog should offer a round-off choice')
+
+  setSelect(roundOff, 'up')
+  assert.ok(text().includes(fmtINR(roundedUp.total)), 'rounding up should update the amount payable')
+  setSelect(roundOff, 'down')
+  assert.ok(text().includes(fmtINR(roundedDown.total)), 'rounding down should update the amount payable')
+  click(byText('button', 'Complete sale'), 'Complete sale')
+
+  const sale = useAppStore.getState().sales.at(-1)
+  assert.equal(sale.total, roundedDown.total, 'the selected rounded amount should be recorded')
+  assert.equal(sale.round_off, roundedDown.roundOff, 'the selected adjustment should appear on the invoice')
 })
 
 await test('a parked bill can be named, opened from the empty cart, and restored', async () => {
@@ -534,7 +616,9 @@ await test('the till clamps a quantity to the stock on hand and says so', async 
 
   const qtyInput = all('input[aria-label="Quantity"]').find((el) => el.value === '1')
   assert.ok(qtyInput, 'the cart line needs a quantity box')
+  act(() => qtyInput.focus())
   setInput(qtyInput, String(product.stock + 5))
+  act(() => qtyInput.blur())
 
   const line = useCartStore.getState().items.find((i) => i.productId === product.id)
   assert.equal(line.qty, product.stock, 'the quantity must be clipped to the stock on hand')
@@ -724,7 +808,12 @@ await test('a credit bill unpaid for more than a week raises the overdue alert',
     text().includes('unpaid for more than a week'),
     'the register should warn about bills unpaid past the one-week term',
   )
-  assert.ok(text().includes('overdue'), 'the top bar should carry an overdue badge')
+  const overdueButton = all('button').find((button) =>
+    /^\d+ overdue bills?$/.test(button.getAttribute('aria-label') || ''),
+  )
+  assert.ok(overdueButton, 'the top bar should carry an accessible overdue alert')
+  assert.ok(!overdueButton.classList.contains('hidden'), 'the overdue alert should remain visible on small screens')
+  assert.ok(text().includes('overdue'), 'the top bar should show the overdue alert label on larger screens')
 })
 
 section('Shell')
@@ -877,9 +966,10 @@ await test('charging a mobile bill records a sale and reduces stock', async () =
   await go('#/sale/mobile-pos')
   const before = useAppStore.getState().sales.length
   const product = useAppStore.getState().products.find((p) => p.stock > 0)
-  const tile = all('button').find((el) => el.textContent.includes(product.name) && !el.disabled)
-  assert.ok(tile, 'the till needs product tiles')
-  click(tile, `product ${product.name}`)
+  const picker = all('select').find((select) => select.getAttribute('aria-label') === 'Select product')
+  assert.ok(picker, 'the till needs a product dropdown')
+  assert.ok(Array.from(picker.options).some((option) => option.value === product.id), 'the product should be in the dropdown')
+  setSelect(picker, product.id)
   const charge = byText('button', 'Charge')
   assert.ok(charge, 'the till needs a charge button')
   click(charge, 'Charge')

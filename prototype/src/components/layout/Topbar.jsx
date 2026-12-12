@@ -79,11 +79,13 @@ export default function Topbar({ onMenu }) {
           <button
             type="button"
             onClick={() => navigate('/debts')}
-            className="hidden items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11.5px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 sm:inline-flex"
+            aria-label={`${overdueDebts} overdue bill${overdueDebts === 1 ? '' : 's'}`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11.5px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 sm:px-2.5"
             title="Credit bills unpaid for more than a week"
           >
             <AlertTriangle className="h-3.5 w-3.5" />
-            {overdueDebts} overdue
+            <span>{overdueDebts}</span>
+            <span className="hidden sm:inline">overdue</span>
           </button>
         ) : null}
 

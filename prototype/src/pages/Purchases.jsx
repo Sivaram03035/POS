@@ -330,6 +330,9 @@ export default function Purchases() {
                         step="1"
                         value={l.qty}
                         onChange={(e) => updateLine(l.key, { qty: e.target.value })}
+                        onFocus={(e) => {
+                          if (e.currentTarget.value !== '' && Number(e.currentTarget.value) === 0) e.currentTarget.select()
+                        }}
                         aria-label={`Quantity for ${l.name}`}
                       />
                     </div>
@@ -341,6 +344,9 @@ export default function Purchases() {
                         step="0.01"
                         value={l.price}
                         onChange={(e) => updateLine(l.key, { price: e.target.value })}
+                        onFocus={(e) => {
+                          if (e.currentTarget.value !== '' && Number(e.currentTarget.value) === 0) e.currentTarget.select()
+                        }}
                         aria-label={`Purchase price for ${l.name}`}
                       />
                     </div>

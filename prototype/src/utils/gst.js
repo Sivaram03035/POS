@@ -110,10 +110,17 @@ export function computeBillTotals(items, opts = {}) {
 
   const taxable = lines.reduce((s, l) => s + l.finalTaxable, 0)
   const tax = lines.reduce((s, l) => s + l.finalTax, 0)
-  // Optional rupee round-off: the invoice total is nudged to the nearest ₹1
-  // and the difference is carried as its own line so the books still balance.
+  // Round-off stays separate so the books still balance regardless of direction.
   const charged = taxable + tax
-  const roundOff = opts.roundOff ? Math.round(charged / 100) * 100 - charged : 0
+  const roundOffMode = opts.roundOffMode || (opts.roundOff ? 'nearest' : 'none')
+  const roundOff =
+    roundOffMode === 'up'
+      ? Math.ceil(charged / 100) * 100 - charged
+      : roundOffMode === 'down'
+        ? Math.floor(charged / 100) * 100 - charged
+        : roundOffMode === 'nearest'
+          ? Math.round(charged / 100) * 100 - charged
+          : 0
 
   return {
     lines,

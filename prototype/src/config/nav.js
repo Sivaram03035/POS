@@ -10,6 +10,7 @@ import {
   ScanBarcode,
   Settings,
   ShoppingCart,
+  Smartphone,
   Tags,
   Truck,
   Users,
@@ -26,6 +27,7 @@ export const NAV_GROUPS = [
     label: 'Workspace',
     items: [
       { to: '/billing', label: 'Billing / POS', icon: ScanBarcode, badge: 'F2' },
+      { to: '/sale/mobile-pos', label: 'Mobile POS', icon: Smartphone },
       {
         to: '/parties',
         label: 'Parties',
@@ -57,7 +59,6 @@ export const NAV_GROUPS = [
           { to: '/sale/proforma', label: 'Proforma Invoice', quickAdd: '/sale/proforma' },
           { to: '/sale/order', label: 'Sale Order', quickAdd: '/sale/order' },
           { to: '/sale/challan', label: 'Delivery Challan', quickAdd: '/sale/challan' },
-          { to: '/sale/mobile-pos', label: 'Mobile POS' },
         ],
       },
     ],

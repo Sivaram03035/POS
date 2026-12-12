@@ -170,6 +170,12 @@ test('rupee round-off is optional and keeps the invoice balanced', () => {
   assert.equal(rounded.total, 11800)
   assert.equal(rounded.roundOff, 1)
   assert.equal(rounded.total, rounded.taxable + rounded.tax + rounded.roundOff)
+  const up = computeBillTotals([{ price: 9999, qty: 1, gstRate: 18 }], { roundOffMode: 'up' })
+  const down = computeBillTotals([{ price: 9999, qty: 1, gstRate: 18 }], { roundOffMode: 'down' })
+  assert.equal(up.total, 11800)
+  assert.equal(up.roundOff, 1)
+  assert.equal(down.total, 11700)
+  assert.equal(down.roundOff, -99)
 })
 
 test('gstBreakdown groups final amounts by rate', () => {
@@ -298,6 +304,20 @@ test('buildSale stores the bill discount and its effective percentage', () => {
   assert.equal(sale.bill_discount_value, 10)
   assert.equal(sale.gross_total, 20000)
   assert.equal(sale.total, 21240)
+})
+
+test('buildSale records the selected round-off direction', () => {
+  const product = { ...productA, selling_price: 9999 }
+  const { sale } = buildSale({
+    lines: [{ product, qty: 1 }],
+    settings,
+    roundOffMode: 'down',
+    payment: { method: 'cash', received: 11700 },
+    invoiceNo: 'INV-2026-0004',
+  })
+  assert.equal(sale.round_off, -99)
+  assert.equal(sale.total, 11700)
+  assert.equal(sale.payment.change, 0)
 })
 
 test('an amount-mode bill discount keeps an equivalent percentage', () => {

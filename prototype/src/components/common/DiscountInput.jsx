@@ -46,7 +46,11 @@ export default function DiscountInput({
         value={text}
         inputMode="decimal"
         onChange={(e) => commit(e.target.value)}
-        onFocus={() => setIsFocused(true)}
+        onFocus={(e) => {
+          setIsFocused(true)
+          e.currentTarget.select()
+        }}
+        onClick={(e) => e.currentTarget.select()}
         onBlur={() => {
           setIsFocused(false)
           setText(format(mode, value))

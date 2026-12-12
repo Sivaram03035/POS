@@ -1045,6 +1045,7 @@ export const useAppStore = create((set, get) => ({
         lines: payload.lines,
         settings: state.settings,
         billDiscount: payload.billDiscount,
+        roundOffMode: payload.roundOffMode,
         customerId: payload.customerId,
         payment: payload.payment,
         invoiceNo,

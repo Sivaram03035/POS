@@ -11,6 +11,7 @@ import {
   ScanLine,
   SearchX,
   ShoppingCart,
+  Smartphone,
   Trash2,
   UserRound,
   X,
@@ -75,6 +76,7 @@ export default function Billing() {
   const [printMode, setPrintMode] = useState('a4')
   const [parkedPanelOpen, setParkedPanelOpen] = useState(false)
   const [parkName, setParkName] = useState('')
+  const [quantityDrafts, setQuantityDrafts] = useState({})
   const searchRef = useRef(null)
 
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products])
@@ -171,6 +173,7 @@ export default function Billing() {
       lines,
       customerId,
       payment,
+      roundOffMode: payment.roundOffMode,
       billDiscount: { mode: billDiscountMode, value: billDiscountValue },
       clientId,
       cashier: settings.cashier,
@@ -186,6 +189,32 @@ export default function Billing() {
     setPrintMode('a4')
     useCartStore.getState().clear()
     toast.success('Bill completed', `${res.sale.invoice_no} · ${fmtINR(res.sale.total)}`)
+  }
+
+  const updateQuantityDraft = (productId, value, maxStock) => {
+    setQuantityDrafts((current) => ({ ...current, [productId]: value }))
+    if (value.trim() === '') return
+    const quantity = Number(value)
+    if (Number.isFinite(quantity) && quantity > 0 && quantity <= maxStock) {
+      useCartStore.getState().setQty(productId, quantity, maxStock)
+    }
+  }
+
+  const commitQuantity = (productId, maxStock) => {
+    const draft = quantityDrafts[productId]
+    if (draft === undefined) return
+    if (draft.trim() !== '') {
+      const quantity = Number(draft)
+      if (Number.isFinite(quantity)) {
+        const result = useCartStore.getState().setQty(productId, quantity, maxStock)
+        if (!result.ok) toast.warning('Quantity limited', result.message)
+      }
+    }
+    setQuantityDrafts((current) => {
+      const next = { ...current }
+      delete next[productId]
+      return next
+    })
   }
 
   const onSearchKeyDown = (e) => {
@@ -217,6 +246,16 @@ export default function Billing() {
         description="Scan barcodes, search the catalogue and complete the bill. Stock is deducted and the invoice is stored the moment payment is taken."
         actions={
           <>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Smartphone}
+              className="sm:hidden"
+              aria-label="Open Mobile POS"
+              onClick={() => navigate('/sale/mobile-pos')}
+            >
+              Mobile POS
+            </Button>
             <div className="hidden items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 sm:flex">
               <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">Next invoice</span>
               <span className="num text-[12px] font-semibold text-slate-800">{nextInvoice}</span>
@@ -460,16 +499,13 @@ export default function Billing() {
                           </button>
                           <input
                             className="h-7 w-9 border-x border-line bg-transparent text-center text-[11.5px] font-semibold text-slate-800 focus:outline-none"
-                            value={l.qty}
+                            value={quantityDrafts[l.productId] ?? String(l.qty)}
                             inputMode="decimal"
-                            onChange={(e) => {
-                              const v = Number(e.target.value)
-                              if (!Number.isFinite(v)) return
-                              const res = useCartStore.getState().setQty(l.productId, v, l.product.stock)
-                              if (!res.ok) {
-                                toast.warning('Quantity limited', res.message)
-                              }
-                            }}
+                            onFocus={(e) => e.currentTarget.select()}
+                            onClick={(e) => e.currentTarget.select()}
+                            onChange={(e) => updateQuantityDraft(l.productId, e.target.value, l.product.stock)}
+                            onBlur={() => commitQuantity(l.productId, l.product.stock)}
+                            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                             aria-label="Quantity"
                           />
                           <button
@@ -634,7 +670,8 @@ export default function Billing() {
 
       <PaymentModal
         open={payOpen}
-        total={totals.total}
+        total={totals.taxable + totals.tax}
+        initialRoundOffMode={settings.enableRoundOff ? 'nearest' : 'none'}
         onClose={() => setPayOpen(false)}
         onConfirm={completeSale}
         submitting={submitting}

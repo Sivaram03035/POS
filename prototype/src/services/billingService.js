@@ -22,10 +22,10 @@ export function cartLineInputs(lines) {
 }
 
 /** Totals for a cart. Cart rows carry a `product` object. */
-export function cartTotals(lines, settings, billDiscount = {}) {
+export function cartTotals(lines, settings, billDiscount = {}, roundOffMode) {
   return computeBillTotals(cartLineInputs(lines), {
     inclusive: Boolean(settings?.priceIncludesTax),
-    roundOff: Boolean(settings?.enableRoundOff),
+    roundOffMode: roundOffMode ?? (settings?.enableRoundOff ? 'nearest' : 'none'),
     billDiscountPct: billDiscount?.mode === 'pct' ? Number(billDiscount.value) || 0 : 0,
     billDiscountAmount: billDiscount?.mode === 'amt' ? Math.round(Number(billDiscount.value) || 0) : 0,
   })
@@ -82,6 +82,7 @@ export function buildSale({
   lines,
   settings,
   billDiscount = {},
+  roundOffMode,
   customerId = null,
   payment,
   invoiceNo,
@@ -90,7 +91,7 @@ export function buildSale({
   date = new Date(),
 }) {
   if (!lines?.length) throw new Error('Cannot record an empty bill')
-  const totals = cartTotals(lines, settings, billDiscount)
+  const totals = cartTotals(lines, settings, billDiscount, roundOffMode)
   const payErrors = validatePayment(totals.total, payment)
   if (Object.keys(payErrors).length) {
     const err = new Error(Object.values(payErrors)[0])
