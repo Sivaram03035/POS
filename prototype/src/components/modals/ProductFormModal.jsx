@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react'
-import { RefreshCw, Sparkles } from 'lucide-react'
-import Modal from '../common/Modal.jsx'
-import Button from '../common/Button.jsx'
-import { Input, Select, Textarea } from '../common/Field.jsx'
-import { useAppStore } from '../../store/useAppStore.js'
-import { validateProductForm, UNITS } from '../../utils/validation.js'
-import { rupeesInput, parseMoneyToPaise, toPaise, fmtINR } from '../../utils/currency.js'
-import { useToast } from '../../context/ToastContext.jsx'
+import { useEffect, useState } from 'react';
+import { RefreshCw, Sparkles } from 'lucide-react';
+import Modal from '../common/Modal.jsx';
+import Button from '../common/Button.jsx';
+import { Input, Select, Textarea } from '../common/Field.jsx';
+import { useAppStore } from '../../store/useAppStore.js';
+import { validateProductForm, UNITS } from '../../utils/validation.js';
+import { rupeesInput, parseMoneyToPaise, toPaise, fmtINR } from '../../utils/currency.js';
+import { useToast } from '../../context/ToastContext.jsx';
+import { t } from '../../utils/language.js';
 
 const blank = {
   name: '',
+  name_ta: '',
   product_id: '',
   barcode: '',
   category: 'Uncategorised',
@@ -23,32 +25,55 @@ const blank = {
   min_stock: '5',
   expiry_date: '',
   discount_type: 'percent',
-  discount_value: '0',
-}
+  discount_value: '0'
+};
 
 function randomBarcode() {
-  let out = '890'
-  for (let i = 0; i < 10; i += 1) out += Math.floor(Math.random() * 10)
-  return out
+  let out = '890';
+  for (let i = 0; i < 10; i += 1) out += Math.floor(Math.random() * 10);
+  return out;
 }
 
 export default function ProductFormModal({ open, onClose, product, initialCategory, onSaved }) {
-  const products = useAppStore((s) => s.products)
-  const categories = useAppStore((s) => s.categories)
-  const settings = useAppStore((s) => s.settings)
-  const addProduct = useAppStore((s) => s.addProduct)
-  const updateProduct = useAppStore((s) => s.updateProduct)
-  const toast = useToast()
+  const products = useAppStore((s) => s.products);
+  const categories = useAppStore((s) => s.categories);
+  const settings = useAppStore((s) => s.settings);
+  const addProduct = useAppStore((s) => s.addProduct);
+  const updateProduct = useAppStore((s) => s.updateProduct);
+  const toast = useToast();
 
-  const [form, setForm] = useState(blank)
-  const [errors, setErrors] = useState({})
-  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState(blank);
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [productIdEdited, setProductIdEdited] = useState(false);
+
+  const suggestProductId = (name) => {
+    const base = String(name || '').
+    normalize('NFKD').
+    replace(/[\u0300-\u036f]/g, '').
+    toUpperCase().
+    replace(/[^A-Z0-9]+/g, '-').
+    replace(/^-|-$/g, '').
+    slice(0, 32);
+    if (!base) return '';
+    const used = new Set(products.map((item) => String(item.product_id || '').toLowerCase()));
+    let candidate = base;
+    let suffix = 2;
+    while (used.has(candidate.toLowerCase())) {
+      const ending = `-${suffix}`;
+      candidate = `${base.slice(0, 32 - ending.length)}${ending}`;
+      suffix += 1;
+    }
+    return candidate;
+  };
 
   useEffect(() => {
-    if (!open) return
+    if (!open) return;
     if (product) {
+      setProductIdEdited(true);
       setForm({
         name: product.name,
+        name_ta: product.name_ta || '',
         product_id: product.product_id,
         barcode: product.barcode,
         category: product.category,
@@ -63,34 +88,36 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
         expiry_date: product.expiry_date || '',
         discount_type: product.discount_type === 'amount' ? 'amount' : 'percent',
         discount_value:
-          product.discount_type === 'amount'
-            ? rupeesInput(product.discount_value)
-            : String(product.discount_value ?? 0),
-      })
+        product.discount_type === 'amount' ?
+        rupeesInput(product.discount_value) :
+        String(product.discount_value ?? 0)
+      });
     } else {
-      setForm({ ...blank, category: initialCategory || 'Uncategorised', gst_percentage: String(settings.defaultGst ?? 18) })
+      setProductIdEdited(false);
+      setForm({ ...blank, category: initialCategory || 'Uncategorised', gst_percentage: String(settings.defaultGst ?? 18) });
     }
-    setErrors({})
-  }, [open, product, initialCategory, settings.defaultGst])
+    setErrors({});
+  }, [open, product, initialCategory, settings.defaultGst]);
 
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const purchase = parseMoneyToPaise(form.purchase_price)
-  const selling = parseMoneyToPaise(form.selling_price)
-  const margin = selling ? Math.round(((selling - purchase) / selling) * 1000) / 10 : 0
+  const purchase = parseMoneyToPaise(form.purchase_price);
+  const selling = parseMoneyToPaise(form.selling_price);
+  const margin = selling ? Math.round((selling - purchase) / selling * 1000) / 10 : 0;
 
-  const categoryOptions = [...new Set([...categories.map((c) => c.name), 'Uncategorised', ...products.map((p) => p.category)])].sort()
+  const categoryOptions = [...new Set([...categories.map((c) => c.name), 'Uncategorised', ...products.map((p) => p.category)])].sort();
 
   const submit = (e) => {
-    e.preventDefault()
-    const found = validateProductForm(form, products, product?.id)
+    e.preventDefault();
+    const found = validateProductForm(form, products, product?.id);
     if (Object.keys(found).length) {
-      setErrors(found)
-      return
+      setErrors(found);
+      return;
     }
-    setSaving(true)
+    setSaving(true);
     const payload = {
       name: form.name.trim(),
+      name_ta: form.name_ta.trim(),
       product_id: form.product_id.trim(),
       barcode: form.barcode.trim(),
       category: form.category || 'Uncategorised',
@@ -105,26 +132,26 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
       expiry_date: form.expiry_date || '',
       discount_type: form.discount_type === 'amount' ? 'amount' : 'percent',
       discount_value:
-        form.discount_type === 'amount'
-          ? toPaise(form.discount_value)
-          : Math.max(0, Math.min(100, Number(form.discount_value) || 0)),
-    }
+      form.discount_type === 'amount' ?
+      toPaise(form.discount_value) :
+      Math.max(0, Math.min(100, Number(form.discount_value) || 0))
+    };
     try {
       if (product) {
-        updateProduct(product.id, payload)
-        toast.success('Product updated', `${payload.name} saved.`)
+        updateProduct(product.id, payload);
+        toast.success('Product updated', `${payload.name} saved.`);
       } else {
-        addProduct(payload)
-        toast.success('Product added', `${payload.name} is ready for billing.`)
+        addProduct(payload);
+        toast.success('Product added', `${payload.name} is ready for billing.`);
       }
-      setSaving(false)
-      onSaved?.()
-      onClose()
+      setSaving(false);
+      onSaved?.();
+      onClose();
     } catch (err) {
-      setSaving(false)
-      setErrors({ _: err.message })
+      setSaving(false);
+      setErrors({ _: err.message });
     }
-  }
+  };
 
   return (
     <Modal
@@ -134,12 +161,10 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
       description={product ? product.product_id : 'Products added here are stored in this browser only.'}
       size="lg"
       footer={
-        <>
-          <Button variant="ghost" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
+      <>
+          <Button variant="ghost" onClick={onClose} disabled={saving}>{t("Cancel")}</Button>
           <Button variant="primary" onClick={submit} loading={saving}>
-            {product ? 'Save changes' : 'Add product'}
+            {t(product ? 'Save changes' : 'Add product')}
           </Button>
         </>
       }
@@ -149,20 +174,44 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Input
-            label="Product name"
+            label={t("Product name")}
             required
             value={form.name}
-            onChange={set('name')}
+            onChange={(e) => {
+              const name = e.target.value;
+              setForm((current) => ({
+                ...current,
+                name,
+                ...(!product && !productIdEdited ? { product_id: suggestProductId(name) } : {})
+              }));
+            }}
             error={errors.name}
-            placeholder="e.g. Tea Cup (Roll of 80)"
+            placeholder={t("e.g. Tea Cup (Roll of 80)")}
             className="sm:col-span-2"
             wrapperClassName="sm:col-span-2"
             autoFocus
           />
-          <Input label="Product ID / SKU" required value={form.product_id} onChange={set('product_id')} error={errors.product_id} placeholder="CUP-101" />
+          <Input
+            label={t("Product name (Tamil)")}
+            value={form.name_ta}
+            onChange={set('name_ta')}
+            placeholder={t("தமிழில் பொருளின் பெயர்")}
+            className="sm:col-span-2"
+            wrapperClassName="sm:col-span-2"
+          />
+          <Input
+            label={t("Product ID / SKU")}
+            required
+            value={form.product_id}
+            onChange={(e) => {
+              setProductIdEdited(true);
+              setForm((current) => ({ ...current, product_id: e.target.value }));
+            }}
+            error={errors.product_id}
+            placeholder={t("Generated from product name")}
+          />
           <div>
-            <label className="label label-req" htmlFor="barcode-input">
-              Barcode
+            <label className="label" htmlFor="barcode-input">{t("Barcode")}{' '}<span className="font-normal text-slate-400">{t("(optional)")}</span>
             </label>
             <div className="flex gap-1.5">
               <input
@@ -175,7 +224,7 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
               <button
                 type="button"
                 className="btn-icon shrink-0"
-                title="Generate barcode"
+                title={t("Generate barcode")}
                 onClick={() => setForm((f) => ({ ...f, barcode: randomBarcode() }))}
               >
                 <RefreshCw className="h-3.5 w-3.5" />
@@ -183,44 +232,42 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
             </div>
             {errors.barcode ? <p className="field-error">{errors.barcode}</p> : null}
           </div>
-          <Select label="Category" value={form.category} onChange={set('category')}>
-            {categoryOptions.map((c) => (
-              <option key={c} value={c}>
+          <Select label={t("Category")} value={form.category} onChange={set('category')}>
+            {categoryOptions.map((c) =>
+            <option key={c} value={c}>
                 {c}
               </option>
-            ))}
+            )}
           </Select>
-          <Input label="Brand" value={form.brand} onChange={set('brand')} placeholder="Aaliya" />
-          <Select label="Unit" value={form.unit} onChange={set('unit')}>
-            {UNITS.map((u) => (
-              <option key={u} value={u}>
-                {u}
+          <Input label={t("Brand")} value={form.brand} onChange={set('brand')} placeholder={t("Aaliya")} />
+          <Select label={t("Unit")} value={form.unit} onChange={set('unit')}>
+            {UNITS.map((u) =>
+            <option key={u} value={u}>
+                {t(u)}
               </option>
-            ))}
+            )}
           </Select>
-          <Input label="GST %" type="number" min="0" max="100" step="0.01" value={form.gst_percentage} onChange={set('gst_percentage')} error={errors.gst_percentage} />
+          <Input label={t("GST %")} type="number" min="0" max="100" step="0.01" value={form.gst_percentage} onChange={set('gst_percentage')} error={errors.gst_percentage} />
         </div>
 
         <div className="rounded-lg border border-line bg-slate-50/60 p-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-500">Pricing (₹)</p>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-500">{t("Pricing (₹)")}</p>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Input label="Purchase price" required type="number" min="0" step="0.01" value={form.purchase_price} onChange={set('purchase_price')} error={errors.purchase_price} />
-            <Input label="Selling price" required type="number" min="0" step="0.01" value={form.selling_price} onChange={set('selling_price')} error={errors.selling_price} />
-            <Input label="MRP" type="number" min="0" step="0.01" value={form.mrp} onChange={set('mrp')} error={errors.mrp} />
+            <Input label={t("Purchase price")} required type="number" min="0" step="0.01" value={form.purchase_price} onChange={set('purchase_price')} error={errors.purchase_price} />
+            <Input label={t("Selling price")} required type="number" min="0" step="0.01" value={form.selling_price} onChange={set('selling_price')} error={errors.selling_price} />
+            <Input label={t("MRP")} type="number" min="0" step="0.01" value={form.mrp} onChange={set('mrp')} error={errors.mrp} />
           </div>
           <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Sparkles className="h-3 w-3 text-gold-500" />
-            Margin {margin}% · {fmtINR(Math.max(0, selling - purchase))} profit per unit
-          </p>
+            <Sparkles className="h-3 w-3 text-gold-500" />{t("Margin")}{' '}{margin}% · {fmtINR(Math.max(0, selling - purchase))}{' '}{t("profit per unit")}</p>
           <div className="mt-3 grid gap-3 border-t border-line/70 pt-3 sm:grid-cols-[160px_minmax(0,1fr)]">
             <Select
-              label="Default item discount"
+              label={t("Default item discount")}
               value={form.discount_type}
               onChange={set('discount_type')}
-              hint="Carried into billing"
+              hint={t("Carried into billing")}
             >
-              <option value="percent">Percent (%)</option>
-              <option value="amount">Amount (₹)</option>
+              <option value="percent">{t("Percent (%)")}</option>
+              <option value="amount">{t("Amount (₹)")}</option>
             </Select>
             <Input
               label={form.discount_type === 'amount' ? 'Discount per bill line (₹)' : 'Discount per bill line (%)'}
@@ -230,17 +277,17 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
               step={form.discount_type === 'percent' ? '0.01' : '0.01'}
               value={form.discount_value}
               onChange={set('discount_value')}
-              hint="Applied when this product is added to a bill; the line total can still be edited."
+              hint={t("Applied when this product is added to a bill; the line total can still be edited.")}
             />
           </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <Input label="Stock quantity" type="number" min="0" step="0.01" value={form.stock} onChange={set('stock')} error={errors.stock} />
-          <Input label="Minimum stock" type="number" min="0" value={form.min_stock} onChange={set('min_stock')} error={errors.min_stock} hint="Low-stock alert level" />
-          <Input label="Expiry date" type="date" value={form.expiry_date} onChange={set('expiry_date')} error={errors.expiry_date} />
+          <Input label={t("Stock quantity")} type="number" min="0" step="0.01" value={form.stock} onChange={set('stock')} error={errors.stock} />
+          <Input label={t("Minimum stock")} type="number" min="0" value={form.min_stock} onChange={set('min_stock')} error={errors.min_stock} hint={t("Low-stock alert level")} />
+          <Input label={t("Expiry date")} type="date" value={form.expiry_date} onChange={set('expiry_date')} error={errors.expiry_date} />
         </div>
       </form>
-    </Modal>
-  )
+    </Modal>);
+
 }

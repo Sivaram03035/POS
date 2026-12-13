@@ -1,5 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cx } from '../../utils/cx.js'
+import { useLanguage } from '../../hooks/useLanguage.js'
+import { t } from '../../utils/language.js'
 
 function pageWindow(page, total, span = 2) {
   const pages = new Set([1, total, page])
@@ -17,6 +19,7 @@ function pageWindow(page, total, span = 2) {
 }
 
 export default function Pagination({ page, totalPages, onChange, total, pageSize, label = 'records' }) {
+  const language = useLanguage()
   if (totalPages <= 1 && total === undefined) return null
   const from = total ? (page - 1) * pageSize + 1 : 0
   const to = total ? Math.min(total, page * pageSize) : 0
@@ -25,8 +28,8 @@ export default function Pagination({ page, totalPages, onChange, total, pageSize
       <p className="text-[11.5px] text-slate-500">
         {total ? (
           <>
-            Showing <span className="font-semibold text-slate-700">{from}–{to}</span> of{' '}
-            <span className="font-semibold text-slate-700">{total}</span> {label}
+            {t('Showing', language)} <span className="font-semibold text-slate-700">{from}–{to}</span> {t('of', language)}{' '}
+            <span className="font-semibold text-slate-700">{total}</span> {t(label, language)}
           </>
         ) : null}
       </p>
@@ -36,7 +39,7 @@ export default function Pagination({ page, totalPages, onChange, total, pageSize
           className="btn-icon h-7 w-7"
           onClick={() => onChange(page - 1)}
           disabled={page <= 1}
-          aria-label="Previous page"
+          aria-label={t('Previous page', language)}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -64,7 +67,7 @@ export default function Pagination({ page, totalPages, onChange, total, pageSize
           className="btn-icon h-7 w-7"
           onClick={() => onChange(page + 1)}
           disabled={page >= totalPages}
-          aria-label="Next page"
+          aria-label={t('Next page', language)}
         >
           <ChevronRight className="h-4 w-4" />
         </button>

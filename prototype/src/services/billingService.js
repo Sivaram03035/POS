@@ -88,6 +88,7 @@ export function buildSale({
   invoiceNo,
   cashier,
   clientId,
+  documentLanguage = 'en',
   date = new Date(),
 }) {
   if (!lines?.length) throw new Error('Cannot record an empty bill')
@@ -109,6 +110,7 @@ export function buildSale({
       sku: p.product_id,
       barcode: p.barcode,
       name: p.name,
+      name_ta: p.name_ta || '',
       unit: p.unit,
       qty: Number(l.qty),
       price: p.selling_price,
@@ -155,6 +157,7 @@ export function buildSale({
       client_id: clientId,
       invoice_no: invoiceNo,
       date: new Date(date).toISOString(),
+      document_language: documentLanguage === 'ta' ? 'ta' : 'en',
       customer_id: customerId || null,
       cashier: cashier || settings?.cashier || 'Counter 1',
       items,

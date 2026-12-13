@@ -1,4 +1,6 @@
 import { cx } from '../../utils/cx.js'
+import { useLanguage } from '../../hooks/useLanguage.js'
+import { t } from '../../utils/language.js'
 
 /**
  * Lightweight table. Columns: { key, header, cell, align, className, headerClassName, width }.
@@ -15,6 +17,7 @@ export default function DataTable({
   onRowClick,
   footer,
 }) {
+  const language = useLanguage()
   return (
     <div className={cx('overflow-auto', className)} style={maxHeight ? { maxHeight } : undefined}>
       <table className="table-shell">
@@ -31,7 +34,7 @@ export default function DataTable({
                 style={col.width ? { width: col.width } : undefined}
                 scope="col"
               >
-                {typeof col.header === 'function' ? col.header() : col.header}
+                {typeof col.header === 'function' ? col.header() : typeof col.header === 'string' ? t(col.header, language) : col.header}
               </th>
             ))}
           </tr>

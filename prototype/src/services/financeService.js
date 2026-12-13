@@ -10,8 +10,19 @@ export function paymentAccount(name) {
   return /cash/i.test(String(name || '')) ? 'cash' : 'bank'
 }
 
+const METHOD_LABELS = {
+  cash: 'Cash',
+  card: 'Card',
+  upi: 'UPI',
+  cheque: 'Cheque',
+  bank: 'Bank',
+  'bank transfer': 'Bank Transfer',
+}
+
 function saleEntryMethod(method) {
-  return String(method || '').toLowerCase() === 'cash' ? 'Cash' : String(method || 'Bank').toUpperCase()
+  const raw = String(method || '').trim()
+  if (!raw) return 'Bank'
+  return METHOD_LABELS[raw.toLowerCase()] || raw
 }
 
 export function buildFinanceLedger({
@@ -38,7 +49,7 @@ export function buildFinanceLedger({
       : isCredit
         ? []
         : [{ method: sale.payment?.method || 'cash', amount: sale.total }]
-    const party = customerById.get(sale.customer_id) || 'Walk-in customer'
+    const party = customerById.get(sale.customer_id) || 'Customer not recorded'
     splits.forEach((split, index) => {
       rows.push({
         id: `sale-${sale.id}-${index}`,
@@ -89,7 +100,7 @@ export function buildFinanceLedger({
       date: ret.date,
       kind: 'Sale refund',
       ref: ret.return_no,
-      party: customerById.get(ret.customer_id) || 'Walk-in customer',
+      party: customerById.get(ret.customer_id) || 'Customer not recorded',
       method: ret.refund_method === 'cash' ? 'Cash' : 'Bank',
       account: paymentAccount(ret.refund_method),
       flow: 'out',

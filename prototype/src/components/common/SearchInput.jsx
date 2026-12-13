@@ -1,6 +1,8 @@
 import { forwardRef, useEffect, useMemo, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { cx } from '../../utils/cx.js'
+import { useLanguage } from '../../hooks/useLanguage.js'
+import { t } from '../../utils/language.js'
 
 /** Search box with clear button and optional keycap hint. */
 const SearchInput = forwardRef(function SearchInput(
@@ -18,6 +20,7 @@ const SearchInput = forwardRef(function SearchInput(
   },
   ref,
 ) {
+  const language = useLanguage()
   const [local, setLocal] = useState(value || '')
   useEffect(() => setLocal(value || ''), [value])
   const showClear = local.length > 0
@@ -30,7 +33,7 @@ const SearchInput = forwardRef(function SearchInput(
         type="search"
         value={local}
         autoFocus={autoFocus}
-        placeholder={placeholder}
+        placeholder={t(placeholder, language)}
         onChange={(e) => {
           setLocal(e.target.value)
           onChange?.(e.target.value)
@@ -51,7 +54,7 @@ const SearchInput = forwardRef(function SearchInput(
               onChange?.('')
             }}
             className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Clear search"
+            aria-label={t('Clear search', language)}
           >
             <X className="h-3.5 w-3.5" />
           </button>

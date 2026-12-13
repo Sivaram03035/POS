@@ -41,6 +41,7 @@ export const NAV_GROUPS = [
       { to: '/items', label: 'Items', icon: Package },
       { to: '/dashboard', label: 'Business Dashboard', icon: LayoutDashboard },
       { to: '/reports', label: 'Reports', icon: BarChart3 },
+      { to: '/profit-loss', label: 'Profit & Loss', icon: BarChart3 },
     ],
   },
   {

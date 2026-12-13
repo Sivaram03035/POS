@@ -39,6 +39,7 @@ import { Field, Input, Select } from '../components/common/Field.jsx'
 import StatCard from '../components/common/StatCard.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
+import { t } from '../utils/language.js'
 
 const TABS = [
   { key: 'stock', label: 'Stock list', icon: Warehouse },
@@ -146,12 +147,12 @@ export default function Inventory() {
         <div>
           <p className="font-medium text-slate-900">{p.name}</p>
           <p className="font-mono text-[10.5px] text-slate-400">
-            {p.product_id} · {p.unit}
+            {p.product_id} · {t(p.unit)}
           </p>
         </div>
       ),
     },
-    { key: 'category', header: 'Category', cell: (p) => <span className="text-[12px] text-slate-600">{p.category}</span> },
+    { key: 'category', header: 'Category', cell: (p) => <span className="text-[12px] text-slate-600">{t(p.category)}</span> },
     {
       key: 'stock',
       header: 'On hand',
@@ -163,12 +164,12 @@ export default function Inventory() {
             <p className={cx('num text-[13.5px] font-semibold', st === 'out' ? 'text-rose-600' : st === 'low' ? 'text-gold-600' : 'text-slate-900')}>
               {fmtQty(p.stock)}
             </p>
-            <p className="text-[10px] text-slate-400">min {fmtQty(p.min_stock)}</p>
+            <p className="text-[10px] text-slate-400">{t("min")}{' '}{fmtQty(p.min_stock)}</p>
           </div>
         )
       },
     },
-    { key: 'status', header: 'Status', align: 'center', cell: (p) => <span className={STOCK_META[stockStatus(p, settings)].className}>{STOCK_META[stockStatus(p, settings)].label}</span> },
+    { key: 'status', header: 'Status', align: 'center', cell: (p) => <span className={STOCK_META[stockStatus(p, settings)].className}>{t(STOCK_META[stockStatus(p, settings)].label)}</span> },
     { key: 'value', header: 'Cost value', align: 'right', cell: (p) => <span className="num text-[12px]">{fmtINR(p.stock * p.purchase_price)}</span> },
     {
       key: 'discount',
@@ -194,7 +195,7 @@ export default function Inventory() {
         return (
           <div>
             <p className="text-[11.5px] text-slate-700">{formatDate(p.expiry_date)}</p>
-            <span className={cx(e.className, '!px-1.5 !py-0 text-[9.5px]')}>{e.status === 'expired' ? 'Expired' : relativeDays(p.expiry_date)}</span>
+            <span className={cx(e.className, '!px-1.5 !py-0 text-[9.5px]')}>{t(e.status === 'expired' ? 'Expired' : relativeDays(p.expiry_date))}</span>
           </div>
         )
       },
@@ -205,13 +206,13 @@ export default function Inventory() {
       align: 'right',
       cell: (p) => (
         <div className="flex justify-end gap-1">
-          <button type="button" className="btn-icon h-7 w-7" title="Edit product & discount" onClick={() => setEditing(p)}>
+          <button type="button" className="btn-icon h-7 w-7" title={t("Edit product & discount")} onClick={() => setEditing(p)}>
             <Pencil className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className="btn-icon h-7 w-7" title="Stock in" onClick={() => openAdjust(p, 'in')}>
+          <button type="button" className="btn-icon h-7 w-7" title={t("Stock in")} onClick={() => openAdjust(p, 'in')}>
             <ArrowDownToLine className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className="btn-icon h-7 w-7" title="Stock out" onClick={() => openAdjust(p, 'out')}>
+          <button type="button" className="btn-icon h-7 w-7" title={t("Stock out")} onClick={() => openAdjust(p, 'out')}>
             <ArrowUpFromLine className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -249,70 +250,66 @@ export default function Inventory() {
   return (
     <div>
       <PageHeader
-        title="Inventory"
-        description="Stock on hand, valuation, low-stock and expiry alerts. Every adjustment is written to the movement ledger."
+        title={t("Inventory")}
+        description={t("Stock on hand, valuation, low-stock and expiry alerts. Every adjustment is written to the movement ledger.")}
         actions={
           <>
-            <Button variant="secondary" size="sm" icon={Download} onClick={() => { exportInventory(products, settings); toast.success('Inventory exported', 'Excel file downloaded.') }}>
-              Export
-            </Button>
-            <Button variant="primary" size="sm" icon={SlidersHorizontal} onClick={() => openAdjust(products[0], 'in')} disabled={!products.length}>
-              Adjust stock
-            </Button>
+            <Button variant="secondary" size="sm" icon={Download} onClick={() => { exportInventory(products, settings); toast.success('Inventory exported', 'Excel file downloaded.') }}>{t("Export")}</Button>
+            <Button variant="primary" size="sm" icon={SlidersHorizontal} onClick={() => openAdjust(products[0], 'in')} disabled={!products.length}>{t("Adjust stock")}</Button>
           </>
         }
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard label="Stock value at cost" value={fmtINR(summary.costValue)} icon={Boxes} hint={`${fmtQty(summary.units)} units across ${summary.skus} SKUs`} />
-        <StatCard label="Retail value" value={fmtINR(summary.retailValue)} icon={Scale} accent="blue" hint="If everything sells at current prices" />
-        <StatCard label="Low / out of stock" value={`${summary.low} / ${summary.out}`} icon={TriangleAlert} accent="gold" hint="Products needing replenishment" />
-        <StatCard label="Expiring soon" value={fmtQty(expiryCount)} icon={CalendarClock} accent="rose" hint="Expired or within 30 days" />
+        <StatCard label={t("Stock value at cost")} value={fmtINR(summary.costValue)} icon={Boxes} hint={t(`${fmtQty(summary.units)} units across ${summary.skus} SKUs`)} />
+        <StatCard label={t("Retail value")} value={fmtINR(summary.retailValue)} icon={Scale} accent="blue" hint={t("If everything sells at current prices")} />
+        <StatCard label={t("Low / out of stock")} value={`${summary.low} / ${summary.out}`} icon={TriangleAlert} accent="gold" hint={t("Products needing replenishment")} />
+        <StatCard label={t("Expiring soon")} value={fmtQty(expiryCount)} icon={CalendarClock} accent="rose" hint={t("Expired or within 30 days")} />
       </div>
 
       <div className="card overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
           <div className="flex gap-0.5 rounded-lg bg-slate-100 p-0.5">
-            {TABS.map((t) => (
+            {TABS.map((item) => (
               <button
-                key={t.key}
+                key={item.key}
                 type="button"
-                onClick={() => setTab(t.key)}
+                onClick={() => setTab(item.key)}
                 className={cx(
                   'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors',
-                  tab === t.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+                  tab === item.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800',
                 )}
               >
-                <t.icon className="h-3.5 w-3.5" /> {t.label}
+                <item.icon className="h-3.5 w-3.5" /> {t(item.label)}
               </button>
             ))}
           </div>
           <div className="hidden h-5 w-px bg-line sm:block" />
-          <SearchInput value={query} onChange={setQuery} placeholder={tab === 'stock' ? 'Search stock…' : 'Search movements, invoice…'} className="min-w-[200px] flex-1" />
+          <SearchInput value={query} onChange={setQuery} placeholder={t(tab === 'stock' ? 'Search stock…' : 'Search movements, invoice…')} className="min-w-[200px] flex-1" />
           {tab === 'stock' ? (
             <>
-              <select className="select input-sm w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+              <select className="select input-sm w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t("Category")}>
                 {categories.map((c) => (
-                  <option key={c}>{c}</option>
+                  <option key={c}>{t(c)}</option>
                 ))}
               </select>
-              <select className="select input-sm w-auto" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Stock filter">
-                <option value="all">All stock</option>
-                <option value="attention">Low &amp; out</option>
-                <option value="low">Low only</option>
-                <option value="out">Out only</option>
-                <option value="expiring">Expiring</option>
+              <select className="select input-sm w-auto" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t("Stock filter")}>
+                <option value="all">{t("All stock")}</option>
+                <option value="attention">{t("Low & out")}</option>
+                <option value="low">{t("Low only")}</option>
+                <option value="out">{t("Out only")}</option>
+                <option value="expiring">{t("Expiring")}</option>
               </select>
             </>
           ) : (
-            <select className="select input-sm w-auto" value={mvType} onChange={(e) => setMvType(e.target.value)} aria-label="Movement type">
-              <option value="all">All movements</option>
-              <option value="sale">Sales</option>
-              <option value="purchase">Purchases</option>
-              <option value="return">Returns</option>
-              <option value="adjustment">Adjustments</option>
-              <option value="import">Imports</option>
-              <option value="opening">Opening stock</option>
+            <select className="select input-sm w-auto" value={mvType} onChange={(e) => setMvType(e.target.value)} aria-label={t("Movement type")}>
+              <option value="all">{t("All movements")}</option>
+              <option value="sale">{t("Sales")}</option>
+              <option value="purchase">{t("Purchases")}</option>
+              <option value="return">{t("Returns")}</option>
+              <option value="adjustment">{t("Adjustments")}</option>
+              <option value="import">{t("Imports")}</option>
+              <option value="opening">{t("Opening stock")}</option>
             </select>
           )}
         </div>
@@ -331,16 +328,16 @@ export default function Inventory() {
                 />
               }
             />
-            <Pagination page={stockPage.page} totalPages={stockPage.totalPages} onChange={stockPage.setPage} total={stockPage.total} pageSize={12} label="products" />
+            <Pagination page={stockPage.page} totalPages={stockPage.totalPages} onChange={stockPage.setPage} total={stockPage.total} pageSize={12} label={t("products")} />
           </>
         ) : (
           <>
             <DataTable
               columns={mvColumns}
               rows={mvPage.pageRows}
-              empty={<EmptyState icon={History} title="No stock movements yet" description="Sales, purchases and adjustments will appear here." compact />}
+              empty={<EmptyState icon={History} title={t("No stock movements yet")} description={t("Sales, purchases and adjustments will appear here.")} compact />}
             />
-            <Pagination page={mvPage.page} totalPages={mvPage.totalPages} onChange={mvPage.setPage} total={mvPage.total} pageSize={15} label="movements" />
+            <Pagination page={mvPage.page} totalPages={mvPage.totalPages} onChange={mvPage.setPage} total={mvPage.total} pageSize={15} label={t("movements")} />
           </>
         )}
       </div>
@@ -349,16 +346,12 @@ export default function Inventory() {
         open={Boolean(adjusting)}
         onClose={() => setAdjusting(null)}
         title={adjusting ? `Adjust stock · ${adjusting.name}` : 'Adjust stock'}
-        description={adjusting ? `${adjusting.product_id} · currently ${fmtQty(adjusting.stock)} ${adjusting.unit}` : ''}
+        description={adjusting ? t(`${adjusting.product_id} · currently ${fmtQty(adjusting.stock)} ${adjusting.unit}`) : ''}
         size="sm"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setAdjusting(null)}>
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={submitAdjust}>
-              Save adjustment
-            </Button>
+            <Button variant="ghost" onClick={() => setAdjusting(null)}>{t("Cancel")}</Button>
+            <Button variant="primary" onClick={submitAdjust}>{t("Save adjustment")}</Button>
           </>
         }
       >
@@ -382,7 +375,7 @@ export default function Inventory() {
                     adjustForm.mode === m.key ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-slate-600 hover:bg-slate-50',
                   )}
                 >
-                  <m.icon className="h-4 w-4" /> {m.label}
+                  <m.icon className="h-4 w-4" /> {t(m.label)}
                 </button>
               ))}
             </div>
@@ -396,9 +389,9 @@ export default function Inventory() {
               onChange={(e) => setAdjustForm((f) => ({ ...f, qty: e.target.value }))}
               error={adjustError}
               autoFocus
-              hint={`Stock after adjustment: ${fmtQty(adjustAfter)} ${adjusting.unit}`}
+              hint={t(`Stock after adjustment: ${fmtQty(adjustAfter)} ${adjusting.unit}`)}
             />
-            <Field label="Reason / note" hint="Shown in the movement history.">
+            <Field label={t("Reason / note")} hint={t("Shown in the movement history.")}>
               <textarea
                 className="input"
                 rows={2}
@@ -407,9 +400,7 @@ export default function Inventory() {
                 placeholder={adjustForm.mode === 'in' ? 'Received from supplier, found stock…' : 'Damaged, expired, cycle count…'}
               />
             </Field>
-            <div className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-              Every change is recorded with user, time and balance — nothing edits history in place.
-            </div>
+            <div className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">{t("Every change is recorded with user, time and balance — nothing edits history in place.")}</div>
           </div>
         ) : null}
       </Modal>

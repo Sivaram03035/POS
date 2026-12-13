@@ -7,16 +7,17 @@ import { debtRows } from '../../services/debtService.js'
 import { formatDate, nowClock } from '../../utils/date.js'
 import { useClock } from '../../hooks/index.js'
 import Button from '../common/Button.jsx'
+import { t } from '../../utils/language.js'
 
 export default function Topbar({ onMenu }) {
   const location = useLocation()
   const navigate = useNavigate()
   const now = useClock()
-  const demo = useAppStore((s) => s.demo)
-  const companies = useAppStore((s) => s.companies)
-  const activeCompanyId = useAppStore((s) => s.activeCompanyId)
-  const activeCompany = companies.find((c) => c.id === activeCompanyId) || companies[0]
-  const storeName = activeCompany?.name || 'Aaliya Traders'
+  const settings = useAppStore((s) => s.settings)
+  const activeCompany = useAppStore((s) => s.companies.find((c) => c.id === s.activeCompanyId))
+  const updateSettings = useAppStore((s) => s.updateSettings)
+  const language = settings.language || 'en'
+  const storeName = settings.storeName || activeCompany?.name || 'My Department Store'
   const today = useAppStore(
     (s) =>
       s.sales.filter(
@@ -39,36 +40,31 @@ export default function Topbar({ onMenu }) {
           type="button"
           onClick={onMenu}
           className="btn-icon lg:hidden"
-          aria-label="Open navigation"
+          aria-label={t("Open navigation")}
         >
           <Menu className="h-4 w-4" />
         </button>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h2 className="truncate text-[14.5px] font-semibold text-slate-900">{pageTitle(location.pathname)}</h2>
-            {demo ? (
-              <span className="badge-gold hidden sm:inline-flex">Sample data</span>
-            ) : null}
+          <div className="flex min-w-0 items-center gap-2">
+            <Store className="h-4 w-4 shrink-0 text-brand-700" />
+            <p className="truncate text-[18px] font-bold leading-tight text-slate-900 sm:text-[20px]">{storeName}</p>
           </div>
-          <p className="hidden items-center gap-1.5 truncate text-[11px] text-slate-500 sm:flex">
-            <span className="inline-flex items-center gap-1 rounded-md bg-brand-50 px-1.5 py-0.5 font-semibold text-brand-800 ring-1 ring-inset ring-brand-600/15">
-              <Store className="h-3 w-3" />
-              {storeName}
-            </span>
-            <span className="text-slate-400">·</span>
-            <span>{formatDate(now, { weekday: true })}</span>
-          </p>
+          <div className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] leading-tight text-slate-500">
+            <h2 className="truncate font-medium">{t(pageTitle(location.pathname), language)}</h2>
+            <span className="text-slate-300">·</span>
+            <span className="hidden sm:inline">{formatDate(now, { weekday: true })}</span>
+          </div>
         </div>
 
         <div className="hidden items-center gap-4 text-right md:flex">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">Clock</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">{t('Clock', language)}</p>
             <p className="num text-[12.5px] font-semibold text-slate-700">{nowClock()}</p>
           </div>
           <div className="h-7 w-px bg-line" />
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">Bills today</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">{t('Bills today', language)}</p>
             <p className="num text-[12.5px] font-semibold text-slate-700">{today}</p>
           </div>
         </div>
@@ -79,21 +75,33 @@ export default function Topbar({ onMenu }) {
           <button
             type="button"
             onClick={() => navigate('/debts')}
-            aria-label={`${overdueDebts} overdue bill${overdueDebts === 1 ? '' : 's'}`}
+            aria-label={`${overdueDebts} ${t(overdueDebts === 1 ? 'overdue bill' : 'overdue bills')}`}
             className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11.5px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 sm:px-2.5"
-            title="Credit bills unpaid for more than a week"
+            title={t("Credit bills unpaid for more than a week")}
           >
             <AlertTriangle className="h-3.5 w-3.5" />
             <span>{overdueDebts}</span>
-            <span className="hidden sm:inline">overdue</span>
+            <span className="hidden sm:inline">{t("overdue")}</span>
           </button>
         ) : null}
 
+        <label className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1.5 text-[10px] font-semibold text-slate-500">
+          <span className="hidden sm:inline">{t('Language', language)}</span>
+          <select
+            aria-label={t("Language")}
+            className="bg-transparent text-[11px] font-semibold text-slate-700 outline-none"
+            value={language}
+            onChange={(event) => updateSettings({ language: event.target.value })}
+          >
+            <option value="en">{t("English")}</option>
+            <option value="ta">{t("தமிழ்")}</option>
+          </select>
+        </label>
         <Button variant="secondary" size="sm" icon={CalendarDays} className="hidden xl:inline-flex" onClick={() => navigate('/reports')}>
-          Reports
+          {t('Reports', language)}
         </Button>
         <Button variant="primary" size="sm" icon={ScanBarcode} onClick={() => navigate('/billing')}>
-          New bill
+          {t('New bill', language)}
         </Button>
       </div>
     </header>

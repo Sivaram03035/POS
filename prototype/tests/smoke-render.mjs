@@ -91,6 +91,7 @@ try {
     ['sales', '/src/pages/SalesHistory.jsx'],
     ['returns', '/src/pages/SalesReturns.jsx'],
     ['reports', '/src/pages/Reports.jsx'],
+    ['profit-loss', '/src/pages/ProfitLoss.jsx'],
     ['excel', '/src/pages/ExcelImportExport.jsx'],
     ['settings', '/src/pages/Settings.jsx'],
     ['parties', '/src/pages/HomeParties.jsx'],

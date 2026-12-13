@@ -19,6 +19,7 @@ import Modal from '../components/common/Modal.jsx'
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
 import { Input, Select, Textarea } from '../components/common/Field.jsx'
 import { useToast } from '../context/ToastContext.jsx'
+import { t } from '../utils/language.js'
 
 const blank = (paymentTypeId) => ({
   category: INCOME_CATEGORIES[0],
@@ -111,8 +112,8 @@ export default function Incomes() {
   return (
     <div>
       <PageHeader
-        title="Other Income"
-        description="Money that is not a sale — commission, scrap, interest or rent received. It flows into the Cash & Bank book."
+        title={t("Other Income")}
+        description={t("Money that is not a sale — commission, scrap, interest or rent received. It flows into the Cash & Bank book.")}
         actions={
           <Button
             variant="primary"
@@ -123,20 +124,18 @@ export default function Incomes() {
               setError('')
               setModal(true)
             }}
-          >
-            Add Income
-          </Button>
+          >{t("Add Income")}</Button>
         }
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="This month" value={fmtINR(month)} hint={`${rows.length} receipts on record`} icon={Coins} accent="brand" />
-        <StatCard label="All time" value={fmtINR(allTime)} hint="Other income booked" icon={Wallet} accent="gold" />
-        <StatCard label="Received in cash" value={fmtINR(cashShare)} hint="Remaining came into the bank" icon={Landmark} accent="blue" />
+        <StatCard label={t("This month")} value={fmtINR(month)} hint={`${rows.length} receipts on record`} icon={Coins} accent="brand" />
+        <StatCard label={t("All time")} value={fmtINR(allTime)} hint={t("Other income booked")} icon={Wallet} accent="gold" />
+        <StatCard label={t("Received in cash")} value={fmtINR(cashShare)} hint={t("Remaining came into the bank")} icon={Landmark} accent="blue" />
         <StatCard
-          label="Categories"
+          label={t("Categories")}
           value={String(new Set(rows.map((row) => row.category)).size)}
-          hint="Distinct income heads in use"
+          hint={t("Distinct income heads in use")}
           icon={Coins}
           accent="rose"
         />
@@ -144,9 +143,9 @@ export default function Incomes() {
 
       <div className="mt-5 card overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <p className="text-[12.5px] font-semibold text-slate-700">Income receipts</p>
+          <p className="text-[12.5px] font-semibold text-slate-700">{t("Income receipts")}</p>
           <div className="ml-auto">
-            <SearchInput value={query} onChange={setQuery} placeholder="Search income…" className="w-full sm:w-64" />
+            <SearchInput value={query} onChange={setQuery} placeholder={t("Search income…")} className="w-full sm:w-64" />
           </div>
         </div>
         <DataTable
@@ -163,7 +162,7 @@ export default function Incomes() {
                 </div>
               ),
             },
-            { key: 'category', header: 'Category', cell: (income) => <span className="text-[12px] text-slate-700">{income.category}</span> },
+            { key: 'category', header: 'Category', cell: (income) => <span className="text-[12px] text-slate-700">{t(income.category)}</span> },
             {
               key: 'notes',
               header: 'Notes',
@@ -189,7 +188,7 @@ export default function Incomes() {
                   type="button"
                   onClick={() => setDeleting(income)}
                   className="btn-icon h-7 w-7 hover:!bg-rose-50 hover:!text-rose-600"
-                  aria-label={`Delete ${income.voucher_no}`}
+                  aria-label={t('Delete {name}').replace('{name}', income.voucher_no)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -200,8 +199,8 @@ export default function Incomes() {
           empty={
             <EmptyState
               icon={Coins}
-              title="No other income yet"
-              description="Record commission, rent received or scrap sales so the cash book stays complete."
+              title={t("No other income yet")}
+              description={t("Record commission, rent received or scrap sales so the cash book stays complete.")}
               actionLabel="Add Income"
               onAction={() => setModal(true)}
               compact
@@ -214,41 +213,37 @@ export default function Incomes() {
           onChange={page.setPage}
           total={page.total}
           pageSize={10}
-          label="receipts"
+          label={t("receipts")}
         />
       </div>
 
       <Modal
         open={modal}
         onClose={close}
-        title="Add other income"
-        description="A numbered receipt for money received outside sales invoices."
+        title={t("Add other income")}
+        description={t("A numbered receipt for money received outside sales invoices.")}
         footer={
           <>
-            <Button variant="ghost" onClick={close}>
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={submit}>
-              Save income
-            </Button>
+            <Button variant="ghost" onClick={close}>{t("Cancel")}</Button>
+            <Button variant="primary" onClick={submit}>{t("Save income")}</Button>
           </>
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Select
-            label="Category"
+            label={t("Category")}
             required
             value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })}
           >
             {INCOME_CATEGORIES.map((category) => (
               <option key={category} value={category}>
-                {category}
+                {t(category)}
               </option>
             ))}
           </Select>
           <Input
-            label="Amount (₹)"
+            label={t("Amount (₹)")}
             required
             inputMode="decimal"
             value={form.amount}
@@ -256,28 +251,28 @@ export default function Incomes() {
             placeholder="0.00"
           />
           <Input
-            label="Date"
+            label={t("Date")}
             type="date"
             value={form.date}
             onChange={(e) => setForm({ ...form, date: e.target.value })}
           />
           <Select
-            label="Received in"
+            label={t("Received in")}
             value={form.paymentTypeId}
             onChange={(e) => setForm({ ...form, paymentTypeId: e.target.value })}
           >
             {paymentTypes.map((type) => (
               <option key={type.id} value={type.id}>
-                {type.name}
+                {t(type.name)}
               </option>
             ))}
           </Select>
           <Textarea
-            label="Notes"
+            label={t("Notes")}
             rows={2}
             value={form.notes}
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
-            placeholder="Reference or reason for the receipt"
+            placeholder={t("Reference or reason for the receipt")}
             wrapperClassName="sm:col-span-2"
           />
           {error ? (
@@ -292,9 +287,9 @@ export default function Incomes() {
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         onConfirm={confirmDelete}
-        title={`Delete ${deleting?.voucher_no || 'this receipt'}?`}
-        description="The income receipt will be removed from the cash and bank book."
-        confirmLabel="Delete receipt"
+        title={t('Delete {name}?').replace('{name}', deleting?.voucher_no || t('this receipt'))}
+        description={t("The income receipt will be removed from the cash and bank book.")}
+        confirmLabel={t("Delete receipt")}
       />
     </div>
   )

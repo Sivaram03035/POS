@@ -19,9 +19,12 @@ import {
   validateImportRows,
   normalizeDate,
   validateSettings,
+  validateProductForm,
+  validateCustomerForm,
   cleanBarcode,
   IMPORT_COLUMNS,
 } from '../src/utils/validation.js'
+import { whatsappShareUrl, shareOnWhatsApp } from '../src/utils/whatsapp.js'
 import {
   buildSale,
   buildReturn,
@@ -129,6 +132,61 @@ test('toPaise parses rupee strings with symbols and commas', () => {
 test('toRupees and fmtINR convert paise back for display', () => {
   assert.equal(toRupees(123456), 1234.56)
   assert.equal(fmtINR(123456), '₹1,234.56')
+})
+
+section('New feature validation')
+
+test('manual products accept an empty barcode while still requiring an editable SKU', () => {
+  const form = {
+    name: 'Tea Cup',
+    product_id: 'TEA-CUP',
+    barcode: '',
+    purchase_price: '10',
+    selling_price: '15',
+    mrp: '15',
+    gst_percentage: '18',
+    stock: '5',
+    min_stock: '1',
+  }
+  assert.deepEqual(validateProductForm(form), {})
+  assert.equal(validateProductForm({ ...form, product_id: '' }).product_id, 'Product ID / SKU is required')
+})
+
+test('new customers require a phone number and area', () => {
+  assert.equal(validateCustomerForm({ name: 'Test Customer', phone: '9876543210' }).area, 'Customer area is required')
+  assert.deepEqual(validateCustomerForm({ name: 'Test Customer', phone: '9876543210', area: 'Chennai' }), {})
+})
+
+test('WhatsApp sharing encodes a document message as a wa.me text link', () => {
+  const url = whatsappShareUrl('Invoice INV-1 & total ₹10')
+  assert.ok(url.startsWith('https://wa.me/?text='))
+  assert.equal(decodeURIComponent(url.split('text=')[1]), 'Invoice INV-1 & total ₹10')
+})
+
+test('WhatsApp sharing never redirects the current tab when a popup is blocked', () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const calls = []
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      open: (...args) => {
+        calls.push(args)
+        return null
+      },
+      location: { assign: () => calls.push(['same-tab-navigation']) },
+    },
+  })
+
+  try {
+    shareOnWhatsApp('Invoice INV-2')
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow)
+    else delete globalThis.window
+  }
+
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0][1], '_blank')
+  assert.equal(calls[0][2], 'noopener,noreferrer')
 })
 
 /* ------------------------------------------------------------------ GST */
@@ -304,6 +362,21 @@ test('buildSale stores the bill discount and its effective percentage', () => {
   assert.equal(sale.bill_discount_value, 10)
   assert.equal(sale.gross_total, 20000)
   assert.equal(sale.total, 21240)
+})
+
+test('buildSale snapshots Tamil item names and the selected document language', () => {
+  const product = { ...productA, name_ta: 'தேநீர்' }
+  const { sale } = buildSale({
+    lines: [{ product, qty: 1 }],
+    settings,
+    documentLanguage: 'ta',
+    payment: { method: 'cash', received: 100000 },
+    invoiceNo: 'INV-TA-0001',
+  })
+
+  assert.equal(sale.document_language, 'ta')
+  assert.equal(sale.items[0].name, product.name)
+  assert.equal(sale.items[0].name_ta, 'தேநீர்')
 })
 
 test('buildSale records the selected round-off direction', () => {
@@ -1068,6 +1141,16 @@ test('the saved-state migration pulls a future sample bill into the past', () =>
     new Date(seed.date).getTime() < new Date(real.date).getTime(),
     'the future sample bill must sort below the real bill',
   )
+})
+
+test('legacy customers and invoices default to English bill language', () => {
+  const state = normalizeState({
+    customers: [{ id: 'legacy-customer', name: 'Legacy Customer' }],
+    sales: [{ id: 'legacy-sale', invoice_no: 'INV-OLD', items: [], total: 0 }],
+  })
+
+  assert.equal(state.customers[0].preferred_language, 'en')
+  assert.equal(state.sales[0].document_language, 'en')
 })
 
 test('calcLine prices a purchase line that only carries purchase_price', () => {

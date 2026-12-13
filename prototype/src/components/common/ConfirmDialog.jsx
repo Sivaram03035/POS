@@ -2,6 +2,8 @@ import { AlertTriangle, HelpCircle } from 'lucide-react'
 import Modal from './Modal.jsx'
 import Button from './Button.jsx'
 import { cx } from '../../utils/cx.js'
+import { useLanguage } from '../../hooks/useLanguage.js'
+import { t } from '../../utils/language.js'
 
 export default function ConfirmDialog({
   open,
@@ -15,6 +17,7 @@ export default function ConfirmDialog({
   loading = false,
   children,
 }) {
+  const language = useLanguage()
   const Icon = tone === 'danger' ? AlertTriangle : HelpCircle
   return (
     <Modal
@@ -25,10 +28,10 @@ export default function ConfirmDialog({
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={loading}>
-            {cancelLabel}
+            {typeof cancelLabel === 'string' ? t(cancelLabel, language) : cancelLabel}
           </Button>
           <Button variant={tone} onClick={onConfirm} loading={loading}>
-            {confirmLabel}
+            {typeof confirmLabel === 'string' ? t(confirmLabel, language) : confirmLabel}
           </Button>
         </>
       }
@@ -43,8 +46,8 @@ export default function ConfirmDialog({
           <Icon className="h-5 w-5" />
         </div>
         <div className="min-w-0 pt-0.5">
-          <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
-          {description ? <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{description}</p> : null}
+          <h3 className="text-[15px] font-semibold text-slate-900">{typeof title === 'string' ? t(title, language) : title}</h3>
+          {description ? <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{typeof description === 'string' ? t(description, language) : description}</p> : null}
           {children}
         </div>
       </div>

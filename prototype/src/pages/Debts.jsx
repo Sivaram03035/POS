@@ -26,6 +26,7 @@ import Modal from '../components/common/Modal.jsx'
 import { Input, Select } from '../components/common/Field.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
+import { t } from '../utils/language.js'
 
 const STATUS_META = {
   overdue: { label: 'Overdue', tone: 'red' },
@@ -126,8 +127,8 @@ export default function Debts() {
         const customer = customerById.get(row.customer_id)
         return (
           <div>
-            <p className="text-[12.5px] font-medium text-slate-800">{customer?.name || 'Walk-in customer'}</p>
-            <p className="text-[10.5px] text-slate-400">{customer?.phone || 'No phone on file'}</p>
+            <p className="text-[12.5px] font-medium text-slate-800">{customer?.name || t('Customer not recorded')}</p>
+            <p className="text-[10.5px] text-slate-400">{customer?.phone || t('No phone on file')}</p>
           </div>
         )
       },
@@ -141,9 +142,9 @@ export default function Debts() {
           <div>
             <p className="text-[11.5px] text-slate-700">{formatDate(row.due_date)}</p>
             {row.balance > 0 && late > 0 ? (
-              <p className="text-[10.5px] font-medium text-rose-600">{late} day{late === 1 ? '' : 's'} late</p>
+              <p className="text-[10.5px] font-medium text-rose-600">{late}{' '}{t(late === 1 ? 'day late' : 'days late')}</p>
             ) : row.balance > 0 ? (
-              <p className="text-[10.5px] text-slate-400">Within term</p>
+              <p className="text-[10.5px] text-slate-400">{t("Within term")}</p>
             ) : null}
           </div>
         )
@@ -176,7 +177,7 @@ export default function Debts() {
       header: 'Status',
       cell: (row) => (
         <Badge tone={STATUS_META[row.status].tone}>
-          {row.status === 'overdue' ? `Overdue ${row.overdue_days}d` : STATUS_META[row.status].label}
+          {row.status === 'overdue' ? t(`Overdue ${row.overdue_days}d`) : t(STATUS_META[row.status].label)}
         </Badge>
       ),
     },
@@ -186,13 +187,10 @@ export default function Debts() {
       align: 'right',
       cell: (row) =>
         row.balance > 0 ? (
-          <Button variant="secondary" size="sm" icon={Banknote} onClick={() => openCollect(row)}>
-            Collect
-          </Button>
+          <Button variant="secondary" size="sm" icon={Banknote} onClick={() => openCollect(row)}>{t("Collect")}</Button>
         ) : (
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-700">
-            <CheckCircle2 className="h-3.5 w-3.5" /> Settled
-          </span>
+            <CheckCircle2 className="h-3.5 w-3.5" />{' '}{t("Settled")}</span>
         ),
     },
   ]
@@ -200,13 +198,11 @@ export default function Debts() {
   return (
     <div>
       <PageHeader
-        title="Debts & Installments"
-        description="Credit bills, part-payments and overdue balances. A bill is flagged when it stays unpaid for more than a week past its due date."
+        title={t("Debts & Installments")}
+        description={t("Credit bills, part-payments and overdue balances. A bill is flagged when it stays unpaid for more than a week past its due date.")}
         actions={
           <Link to="/billing">
-            <Button variant="primary" size="sm" icon={HandCoins}>
-              New bill
-            </Button>
+            <Button variant="primary" size="sm" icon={HandCoins}>{t("New bill")}</Button>
           </Link>
         }
       />
@@ -216,10 +212,15 @@ export default function Debts() {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-rose-800">
-              {summary.overdueCount} bill{summary.overdueCount === 1 ? '' : 's'} unpaid for more than a week
+              {summary.overdueCount === 1
+                ? t('1 bill unpaid for more than a week')
+                : t('{count} bills unpaid for more than a week').replace('{count}', String(summary.overdueCount))}
             </p>
             <p className="text-[11.5px] text-rose-700">
-              {fmtINR(summary.overdueAmount)} is overdue across these customers. Follow up or record a collection below.
+              {t('{amount} is overdue across these customers. Follow up or record a collection below.').replace(
+                '{amount}',
+                fmtINR(summary.overdueAmount),
+              )}
             </p>
           </div>
         </div>
@@ -227,30 +228,30 @@ export default function Debts() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Outstanding debt"
+          label={t("Outstanding debt")}
           value={fmtINR(summary.outstanding)}
-          hint={`${summary.bills} open bill${summary.bills === 1 ? '' : 's'} · ${summary.customers} customer${summary.customers === 1 ? '' : 's'}`}
+          hint={`${summary.bills} ${t(summary.bills === 1 ? 'open bill' : 'open bills')} · ${summary.customers} ${t(summary.customers === 1 ? 'customer' : 'customers')}`}
           icon={HandCoins}
           accent="gold"
         />
         <StatCard
-          label="Overdue over a week"
+          label={t("Overdue over a week")}
           value={fmtINR(summary.overdueAmount)}
-          hint={`${summary.overdueCount} bill${summary.overdueCount === 1 ? '' : 's'} past due`}
+          hint={`${summary.overdueCount} ${t(summary.overdueCount === 1 ? 'bill' : 'bills')} ${t('past due')}`}
           icon={CalendarClock}
           accent="rose"
         />
         <StatCard
-          label="Collected to date"
+          label={t("Collected to date")}
           value={fmtINR(summary.collected)}
-          hint="Advances and installments received"
+          hint={t("Advances and installments received")}
           icon={Wallet}
           accent="brand"
         />
         <StatCard
-          label="Delivery value on credit"
+          label={t("Delivery value on credit")}
           value={fmtINR(rows.reduce((sum, row) => sum + row.total, 0))}
-          hint="Bills raised as debt / installment"
+          hint={t("Bills raised as debt / installment")}
           icon={Banknote}
           accent="blue"
         />
@@ -259,21 +260,21 @@ export default function Debts() {
       <div className="mt-5 card overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
           <HandCoins className="h-4 w-4 text-slate-400" />
-          <p className="text-[12.5px] font-semibold text-slate-700">Credit register</p>
-          <span className="text-[11px] text-slate-400">{filtered.length} bills</span>
+          <p className="text-[12.5px] font-semibold text-slate-700">{t("Credit register")}</p>
+          <span className="text-[11px] text-slate-400">{filtered.length}{' '}{t("bills")}</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Select
               className="!w-auto !py-1.5 text-[12.5px]"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              aria-label="Filter debt status"
+              aria-label={t("Filter debt status")}
             >
-              <option value="open">Open &amp; overdue</option>
-              <option value="overdue">Overdue only</option>
-              <option value="paid">Paid</option>
-              <option value="all">All credit bills</option>
+              <option value="open">{t("Open & overdue")}</option>
+              <option value="overdue">{t("Overdue only")}</option>
+              <option value="paid">{t("Paid")}</option>
+              <option value="all">{t("All credit bills")}</option>
             </Select>
-            <SearchInput value={query} onChange={setQuery} placeholder="Search invoice or customer…" className="w-full sm:w-60" />
+            <SearchInput value={query} onChange={setQuery} placeholder={t("Search invoice or customer…")} className="w-full sm:w-60" />
           </div>
         </div>
 
@@ -299,34 +300,30 @@ export default function Debts() {
           onChange={page.setPage}
           total={page.total}
           pageSize={12}
-          label="bills"
+          label={t("bills")}
         />
       </div>
 
       <Modal
         open={Boolean(collecting)}
         onClose={() => setCollecting(null)}
-        title="Collect debt payment"
+        title={t("Collect debt payment")}
         description={
           collecting
-            ? `${collecting.invoice_no} · ${customerById.get(collecting.customer_id)?.name || 'Walk-in customer'} · balance ${fmtINR(collecting.balance)}`
+            ? t(`${collecting.invoice_no} · ${customerById.get(collecting.customer_id)?.name || t('Customer not recorded')} · ${t('balance')} ${fmtINR(collecting.balance)}`)
             : ''
         }
         size="sm"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setCollecting(null)}>
-              Cancel
-            </Button>
-            <Button variant="primary" icon={Banknote} onClick={submitCollect}>
-              Record collection
-            </Button>
+            <Button variant="ghost" onClick={() => setCollecting(null)}>{t("Cancel")}</Button>
+            <Button variant="primary" icon={Banknote} onClick={submitCollect}>{t("Record collection")}</Button>
           </>
         }
       >
         <div className="space-y-3">
           <Input
-            label="Amount received (₹)"
+            label={t("Amount received (₹)")}
             inputMode="decimal"
             value={form.amount}
             onChange={(e) => setForm({ ...form, amount: e.target.value })}
@@ -334,19 +331,19 @@ export default function Debts() {
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
-              label="Received on"
+              label={t("Received on")}
               type="date"
               value={form.date}
               onChange={(e) => setForm({ ...form, date: e.target.value })}
             />
             <Select
-              label="Tender"
+              label={t("Tender")}
               value={form.method}
               onChange={(e) => setForm({ ...form, method: e.target.value })}
             >
-              <option value="cash">Cash</option>
-              <option value="upi">UPI</option>
-              <option value="card">Card</option>
+              <option value="cash">{t("Cash")}</option>
+              <option value="upi">{t("UPI")}</option>
+              <option value="card">{t("Card")}</option>
             </Select>
           </div>
           <div className="flex flex-wrap gap-1.5">

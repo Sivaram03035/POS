@@ -31,6 +31,7 @@ import Barcode from '../components/common/Barcode.jsx'
 import ProductFormModal from '../components/modals/ProductFormModal.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
+import { t } from '../utils/language.js'
 
 export default function Products() {
   const navigate = useNavigate()
@@ -60,7 +61,7 @@ export default function Products() {
       if (category !== 'All' && p.category !== category) return false
       if (brand !== 'All' && p.brand !== brand) return false
       if (stockFilter !== 'all' && stockStatus(p, settings) !== stockFilter) return false
-      if (q && !`${p.name} ${p.product_id} ${p.barcode} ${p.brand} ${p.category}`.toLowerCase().includes(q)) return false
+      if (q && !`${p.name} ${p.name_ta || ''} ${p.product_id} ${p.barcode} ${p.brand} ${p.category}`.toLowerCase().includes(q)) return false
       return true
     })
     list = list.slice().sort((a, b) => {
@@ -88,7 +89,10 @@ export default function Products() {
       header: 'Product',
       cell: (p) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-900">{p.name}</p>
+          <p className="truncate font-medium text-slate-900">{settings.language === 'ta' && p.name_ta ? p.name_ta : p.name}</p>
+          {p.name_ta && settings.language !== 'ta' ? (
+            <p className="truncate text-[10px] text-slate-500">{p.name_ta}</p>
+          ) : null}
           <p className="font-mono text-[10.5px] text-slate-400">
             {p.product_id} · {p.barcode}
           </p>
@@ -100,12 +104,12 @@ export default function Products() {
       header: 'Category',
       cell: (p) => (
         <div>
-          <p className="text-[12px] text-slate-700">{p.category}</p>
+          <p className="text-[12px] text-slate-700">{t(p.category)}</p>
           <p className="text-[10.5px] text-slate-400">{p.brand}</p>
         </div>
       ),
     },
-    { key: 'unit', header: 'Unit', cell: (p) => <span className="text-[12px] text-slate-600">{p.unit}</span> },
+    { key: 'unit', header: 'Unit', cell: (p) => <span className="text-[12px] text-slate-600">{t(p.unit)}</span> },
     {
       key: 'purchase',
       header: 'Purchase',
@@ -119,7 +123,7 @@ export default function Products() {
       cell: (p) => (
         <div className="text-right">
           <p className="num text-[12px] font-semibold text-slate-900">{fmtINR(p.selling_price)}</p>
-          <p className="text-[10px] text-slate-400">MRP {fmtINR(p.mrp)}</p>
+          <p className="text-[10px] text-slate-400">{t("MRP")}{' '}{fmtINR(p.mrp)}</p>
         </div>
       ),
     },
@@ -135,7 +139,7 @@ export default function Products() {
             <span className={cx('num text-[12.5px] font-semibold', st === 'out' ? 'text-rose-600' : st === 'low' ? 'text-gold-600' : 'text-slate-800')}>
               {fmtQty(p.stock)}
             </span>
-            <span className={`${STOCK_META[st].className} !px-1.5 !py-0`}>{STOCK_META[st].label}</span>
+            <span className={`${STOCK_META[st].className} !px-1.5 !py-0`}>{t(STOCK_META[st].label)}</span>
           </div>
         )
       },
@@ -146,13 +150,13 @@ export default function Products() {
       align: 'right',
       cell: (p) => (
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          <button type="button" className="btn-icon h-7 w-7" title="View" onClick={() => setDetail(p)}>
+          <button type="button" className="btn-icon h-7 w-7" title={t("View")} onClick={() => setDetail(p)}>
             <Eye className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             className="btn-icon h-7 w-7"
-            title="Edit"
+            title={t("Edit")}
             onClick={() => {
               setEditing(p)
               setFormOpen(true)
@@ -160,7 +164,7 @@ export default function Products() {
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className="btn-icon h-7 w-7 hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600" title="Delete" onClick={() => setDeleting(p)}>
+          <button type="button" className="btn-icon h-7 w-7 hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600" title={t("Delete")} onClick={() => setDeleting(p)}>
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -171,15 +175,12 @@ export default function Products() {
   return (
     <div>
       <PageHeader
-        title="Products"
-        description="The full catalogue — pricing, GST, stock levels and barcodes. Changes apply immediately to billing."
+        title={t("Products")}
+        description={t("The full catalogue — pricing, GST, stock levels and barcodes. Changes apply immediately to billing.")}
         actions={
           <>
-            <Button variant="secondary" size="sm" icon={FileSpreadsheet} onClick={() => navigate('/excel')}>
-              Import
-            </Button>
-            <Button variant="secondary" size="sm" icon={Download} onClick={onExport}>
-              Export ({filtered.length})
+            <Button variant="secondary" size="sm" icon={FileSpreadsheet} onClick={() => navigate('/excel')}>{t("Import")}</Button>
+            <Button variant="secondary" size="sm" icon={Download} onClick={onExport}>{t("Export (")}{filtered.length})
             </Button>
             <Button
               variant="primary"
@@ -189,9 +190,7 @@ export default function Products() {
                 setEditing(null)
                 setFormOpen(true)
               }}
-            >
-              Add product
-            </Button>
+            >{t("Add product")}</Button>
           </>
         }
       />
@@ -208,7 +207,7 @@ export default function Products() {
               <s.icon className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-500">{s.label}</p>
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-500">{t(s.label)}</p>
               <p className="num text-[15px] font-semibold text-slate-900">{s.value}</p>
             </div>
           </div>
@@ -217,32 +216,32 @@ export default function Products() {
 
       <div className="card overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <SearchInput value={query} onChange={setQuery} placeholder="Search name, SKU, barcode, brand…" className="min-w-[220px] flex-1" />
-          <select className="select input-sm w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter category">
-            <option value="All">All categories</option>
+          <SearchInput value={query} onChange={setQuery} placeholder={t("Search name, SKU, barcode, brand…")} className="min-w-[220px] flex-1" />
+          <select className="select input-sm w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t("Filter category")}>
+            <option value="All">{t("All categories")}</option>
             {categoriesList.map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c}>{t(c)}</option>
             ))}
           </select>
-          <select className="select input-sm w-auto" value={brand} onChange={(e) => setBrand(e.target.value)} aria-label="Filter brand">
-            <option value="All">All brands</option>
+          <select className="select input-sm w-auto" value={brand} onChange={(e) => setBrand(e.target.value)} aria-label={t("Filter brand")}>
+            <option value="All">{t("All brands")}</option>
             {brandsList.map((b) => (
               <option key={b}>{b}</option>
             ))}
           </select>
-          <select className="select input-sm w-auto" value={stockFilter} onChange={(e) => setStockFilter(e.target.value)} aria-label="Filter stock">
-            <option value="all">Any stock</option>
-            <option value="ok">In stock</option>
-            <option value="low">Low stock</option>
-            <option value="out">Out of stock</option>
+          <select className="select input-sm w-auto" value={stockFilter} onChange={(e) => setStockFilter(e.target.value)} aria-label={t("Filter stock")}>
+            <option value="all">{t("Any stock")}</option>
+            <option value="ok">{t("In stock")}</option>
+            <option value="low">{t("Low stock")}</option>
+            <option value="out">{t("Out of stock")}</option>
           </select>
           <div className="relative">
             <ArrowDownUp className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <select className="select input-sm w-auto pl-7" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
-              <option value="name">Name A–Z</option>
-              <option value="stock">Lowest stock</option>
-              <option value="value">Highest stock value</option>
-              <option value="price">Highest price</option>
+            <select className="select input-sm w-auto pl-7" value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t("Sort")}>
+              <option value="name">{t("Name A–Z")}</option>
+              <option value="stock">{t("Lowest stock")}</option>
+              <option value="value">{t("Highest stock value")}</option>
+              <option value="price">{t("Highest price")}</option>
             </select>
           </div>
           {(query || category !== 'All' || brand !== 'All' || stockFilter !== 'all') && (
@@ -255,9 +254,7 @@ export default function Products() {
                 setBrand('All')
                 setStockFilter('all')
               }}
-            >
-              Clear filters
-            </button>
+            >{t("Clear filters")}</button>
           )}
         </div>
 
@@ -272,18 +269,14 @@ export default function Products() {
               description={products.length ? 'Adjust the search or filters to see more products.' : 'Add a product manually or import a whole catalogue from Excel.'}
               action={
                 <div className="flex gap-2">
-                  <Button variant="secondary" size="sm" onClick={() => setFormOpen(true)}>
-                    Add product
-                  </Button>
-                  <Button variant="primary" size="sm" onClick={() => navigate('/excel')}>
-                    Import Excel
-                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => setFormOpen(true)}>{t("Add product")}</Button>
+                  <Button variant="primary" size="sm" onClick={() => navigate('/excel')}>{t("Import Excel")}</Button>
                 </div>
               }
             />
           }
         />
-        <Pagination page={page} totalPages={totalPages} onChange={setPage} total={total} pageSize={12} label="products" />
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} total={total} pageSize={12} label={t("products")} />
       </div>
 
       <ProductFormModal
@@ -297,13 +290,11 @@ export default function Products() {
         open={Boolean(detail)}
         onClose={() => setDetail(null)}
         title={detail?.name}
-        description={detail ? `${detail.product_id} · ${detail.category} · ${detail.brand}` : ''}
+        description={detail ? `${detail.product_id} · ${t(detail.category)} · ${detail.brand}` : ''}
         size="md"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setDetail(null)}>
-              Close
-            </Button>
+            <Button variant="ghost" onClick={() => setDetail(null)}>{t("Close")}</Button>
             <Button
               variant="secondary"
               icon={Pencil}
@@ -312,9 +303,7 @@ export default function Products() {
                 setDetail(null)
                 setFormOpen(true)
               }}
-            >
-              Edit product
-            </Button>
+            >{t("Edit product")}</Button>
           </>
         }
       >
@@ -322,29 +311,29 @@ export default function Products() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-slate-50/60 px-3 py-3">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-slate-400">Selling price</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-slate-400">{t("Selling price")}</p>
                 <p className="num text-[20px] font-semibold text-slate-900">{fmtINR(detail.selling_price)}</p>
-                <p className="text-[10.5px] text-slate-500">MRP {fmtINR(detail.mrp)} · GST {detail.gst_percentage}%</p>
+                <p className="text-[10.5px] text-slate-500">{t("MRP")}{' '}{fmtINR(detail.mrp)}{' '}{t("· GST")}{' '}{detail.gst_percentage}%</p>
               </div>
-              <Barcode value={detail.barcode} height={30} />
+              {detail.barcode ? <Barcode value={detail.barcode} height={30} /> : <span className="text-[11px] text-slate-400">{t("No barcode assigned")}</span>}
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px] sm:grid-cols-3">
               {[
                 ['Purchase price', fmtINR(detail.purchase_price)],
                 ['Margin', `${detail.selling_price ? Math.round(((detail.selling_price - detail.purchase_price) / detail.selling_price) * 1000) / 10 : 0}%`],
-                ['Stock on hand', `${fmtQty(detail.stock)} ${detail.unit}`],
+                ['Stock on hand', `${fmtQty(detail.stock)} ${t(detail.unit)}`],
                 ['Minimum stock', fmtQty(detail.min_stock)],
                 ['Stock value', fmtINR(detail.stock * detail.purchase_price)],
                 ['Expiry', detail.expiry_date || '—'],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-[10px] uppercase tracking-[0.05em] text-slate-400">{k}</dt>
+                  <dt className="text-[10px] uppercase tracking-[0.05em] text-slate-400">{t(k)}</dt>
                   <dd className="mt-0.5 font-medium text-slate-800">{v}</dd>
                 </div>
               ))}
             </dl>
             <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-500">Recent stock movements</p>
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-500">{t("Recent stock movements")}</p>
               {detailMovements.length ? (
                 <ul className="divide-y divide-line/70 rounded-lg border border-line">
                   {detailMovements.map((m) => (
@@ -360,15 +349,13 @@ export default function Products() {
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[11.5px] text-slate-400">
-                  No movements recorded yet.
-                </p>
+                <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[11.5px] text-slate-400">{t("No movements recorded yet.")}</p>
               )}
             </div>
             <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-              <span>Stock status</span>
+              <span>{t("Stock status")}</span>
               <Badge tone={stockStatus(detail, settings) === 'ok' ? 'green' : stockStatus(detail, settings) === 'low' ? 'gold' : 'red'}>
-                {STOCK_META[stockStatus(detail, settings)].label}
+                {t(STOCK_META[stockStatus(detail, settings)].label)}
               </Badge>
             </div>
           </div>
@@ -379,8 +366,8 @@ export default function Products() {
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         title={`Delete “${deleting?.name}”?`}
-        description="The product will be removed from the catalogue and cannot be billed. Past invoices keep their own copy of the item, so old bills and reports stay intact."
-        confirmLabel="Delete product"
+        description={t("The product will be removed from the catalogue and cannot be billed. Past invoices keep their own copy of the item, so old bills and reports stay intact.")}
+        confirmLabel={t("Delete product")}
         onConfirm={() => {
           deleteProduct(deleting.id)
           toast.success('Product deleted', `${deleting.name} removed from the catalogue.`)
@@ -388,10 +375,8 @@ export default function Products() {
         }}
       />
 
-      <p className="mt-3 text-[11px] text-slate-400">
-        Tip: open <Link to="/excel" className="font-medium text-brand-700 hover:underline">Excel Import / Export</Link> to add thousands of products at once, or{' '}
-        <Link to="/inventory" className="font-medium text-brand-700 hover:underline">Inventory</Link> to adjust stock.
-      </p>
+      <p className="mt-3 text-[11px] text-slate-400">{t("Tip: open")}{' '}<Link to="/excel" className="font-medium text-brand-700 hover:underline">{t("Excel Import / Export")}</Link>{' '}{t("to add thousands of products at once, or")}{' '}
+        <Link to="/inventory" className="font-medium text-brand-700 hover:underline">{t("Inventory")}</Link>{' '}{t("to adjust stock.")}</p>
     </div>
   )
 }

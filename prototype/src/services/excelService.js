@@ -137,7 +137,7 @@ export function exportSales(sales, customers, { filename } = {}) {
   const rows = (sales || []).map((s) => ({
     invoice_no: s.invoice_no,
     date: formatDateTime(s.date),
-    customer: s.customer_id ? custById.get(s.customer_id) || 'Removed customer' : 'Walk-in',
+    customer: s.customer_id ? custById.get(s.customer_id) || 'Removed customer' : 'Customer not recorded',
     items: s.items.reduce((n, i) => n + i.qty, 0),
     subtotal: toRupees(s.subtotal),
     discount: toRupees((s.item_discount || 0) + (s.bill_discount || 0)),

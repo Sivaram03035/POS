@@ -11,6 +11,8 @@ import EmptyState from '../components/common/EmptyState.jsx'
 import { Input, Select } from '../components/common/Field.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
+import CustomerPicker from '../components/common/CustomerPicker.jsx'
+import { t } from '../utils/language.js'
 
 export default function MobilePos() {
   const toast = useToast()
@@ -82,6 +84,10 @@ export default function MobilePos() {
       toast.warning('Cart is empty', 'Tap a product to start the bill.')
       return
     }
+    if (!customerId) {
+      toast.warning('Select a customer', 'Choose or add a customer before completing the bill.')
+      return
+    }
     if (method === 'cash' && paid < totals.total) {
       toast.error('Cash short', 'Cash received is less than the bill total.')
       return
@@ -108,9 +114,9 @@ export default function MobilePos() {
   return (
     <div>
       <PageHeader
-        title="Mobile POS"
-        description="A touch-friendly till for phones and tablets. Same stock, GST and invoice numbers as the desktop counter."
-        actions={<Badge tone="green">Counter mode</Badge>}
+        title={t("Mobile POS")}
+        description={t("A touch-friendly till for phones and tablets. Same stock, GST and invoice numbers as the desktop counter.")}
+        actions={<Badge tone="green">{t("Counter mode")}</Badge>}
       />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -119,30 +125,28 @@ export default function MobilePos() {
             <SearchInput
               value={query}
               onChange={setQuery}
-              placeholder="Scan barcode or search products…"
+              placeholder={t("Scan barcode or search products…")}
               className="w-full flex-1 sm:w-auto"
               autoFocus
             />
-            <Button variant="secondary" size="sm" icon={ScanBarcode} onClick={() => setQuery('')}>
-              Clear
-            </Button>
+            <Button variant="secondary" size="sm" icon={ScanBarcode} onClick={() => setQuery('')}>{t("Clear")}</Button>
           </div>
           {visible.length === 0 ? (
-            <EmptyState icon={ShoppingBag} title="No products match" description="Try a different name or barcode." compact />
+            <EmptyState icon={ShoppingBag} title={t("No products match")} description={t("Try a different name or barcode.")} compact />
           ) : (
             <div className="p-3">
               <Select
-                aria-label="Select product"
+                aria-label={t("Select product")}
                 value=""
                 onChange={(e) => {
                   const product = products.find((item) => item.id === e.target.value)
                   if (product) add(product)
                 }}
               >
-                <option value="">Choose a product to add ({visible.length})</option>
+                <option value="">{t("Choose a product to add (")}{visible.length})</option>
                 {visible.map((product) => (
                   <option key={product.id} value={product.id} disabled={product.stock <= 0}>
-                    {product.name} · {fmtINR(product.selling_price)} · {fmtQty(product.stock)} {product.unit}
+                    {product.name} · {fmtINR(product.selling_price)} · {fmtQty(product.stock)} {t(product.unit)}
                   </option>
                 ))}
               </Select>
@@ -154,14 +158,14 @@ export default function MobilePos() {
           <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
             <div className="flex items-center gap-2">
               <Smartphone className="h-4 w-4 text-slate-400" />
-              <p className="text-[12.5px] font-semibold text-slate-700">Current bill</p>
+              <p className="text-[12.5px] font-semibold text-slate-700">{t("Current bill")}</p>
             </div>
-            <span className="text-[11px] text-slate-400">{lines.length} items</span>
+            <span className="text-[11px] text-slate-400">{lines.length}{' '}{t("items")}</span>
           </div>
 
           <div className="flex-1 overflow-y-auto p-3">
             {lines.length === 0 ? (
-              <EmptyState icon={ShoppingBag} title="Cart is empty" description="Tap a product tile to add it." compact />
+              <EmptyState icon={ShoppingBag} title={t("Cart is empty")} description={t("Tap a product tile to add it.")} compact />
             ) : (
               <div className="space-y-2">
                 {lines.map((line) => (
@@ -173,11 +177,11 @@ export default function MobilePos() {
                       </p>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button type="button" onClick={() => step(line.product.id, -1)} className="btn-icon h-6 w-6" aria-label={`Reduce ${line.product.name}`}>
+                      <button type="button" onClick={() => step(line.product.id, -1)} className="btn-icon h-6 w-6" aria-label={t(`Reduce ${line.product.name}`)}>
                         <Minus className="h-3 w-3" />
                       </button>
                       <span className="num w-6 text-center text-[12px] font-semibold">{line.qty}</span>
-                      <button type="button" onClick={() => step(line.product.id, 1)} className="btn-icon h-6 w-6" aria-label={`Add ${line.product.name}`}>
+                      <button type="button" onClick={() => step(line.product.id, 1)} className="btn-icon h-6 w-6" aria-label={t(`Add ${line.product.name}`)}>
                         <Plus className="h-3 w-3" />
                       </button>
                     </div>
@@ -185,7 +189,7 @@ export default function MobilePos() {
                       type="button"
                       onClick={() => setLines((current) => current.filter((row) => row.product.id !== line.product.id))}
                       className="btn-icon h-6 w-6 hover:!bg-rose-50 hover:!text-rose-600"
-                      aria-label={`Remove ${line.product.name}`}
+                      aria-label={t(`Remove ${line.product.name}`)}
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -196,34 +200,23 @@ export default function MobilePos() {
           </div>
 
           <div className="space-y-2.5 border-t border-line bg-slate-50/70 p-3">
-            <Select
-              aria-label="Customer"
-              value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
-            >
-              <option value="">Walk-in customer</option>
-              {customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.name}
-                </option>
-              ))}
-            </Select>
+            <CustomerPicker customers={customers} selectedCustomerId={customerId} onSelect={setCustomerId} compact />
             <div className="flex items-center justify-between text-[12px] text-slate-600">
-              <span>Subtotal</span>
+              <span>{t("Subtotal")}</span>
               <span className="num">{fmtINR(totals.subtotal)}</span>
             </div>
             <div className="flex items-center justify-between text-[12px] text-slate-600">
-              <span>GST</span>
+              <span>{t("GST")}</span>
               <span className="num">{fmtINR(totals.tax)}</span>
             </div>
             {totals.roundOff !== 0 ? (
               <div className="flex items-center justify-between text-[12px] text-slate-600">
-                <span>Round off</span>
+                <span>{t("Round off")}</span>
                 <span className="num">{fmtINR(totals.roundOff)}</span>
               </div>
             ) : null}
             <div className="flex items-center justify-between border-t border-line pt-2">
-              <span className="text-[12px] font-semibold uppercase tracking-wide text-slate-600">Total</span>
+              <span className="text-[12px] font-semibold uppercase tracking-wide text-slate-600">{t("Total")}</span>
               <span className="num text-[20px] font-semibold text-slate-900">{fmtINR(totals.total)}</span>
             </div>
 
@@ -247,20 +240,17 @@ export default function MobilePos() {
 
             {method === 'cash' ? (
               <Input
-                aria-label="Cash received"
+                aria-label={t("Cash received")}
                 inputMode="decimal"
                 value={received}
                 onChange={(e) => setReceived(e.target.value)}
-                placeholder="Cash received (₹)"
+                placeholder={t("Cash received (₹)")}
               />
             ) : null}
 
             <div className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={clear} className="flex-1">
-                Clear
-              </Button>
-              <Button variant="primary" icon={Wallet} onClick={complete} loading={saving} className="flex-[2]">
-                Charge {fmtINR(totals.total)}
+              <Button variant="ghost" size="sm" onClick={clear} className="flex-1">{t("Clear")}</Button>
+              <Button variant="primary" icon={Wallet} onClick={complete} loading={saving} disabled={!customerId} className="flex-[2]">{t("Charge")}{' '}{fmtINR(totals.total)}
               </Button>
             </div>
           </div>

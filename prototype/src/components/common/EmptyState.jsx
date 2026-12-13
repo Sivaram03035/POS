@@ -1,5 +1,7 @@
 import { cx } from '../../utils/cx.js'
 import Button from './Button.jsx'
+import { useLanguage } from '../../hooks/useLanguage.js'
+import { t } from '../../utils/language.js'
 
 /** Consistent empty state for tables, search results and new modules. */
 export default function EmptyState({
@@ -12,6 +14,7 @@ export default function EmptyState({
   className = '',
   compact = false,
 }) {
+  const language = useLanguage()
   return (
     <div className={cx('flex flex-col items-center justify-center px-6 text-center', compact ? 'py-8' : 'py-14', className)}>
       {Icon ? (
@@ -19,13 +22,13 @@ export default function EmptyState({
           <Icon className="h-5 w-5" strokeWidth={1.75} />
         </div>
       ) : null}
-      <p className="text-[14px] font-semibold text-slate-800">{title}</p>
-      {description ? <p className="mt-1 max-w-sm text-[12.5px] leading-relaxed text-slate-500">{description}</p> : null}
+      <p className="text-[14px] font-semibold text-slate-800">{typeof title === 'string' ? t(title, language) : title}</p>
+      {description ? <p className="mt-1 max-w-sm text-[12.5px] leading-relaxed text-slate-500">{typeof description === 'string' ? t(description, language) : description}</p> : null}
       {action || (actionLabel && onAction) ? (
         <div className="mt-4">
           {action || (
             <Button variant="secondary" size="sm" onClick={onAction}>
-              {actionLabel}
+              {typeof actionLabel === 'string' ? t(actionLabel, language) : actionLabel}
             </Button>
           )}
         </div>

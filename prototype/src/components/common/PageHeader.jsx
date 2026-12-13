@@ -1,14 +1,18 @@
 import { cx } from '../../utils/cx.js'
+import { useLanguage } from '../../hooks/useLanguage.js'
+import { localizedChildren } from '../../utils/localizedChildren.js'
+import { t } from '../../utils/language.js'
 
 export default function PageHeader({ title, description, actions, children, className = '' }) {
+  const language = useLanguage()
   return (
     <div className={cx('mb-5 flex flex-wrap items-start justify-between gap-3', className)}>
       <div className="min-w-0">
-        <h1 className="text-[22px] font-semibold leading-tight text-slate-900">{title}</h1>
-        {description ? <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-slate-500">{description}</p> : null}
-        {children}
+        <h1 className="text-[22px] font-semibold leading-tight text-slate-900">{typeof title === 'string' ? t(title, language) : title}</h1>
+        {description ? <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-slate-500">{typeof description === 'string' ? t(description, language) : description}</p> : null}
+        {localizedChildren(children, language)}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {localizedChildren(actions, language) ? <div className="flex flex-wrap items-center gap-2">{localizedChildren(actions, language)}</div> : null}
     </div>
   )
 }

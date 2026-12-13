@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   CalendarRange,
   Download,
   Eye,
+  MessageCircle,
   Printer,
   ReceiptText,
   RotateCcw,
@@ -28,9 +29,14 @@ import EmptyState from '../components/common/EmptyState.jsx'
 import Modal from '../components/common/Modal.jsx'
 import PrintSheet from '../components/common/PrintSheet.jsx'
 import InvoiceDocument from '../components/common/InvoiceDocument.jsx'
+import PdfIncludeOptions from '../components/common/PdfIncludeOptions.jsx'
 import StatCard from '../components/common/StatCard.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
+import { saleShareMessage } from '../utils/whatsapp.js'
+import { useWhatsAppShare } from '../hooks/useWhatsAppShare.js'
+import ShareOptionsModal from '../components/common/ShareOptions.jsx'
+import { t } from '../utils/language.js'
 
 const QUICK_RANGES = [
   { label: 'Today', days: 0 },
@@ -42,6 +48,8 @@ const QUICK_RANGES = [
 export default function SalesHistory() {
   const navigate = useNavigate()
   const toast = useToast()
+  const shareWhatsApp = useWhatsAppShare()
+  const invoicePrintRef = useRef(null)
   const [params, setParams] = useSearchParams()
   const sales = useAppStore((s) => s.sales)
   const customers = useAppStore((s) => s.customers)
@@ -55,6 +63,16 @@ export default function SalesHistory() {
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
   const [printMode, setPrintMode] = useState('a4')
+  const [pdfInclude, setPdfInclude] = useState({
+    customer: true,
+    items: true,
+    gst: true,
+    payment: true,
+    footer: true,
+    prices: true
+  })
+  const [shareModalOpen, setShareModalOpen] = useState(false)
+  const [shareModalData, setShareModalData] = useState(null)
 
   const custById = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers])
 
@@ -116,8 +134,8 @@ export default function SalesHistory() {
         const c = custById.get(s.customer_id)
         return (
           <div>
-            <p className="text-[12px] font-medium text-slate-800">{c?.name || 'Walk-in customer'}</p>
-            <p className="text-[10.5px] text-slate-400">{c?.phone || 'No customer account'}</p>
+            <p className="text-[12px] font-medium text-slate-800">{c?.name || t('Customer not recorded')}</p>
+            <p className="text-[10.5px] text-slate-400">{c?.phone || t('No customer details')}</p>
           </div>
         )
       },
@@ -129,7 +147,7 @@ export default function SalesHistory() {
       cell: (s) => (
         <div className="text-center">
           <p className="num text-[12px] font-semibold text-slate-800">{s.items.length}</p>
-          <p className="text-[10px] text-slate-400">{fmtQty(s.items.reduce((n, i) => n + i.qty, 0))} units</p>
+          <p className="text-[10px] text-slate-400">{fmtQty(s.items.reduce((n, i) => n + i.qty, 0))}{' '}{t("units")}</p>
         </div>
       ),
     },
@@ -138,9 +156,9 @@ export default function SalesHistory() {
       header: 'Payment',
       cell: (s) => (
         <div>
-          <p className="text-[12px] text-slate-700">{paymentLabel(s.payment?.method)}</p>
+          <p className="text-[12px] text-slate-700">{t(paymentLabel(s.payment?.method))}</p>
           {s.payment?.method === 'split' ? (
-            <p className="text-[10px] text-slate-400">{s.payment.splits.map((x) => x.method).join(' + ')}</p>
+            <p className="text-[10px] text-slate-400">{s.payment.splits.map((x) => t(x.method)).join(' + ')}</p>
           ) : null}
         </div>
       ),
@@ -168,7 +186,7 @@ export default function SalesHistory() {
       header: 'Status',
       cell: (s) => {
         const meta = saleStatusMeta(s.status)
-        return <Badge tone={meta.tone}>{meta.label}</Badge>
+        return <Badge tone={meta.tone}>{t(meta.label)}</Badge>
       },
     },
     {
@@ -177,16 +195,16 @@ export default function SalesHistory() {
       align: 'right',
       cell: (s) => (
         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          <button type="button" className="btn-icon h-7 w-7" title="View invoice" onClick={() => openSale(s)}>
+          <button type="button" className="btn-icon h-7 w-7" title={t("View invoice")} onClick={() => openSale(s)}>
             <Eye className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             className="btn-icon h-7 w-7"
-            title="Print invoice"
+            title={t("Print invoice")}
             onClick={() => {
               openSale(s)
-              setTimeout(() => printDocument('a4'), 220)
+              setTimeout(() => printDocument('a4', settings.receiptWidth), 220)
             }}
           >
             <Printer className="h-3.5 w-3.5" />
@@ -194,7 +212,7 @@ export default function SalesHistory() {
           <button
             type="button"
             className="btn-icon h-7 w-7"
-            title="Return items"
+            title={t("Return items")}
             onClick={() => navigate(`/returns?sale=${s.id}`)}
             disabled={!returnableItems(s, returns).some((i) => i.remaining > 0)}
           >
@@ -208,52 +226,48 @@ export default function SalesHistory() {
   return (
     <div>
       <PageHeader
-        title="Sales history"
-        description="Every bill recorded on this counter, with GST, discounts, payment mode and return status."
+        title={t("Sales history")}
+        description={t("Every bill recorded on this counter, with GST, discounts, payment mode and return status.")}
         actions={
           <>
-            <Button variant="secondary" size="sm" icon={Download} onClick={onExport}>
-              Export
-            </Button>
-            <Button variant="primary" size="sm" icon={ReceiptText} onClick={() => navigate('/billing')}>
-              New bill
-            </Button>
+            <Button variant="secondary" size="sm" icon={Download} onClick={onExport}>{t("Export")}</Button>
+            <Button variant="primary" size="sm" icon={ReceiptText} onClick={() => navigate('/billing')}>{t("New bill")}</Button>
           </>
         }
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard label="Bills in range" value={fmtQty(summary.bills)} icon={ReceiptText} hint={`${fmtQty(sorted.reduce((n, s) => n + s.items.length, 0))} lines`} />
-        <StatCard label="Revenue" value={fmtINR(summary.revenue)} icon={Wallet} accent="brand" hint="Including GST" />
-        <StatCard label="Average bill" value={fmtINR(summary.avgBill)} icon={CalendarRange} accent="blue" hint={`${summary.margin}% gross margin`} />
-        <StatCard label="Discounts given" value={fmtINR(summary.discount)} icon={Download} accent="gold" hint="Item + bill discounts" />
+        <StatCard label={t("Bills in range")} value={fmtQty(summary.bills)} icon={ReceiptText} hint={`${fmtQty(sorted.reduce((n, s) => n + s.items.length, 0))} lines`} />
+        <StatCard label={t("Revenue")} value={fmtINR(summary.revenue)} icon={Wallet} accent="brand" hint={t("Including GST")} />
+        <StatCard label={t("Average bill")} value={fmtINR(summary.avgBill)} icon={CalendarRange} accent="blue" hint={`${summary.margin}% gross margin`} />
+        <StatCard label={t("Discounts given")} value={fmtINR(summary.discount)} icon={Download} accent="gold" hint={t("Item + bill discounts")} />
       </div>
 
       <div className="card overflow-hidden">
         <div className="space-y-2 border-b border-line px-3 py-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search invoice number or customer…" className="min-w-[220px] flex-1" />
+            <SearchInput value={search} onChange={setSearch} placeholder={t("Search invoice number or customer…")} className="min-w-[220px] flex-1" />
             <div className="flex items-center gap-1.5">
-              <label className="text-[11px] font-medium text-slate-500" htmlFor="from-date">From</label>
+              <label className="text-[11px] font-medium text-slate-500" htmlFor="from-date">{t("From")}</label>
               <input id="from-date" type="date" className="input input-sm w-auto" value={from} onChange={(e) => setFrom(e.target.value)} />
-              <label className="text-[11px] font-medium text-slate-500" htmlFor="to-date">To</label>
+              <label className="text-[11px] font-medium text-slate-500" htmlFor="to-date">{t("To")}</label>
               <input id="to-date" type="date" className="input input-sm w-auto" value={to} onChange={(e) => setTo(e.target.value)} />
             </div>
-            <select className="select input-sm w-auto" value={payment} onChange={(e) => setPayment(e.target.value)} aria-label="Payment filter">
-              <option value="all">All payments</option>
-              <option value="cash">Cash</option>
-              <option value="upi">UPI</option>
-              <option value="card">Card</option>
+            <select className="select input-sm w-auto" value={payment} onChange={(e) => setPayment(e.target.value)} aria-label={t("Payment filter")}>
+              <option value="all">{t("All payments")}</option>
+              <option value="cash">{t("Cash")}</option>
+              <option value="upi">{t("UPI")}</option>
+              <option value="card">{t("Card")}</option>
             </select>
-            <select className="select input-sm w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status filter">
-              <option value="all">All statuses</option>
-              <option value="completed">Completed</option>
-              <option value="partially_returned">Partly returned</option>
-              <option value="returned">Returned</option>
+            <select className="select input-sm w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t("Status filter")}>
+              <option value="all">{t("All statuses")}</option>
+              <option value="completed">{t("Completed")}</option>
+              <option value="partially_returned">{t("Partly returned")}</option>
+              <option value="returned">{t("Returned")}</option>
             </select>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-400">Quick range</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-400">{t("Quick range")}</span>
             {QUICK_RANGES.map((r) => (
               <button
                 key={r.label}
@@ -266,11 +280,11 @@ export default function SalesHistory() {
                     : 'border-line text-slate-600 hover:bg-slate-50',
                 )}
               >
-                {r.label}
+                {t(r.label)}
               </button>
             ))}
             <span className="ml-auto text-[11px] text-slate-400">
-              {summary.bills} bill{summary.bills === 1 ? '' : 's'} · {fmtINR(summary.revenue)}
+              {summary.bills}{' '}{t(summary.bills === 1 ? 'bill' : 'bills')} · {fmtINR(summary.revenue)}
             </span>
           </div>
         </div>
@@ -282,13 +296,13 @@ export default function SalesHistory() {
           empty={
             <EmptyState
               icon={SearchX}
-              title="No bills in this range"
-              description="Adjust the dates or filters. New sales appear here automatically."
-              action={<Button variant="primary" size="sm" onClick={() => navigate('/billing')}>Start a bill</Button>}
+              title={t("No bills in this range")}
+              description={t("Adjust the dates or filters. New sales appear here automatically.")}
+              action={<Button variant="primary" size="sm" onClick={() => navigate('/billing')}>{t("Start a bill")}</Button>}
             />
           }
         />
-        <Pagination page={page.page} totalPages={page.totalPages} onChange={page.setPage} total={page.total} pageSize={12} label="bills" />
+        <Pagination page={page.page} totalPages={page.totalPages} onChange={page.setPage} total={page.total} pageSize={12} label={t("bills")} />
       </div>
 
       <Modal
@@ -299,9 +313,7 @@ export default function SalesHistory() {
         size="lg"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setSelected(null)}>
-              Close
-            </Button>
+            <Button variant="ghost" onClick={() => setSelected(null)}>{t("Close")}</Button>
             {canReturn ? (
               <Button
                 variant="secondary"
@@ -311,13 +323,23 @@ export default function SalesHistory() {
                   setSelected(null)
                   navigate(`/returns?sale=${id}`)
                 }}
-              >
-                Return items
-              </Button>
+              >{t("Return items")}</Button>
             ) : null}
-            <Button variant="primary" icon={Printer} onClick={() => printDocument(printMode)}>
-              Print / Save PDF
-            </Button>
+            <Button variant="primary" icon={Printer} onClick={() => printDocument(printMode, settings.receiptWidth)}>{t("Print / Save PDF")}</Button>
+            <Button
+              variant="secondary"
+              icon={MessageCircle}
+              onClick={() => {
+                const message = saleShareMessage(selected, selectedCustomer, settings.storeName)
+                setShareModalData({
+                  defaultMessage: message,
+                  defaultFilename: `${selected.invoice_no}.pdf`,
+                  elementRef: invoicePrintRef.current,
+                  pdfIncludeOptions: pdfInclude,
+                })
+                setShareModalOpen(true)
+              }}
+            >{t("Share via WhatsApp")}</Button>
           </>
         }
       >
@@ -338,14 +360,18 @@ export default function SalesHistory() {
                       printMode === m.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
                     )}
                   >
-                    {m.label}
+                    {t(m.label)}
                   </button>
                 ))}
               </div>
-              <Badge tone={saleStatusMeta(selected.status).tone}>{saleStatusMeta(selected.status).label}</Badge>
+              <Badge tone={saleStatusMeta(selected.status).tone}>{t(saleStatusMeta(selected.status).label)}</Badge>
             </div>
-            <div className={cx('mx-auto overflow-x-auto rounded-lg bg-white', printMode === 'receipt' && 'max-w-[340px]')}>
-              <InvoiceDocument sale={selected} settings={settings} customer={selectedCustomer} mode={printMode} />
+            <PdfIncludeOptions options={pdfInclude} onChange={setPdfInclude} showPrices />
+            <div
+              ref={invoicePrintRef}
+              className={cx('mx-auto overflow-x-auto rounded-lg bg-white', printMode === 'receipt' && 'max-w-[340px]')}
+            >
+              <InvoiceDocument sale={selected} settings={settings} customer={selectedCustomer} mode={printMode} options={pdfInclude} />
             </div>
           </div>
         ) : null}
@@ -353,9 +379,23 @@ export default function SalesHistory() {
 
       {selected ? (
         <PrintSheet>
-          <InvoiceDocument sale={selected} settings={settings} customer={selectedCustomer} mode={printMode} />
+          <InvoiceDocument sale={selected} settings={settings} customer={selectedCustomer} mode={printMode} options={pdfInclude} />
         </PrintSheet>
       ) : null}
+
+      {/* Share Options Modal */}
+      <ShareOptionsModal
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        onShare={({ format, content }) => {
+          shareWhatsApp({ format, content, element: shareModalData?.elementRef, filename: shareModalData?.defaultFilename, pdfOptions: shareModalData?.pdfIncludeOptions })
+        }}
+        defaultMessage={shareModalData?.defaultMessage}
+        defaultFilename={shareModalData?.defaultFilename}
+        elementRef={shareModalData?.elementRef}
+        pdfIncludeOptions={shareModalData?.pdfIncludeOptions}
+        title={t("Share invoice via WhatsApp")}
+      />
     </div>
   )
 }

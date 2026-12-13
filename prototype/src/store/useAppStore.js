@@ -110,6 +110,7 @@ export function normalizeState(raw) {
       : (sale.items || []).reduce((s, it) => s + Math.round((Number(it.price) || 0) * (Number(it.qty) || 0)), 0)
     return {
       ...sale,
+      document_language: sale.document_language === 'ta' ? 'ta' : 'en',
       gross_total: grossTotal,
       bill_discount: billDiscount,
       bill_discount_pct: billPct,
@@ -188,6 +189,7 @@ export function normalizeState(raw) {
     categories: Array.isArray(source.categories) ? source.categories : [],
     customers: stamp(source.customers).map((c) => ({
       ...c,
+      preferred_language: c.preferred_language === 'ta' ? 'ta' : 'en',
       opening_balance: Math.max(0, Math.round(Number(c.opening_balance) || 0)),
     })),
     suppliers: stamp(source.suppliers).map((s) => ({
@@ -211,7 +213,7 @@ export function normalizeState(raw) {
     payments,
     settings,
     counters,
-    meta: { ...(source.meta || {}), sampleLabel: source.demo === false ? '' : 'SAMPLE DATA' },
+    meta: { ...(source.meta || {}) },
   }
 }
 
@@ -261,6 +263,7 @@ export const useAppStore = create((set, get) => ({
       product_id: payload.product_id,
       barcode: payload.barcode,
       name: payload.name,
+      name_ta: String(payload.name_ta || '').trim(),
       category: payload.category || 'Uncategorised',
       brand: payload.brand || 'Unbranded',
       unit: payload.unit || 'Piece',
@@ -491,6 +494,8 @@ export const useAppStore = create((set, get) => ({
       code: `CUST-${String(state.customers.length + 1).padStart(3, '0')}`,
       name: String(payload.name || '').trim(),
       phone: String(payload.phone || '').trim(),
+      area: String(payload.area || '').trim(),
+      preferred_language: payload.preferred_language === 'ta' ? 'ta' : 'en',
       gstin: String(payload.gstin || '').trim().toUpperCase(),
       email: String(payload.email || '').trim(),
       address: String(payload.address || '').trim(),
@@ -565,10 +570,13 @@ export const useAppStore = create((set, get) => ({
   /* ------------------------------------------------------------ companies */
   switchCompany(id) {
     const state = get()
-    if (!state.companies.some((company) => company.id === id)) {
+    const company = state.companies.find((c) => c.id === id)
+    if (!company) {
       return { ok: false, error: 'Business profile not found' }
     }
-    set({ activeCompanyId: id })
+    // The topbar and the Settings form read `settings.storeName`, so switching
+    // company must keep that in step with the company profile.
+    set({ activeCompanyId: id, settings: { ...state.settings, storeName: company.name } })
     return { ok: true }
   },
 
@@ -672,6 +680,7 @@ export const useAppStore = create((set, get) => ({
         id: uid(kind === 'supplier' ? 's' : 'c'),
         name,
         phone,
+        area: String(contact.area || '').trim(),
         email: String(contact.email || '').trim(),
         gstin: '',
         address: String(contact.address || '').trim(),
@@ -1030,6 +1039,9 @@ export const useAppStore = create((set, get) => ({
       const existing = state.sales.find((s) => s.client_id === payload.clientId)
       if (existing) return { ok: true, sale: existing, duplicate: true }
     }
+    if (!payload.customerId || !state.customers.some((customer) => customer.id === payload.customerId)) {
+      return { ok: false, error: 'Select a valid customer before completing the bill' }
+    }
     if (!payload.lines?.length) return { ok: false, error: 'Add at least one product to the bill' }
     const stockErrors = validateStock(payload.lines, state.products)
     if (Object.keys(stockErrors).length) {
@@ -1048,6 +1060,7 @@ export const useAppStore = create((set, get) => ({
         roundOffMode: payload.roundOffMode,
         customerId: payload.customerId,
         payment: payload.payment,
+        documentLanguage: payload.documentLanguage,
         invoiceNo,
         cashier: payload.cashier || state.settings.cashier,
         clientId: payload.clientId,
@@ -1327,7 +1340,13 @@ export const useAppStore = create((set, get) => ({
   /* ------------------------------------------------------------ settings */
   updateSettings(patch) {
     const state = get()
-    set({ settings: { ...state.settings, ...patch, updated_at: nowISO() } })
+    const settings = { ...state.settings, ...patch, updated_at: nowISO() }
+    const companies = patch.storeName
+      ? state.companies.map((company) =>
+          company.id === state.activeCompanyId ? { ...company, name: String(patch.storeName).trim() } : company,
+        )
+      : state.companies
+    set({ settings, companies })
   },
 
   /* -------------------------------------------------------------- backup */
@@ -1369,7 +1388,7 @@ export const useAppStore = create((set, get) => ({
       counters: { return: 0, purchase: 0, expense: 0, income: 0, paymentIn: 0, paymentOut: 0 },
       seeded: false,
       demo: false,
-      meta: { sampleLabel: '' },
+      meta: {},
     })
     set({ ...data, hydrated: true })
     const result = writeStoredState(get(), { immediate: true })

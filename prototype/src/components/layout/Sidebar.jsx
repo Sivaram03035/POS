@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
-import { ChevronDown, Database, Plus, RotateCcw, Store, X } from 'lucide-react'
+import { ChevronDown, Plus, Store, X } from 'lucide-react'
 import { NAV_GROUPS } from '../../config/nav.js'
 import { useAppStore } from '../../store/useAppStore.js'
+import { t } from '../../utils/language.js'
 import { storageInfo } from '../../services/storageService.js'
 import { cx } from '../../utils/cx.js'
-import Button from '../common/Button.jsx'
 
-export default function Sidebar({ open, onClose, onResetDemo }) {
+export default function Sidebar({ open, onClose }) {
+  const language = useAppStore((s) => s.settings.language || 'en')
   const location = useLocation()
-  const demo = useAppStore((s) => s.demo)
   const salesCount = useAppStore((s) => s.sales.length)
   const productsCount = useAppStore((s) => s.products.length)
   const [info, setInfo] = useState(() => storageInfo())
@@ -35,16 +35,14 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
           <Store className="h-4 w-4 text-gold-400" strokeWidth={1.8} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13.5px] font-semibold leading-tight text-white">POS System</p>
-          <p className="truncate text-[10px] uppercase tracking-[0.13em] text-brand-200/60">
-            Billing · Books · Business
-          </p>
+          <p className="truncate text-[13.5px] font-semibold leading-tight text-white">{t("POS System")}</p>
+          <p className="truncate text-[10px] uppercase tracking-[0.13em] text-brand-200/60">{t("Billing · Books · Business")}</p>
         </div>
         <button
           type="button"
           onClick={onClose}
           className="rounded p-1 text-brand-100/60 hover:bg-white/10 lg:hidden"
-          aria-label="Close navigation"
+          aria-label={t("Close navigation")}
         >
           <X className="h-4 w-4" />
         </button>
@@ -54,7 +52,7 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
         {NAV_GROUPS.map((group) => (
           <div key={group.label} className="mb-3">
             <p className="mb-1 px-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-brand-100/35">
-              {group.label}
+              {t(group.label, language)}
             </p>
             <div className="space-y-0.5">
               {group.items.map((item) => {
@@ -73,7 +71,7 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
                           aria-expanded={isOpen}
                         >
                           <item.icon className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.9} />
-                          <span className="flex-1 truncate">{item.label}</span>
+                          <span className="flex-1 truncate">{t(item.label, language)}</span>
                           <ChevronDown
                             className={cx(
                               'h-3.5 w-3.5 shrink-0 opacity-50 transition-transform',
@@ -86,8 +84,8 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
                             to={item.quickAdd}
                             onClick={onClose}
                             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-brand-100/40 transition-colors hover:bg-white/[0.08] hover:text-white"
-                            aria-label={`New ${item.label}`}
-                            title={`New ${item.label}`}
+                            aria-label={t(`New ${item.label}`, language)}
+                            title={t(`New ${item.label}`, language)}
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </Link>
@@ -108,15 +106,15 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
                                   )
                                 }
                               >
-                                <span className="flex-1 truncate">{child.label}</span>
+                                <span className="flex-1 truncate">{t(child.label, language)}</span>
                               </NavLink>
                               {child.quickAdd ? (
                                 <Link
                                   to={child.quickAdd}
                                   onClick={onClose}
                                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-brand-100/35 transition-colors hover:bg-white/[0.08] hover:text-white"
-                                  aria-label={`New ${child.label}`}
-                                  title={`New ${child.label}`}
+                                  aria-label={t(`New ${child.label}`, language)}
+                                  title={t(`New ${child.label}`, language)}
                                 >
                                   <Plus className="h-3 w-3" />
                                 </Link>
@@ -138,7 +136,7 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
                       className={({ isActive }) => cx('nav-link flex-1', isActive && 'nav-link-active')}
                     >
                       <item.icon className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.9} />
-                      <span className="flex-1 truncate">{item.label}</span>
+                      <span className="flex-1 truncate">{t(item.label, language)}</span>
                       {item.badge ? (
                         <span className="rounded border border-white/15 px-1 py-px font-mono text-[9px] text-brand-100/50">
                           {item.badge}
@@ -150,8 +148,8 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
                         to={item.quickAdd}
                         onClick={onClose}
                         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-brand-100/40 transition-colors hover:bg-white/[0.08] hover:text-white"
-                        aria-label={`New ${item.label}`}
-                        title={`New ${item.label}`}
+                        aria-label={t(`New ${item.label}`, language)}
+                        title={t(`New ${item.label}`, language)}
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </Link>
@@ -165,20 +163,9 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
       </nav>
 
       <div className="border-t border-white/10 px-3 py-3">
-        {demo ? (
-          <div className="mb-2.5 flex items-start gap-2 rounded-lg bg-gold-500/10 px-2.5 py-2 ring-1 ring-gold-500/20">
-            <Database className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-400" />
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-gold-400">Demo data active</p>
-              <p className="text-[10px] leading-snug text-brand-100/45">
-                Sample catalogue, bills and vouchers. Stored in this browser only.
-              </p>
-            </div>
-          </div>
-        ) : null}
         <div className="flex items-center justify-between px-1 text-[10px] text-brand-100/45">
-          <span>Local storage</span>
-          <span className="num">{info.kb} KB / 5 MB</span>
+          <span>{t("Local storage")}</span>
+          <span className="num">{info.kb}{' '}{t("KB / 5 MB")}</span>
         </div>
         <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
           <div
@@ -186,15 +173,6 @@ export default function Sidebar({ open, onClose, onResetDemo }) {
             style={{ width: `${Math.max(2, info.percent)}%` }}
           />
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={RotateCcw}
-          onClick={onResetDemo}
-          className="mt-2 w-full justify-start !px-2 text-brand-100/50 hover:!bg-white/[0.06] hover:!text-white"
-        >
-          Reset demo data
-        </Button>
       </div>
     </aside>
   )

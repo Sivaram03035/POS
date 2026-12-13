@@ -58,7 +58,7 @@ export function writeStoredState(state, { immediate = false, onError = null, onS
       return { ok: true }
     } catch (err) {
       lastError = err?.name === 'QuotaExceededError'
-        ? 'Browser storage is full. Export a JSON backup, then reset demo data or remove products.'
+        ? 'Browser storage is full. Export a JSON backup, then remove unused data or products.'
         : `Could not save data: ${err?.message || err}`
       if (onError) onError(lastError)
       return { ok: false, error: lastError }

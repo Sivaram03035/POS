@@ -26,7 +26,9 @@ import Payments from './pages/Payments.jsx'
 import Documents from './pages/Documents.jsx'
 import MobilePos from './pages/MobilePos.jsx'
 import Debts from './pages/Debts.jsx'
+import ProfitLoss from './pages/ProfitLoss.jsx'
 import Button from './components/common/Button.jsx'
+import { t } from './utils/language.js'
 
 function BootScreen() {
   return (
@@ -36,8 +38,8 @@ function BootScreen() {
           <Loader2 className="h-5 w-5 animate-spin" />
         </span>
         <div className="text-center">
-          <p className="text-[14px] font-semibold text-slate-800">Opening the store…</p>
-          <p className="mt-0.5 text-[11.5px] text-slate-500">Loading products, bills and settings from this browser.</p>
+          <p className="text-[14px] font-semibold text-slate-800">{t("Opening the store…")}</p>
+          <p className="mt-0.5 text-[11.5px] text-slate-500">{t("Loading products, bills and settings from this browser.")}</p>
         </div>
       </div>
     </div>
@@ -51,17 +53,12 @@ function NotFound() {
       <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
         <Compass className="h-5 w-5" />
       </span>
-      <h1 className="mt-3 text-[18px] font-semibold text-slate-900">This page does not exist</h1>
+      <h1 className="mt-3 text-[18px] font-semibold text-slate-900">{t("This page does not exist")}</h1>
       <p className="mt-1 text-[12.5px] text-slate-500">
-        <span className="font-mono text-[11.5px] text-slate-600">{location.pathname}</span> is not part of the store.
-      </p>
+        <span className="font-mono text-[11.5px] text-slate-600">{location.pathname}</span>{' '}{t("is not part of the store.")}</p>
       <div className="mt-4 flex justify-center gap-2">
-        <Button variant="secondary" size="sm" icon={Home} onClick={() => window.location.assign('#/dashboard')}>
-          Go to dashboard
-        </Button>
-        <Button variant="primary" size="sm" onClick={() => window.location.assign('#/billing')}>
-          Start a bill
-        </Button>
+        <Button variant="secondary" size="sm" icon={Home} onClick={() => window.location.assign('#/dashboard')}>{t("Go to dashboard")}</Button>
+        <Button variant="primary" size="sm" onClick={() => window.location.assign('#/billing')}>{t("Start a bill")}</Button>
       </div>
     </div>
   )
@@ -101,6 +98,7 @@ export default function App() {
             {/* Business */}
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="profit-loss" element={<ProfitLoss />} />
 
             {/* Sales */}
             <Route path="sale" element={<Navigate to="/sale/invoice" replace />} />

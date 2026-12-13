@@ -307,7 +307,6 @@ export function validateProductForm(form, products = [], editingId = null) {
 
   if (!name) errors.name = 'Product name is required'
   if (!productId) errors.product_id = 'Product ID / SKU is required'
-  if (!barcode) errors.barcode = 'Barcode is required'
   if (selling === null || selling < 0) errors.selling_price = 'Enter a valid selling price'
   if (purchase === null || purchase < 0) errors.purchase_price = 'Enter a valid purchase price'
   if (mrp === null || mrp < 0) errors.mrp = 'Enter a valid MRP'
@@ -331,6 +330,7 @@ export function validateCustomerForm(form) {
   if (!String(form.name || '').trim()) errors.name = 'Customer name is required'
   if (!String(form.phone || '').trim()) errors.phone = 'Phone number is required'
   else if (!isPhone(form.phone)) errors.phone = 'Enter a valid phone number'
+  if (!String(form.area || '').trim()) errors.area = 'Customer area is required'
   if (!isGSTIN(form.gstin)) errors.gstin = 'GSTIN format looks invalid (e.g. 33ABCDE1234F1Z5)'
   if (!isEmail(form.email)) errors.email = 'Enter a valid email'
   return errors

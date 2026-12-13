@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { parseMoneyToPaise, toRupees } from '../../utils/currency.js'
 import { cx } from '../../utils/cx.js'
+import { t } from '../../utils/language.js'
 
 /**
  * Discount box that can be typed in rupees or percent. It keeps the typed
@@ -55,15 +56,15 @@ export default function DiscountInput({
           setIsFocused(false)
           setText(format(mode, value))
         }}
-        aria-label={`${label} in ${isAmount ? 'rupees' : 'percent'}`}
+        aria-label={`${label} ${t(isAmount ? 'in rupees' : 'in percent')}`}
         title={`${label} ${isAmount ? '₹' : '%'}`}
       />
       <button
         type="button"
         onClick={toggle}
         className="h-7 w-6 border-l border-line text-[9.5px] font-semibold text-slate-500 hover:bg-slate-50"
-        aria-label={toggleLabel || `Switch ${label.toLowerCase()} between rupees and percent`}
-        title="Switch ₹ / %"
+        aria-label={toggleLabel || t('Switch {label} between rupees and percent').replace('{label}', label.toLowerCase())}
+        title={t("Switch ₹ / %")}
       >
         {isAmount ? '₹' : '%'}
       </button>

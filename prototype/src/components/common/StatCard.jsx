@@ -1,10 +1,13 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { cx } from '../../utils/cx.js'
+import { useLanguage } from '../../hooks/useLanguage.js'
+import { t } from '../../utils/language.js'
 
 /**
  * Dashboard KPI tile. `change` is a percentage; null hides the trend chip.
  */
 export default function StatCard({ label, value, hint, icon: Icon, change = null, accent = 'brand', footer, onClick }) {
+  const language = useLanguage()
   const positive = change !== null && change > 0
   const negative = change !== null && change < 0
   const accents = {
@@ -26,7 +29,7 @@ export default function StatCard({ label, value, hint, icon: Icon, change = null
       onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && onClick() : undefined}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-slate-500">{label}</p>
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-slate-500">{typeof label === 'string' ? t(label, language) : label}</p>
         {Icon ? (
           <span className={cx('flex h-8 w-8 items-center justify-center rounded-lg', accents[accent] || accents.brand)}>
             <Icon className="h-4 w-4" strokeWidth={2} />
@@ -49,7 +52,7 @@ export default function StatCard({ label, value, hint, icon: Icon, change = null
           </span>
         ) : null}
       </div>
-      {hint ? <p className="text-[11.5px] text-slate-500">{hint}</p> : null}
+      {hint ? <p className="text-[11.5px] text-slate-500">{typeof hint === 'string' ? t(hint, language) : hint}</p> : null}
       {footer}
     </div>
   )

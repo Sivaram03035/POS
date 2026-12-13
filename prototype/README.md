@@ -4,7 +4,9 @@ A complete, offline, single-browser point-of-sale and business-books UI for a
 department store: billing, GST, stock, purchases, returns, reports, parties,
 expenses, other income, debts & installments, cash & bank, trade documents,
 Excel import/export and invoice printing. It runs entirely in the browser — no
-backend, no login, no network calls at runtime.
+backend or login. Documents can be shared as WhatsApp messages and PDF files.
+Where file sharing is unavailable, the PDF downloads and WhatsApp opens in a
+new tab so you can attach it manually.
 
 Built with React 18 + Vite, Tailwind CSS, Zustand, SheetJS and Recharts. All
 state persists to this browser's `localStorage`; a JSON backup/restore keeps
@@ -32,8 +34,8 @@ installed or contacted.
 
 The app opens straight on **Billing / POS** (`#/billing`), so the till is ready
 without a click; the Dashboard lives at `#/dashboard`. It boots with a seeded
-demo store (labelled **SAMPLE DATA** in the sidebar/topbar). Settings → *Demo
-data* resets it; Settings → *Backup* exports or restores JSON.
+sample store. Settings → *Reset to sample data* brings the bundled catalogue,
+customers and bills back; Settings → *Backup* exports or restores JSON.
 
 ---
 
@@ -61,18 +63,19 @@ and no network.
 | Page | What actually works |
 | --- | --- |
 | **Dashboard** | Today's revenue/bills/units, 30-day trend, payment mix, top products, low-stock and expiring lists, recent bills, one-click jumps. |
-| **Billing / POS** | Search by name, SKU, barcode or category; USB scanner auto-add; per-line discounts in ₹ or % (a product can carry a default); GST per line; stock validation; cash/UPI/card/split/debt with change; existing customer debt shown when a party is picked; invoice preview and print (A4 or 80 mm). |
-| **Products** | Full catalogue with barcode label preview, stock badges, add/edit modal, delete guard (products with sales history are blocked), pagination, CSV-style search. |
+| **Billing / POS** | Search by name, SKU, barcode or category; USB scanner auto-add; per-line discounts in ₹ or % (a product can carry a default); GST per line; stock validation; customer required for every bill with name/phone matching and new-customer creation by area; saved customer bill-language preference; cash/UPI/card/split/debt with change; invoice preview, print and WhatsApp PDF sharing (A4 or 80 mm). |
+| **Products** | Full catalogue with English and Tamil names, editable product IDs generated from product names, optional barcode, barcode label preview, stock badges, add/edit modal, delete guard (products with sales history are blocked), pagination, CSV-style search. |
 | **Categories** | Category cards with SKU counts, revenue contribution and margin; add/rename/delete with re-assignment guard. |
 | **Inventory** | Stock-in / stock-out / set-to adjustment with reason notes, low-stock and expiry alerts, valuation at cost and retail, full movement ledger per product. |
 | **Purchases** | Create a purchase from a supplier, add lines at cost, GST computed, stock and cost price updated, purchase history with payment status. |
 | **Suppliers** | Supplier directory with purchase counts and value, add/edit/delete. |
-| **Customers** | Customer directory with lifetime spend, bill count, last visit, add/edit/delete, quick link to their bills. |
-| **Sales History** | Filter by date/payment/status/search, bill detail with item lines, reprint A4/receipt, open return flow. |
-| **Sales Returns** | Pick a bill, choose quantities up to what is still returnable, reason and refund method; stock restored, refund pro-rated, return history kept. |
+| **Customers** | Customer directory with lifetime spend, bill count, last visit, name/phone/area and saved English/Tamil bill-language preference, add/edit/delete, quick link to their bills. |
+| **Sales History** | Filter by date/payment/status/search, bill detail with item lines, reprint A4/receipt, share invoice PDFs through WhatsApp, open return flow. |
+| **Sales Returns** | Pick a bill, choose quantities up to what is still returnable, reason and refund method; stock restored, refund pro-rated, return history kept and shareable. |
 | **Reports** | Range tabs (7/30/90/150 days, all time), revenue and profit trend, category mix, GST summary, payment breakdown, product ranking, hourly heat, Excel export of any report sheet. |
+| **Profit & Loss** | Separate period-based statement for net sales excluding GST, cost of goods sold, returns, gross profit, expenses and other income; export to Excel. |
 | **Excel Import / Export** | Template download, drag-and-drop `.xlsx/.xls/.csv`, preview with invalid-row highlighting, duplicate detection, opt-in updates, import summary; seven export sheets. |
-| **Settings** | Store profile, GSTIN/phone/address, invoice prefix and next number, receipt width, price-inclusive tax toggle, low-stock threshold, round-off, thank-you/terms text, backup/restore/reset, storage health. |
+| **Settings** | Store profile, GSTIN/phone/address, invoice prefix and next number, receipt width, price-inclusive tax toggle, low-stock threshold, round-off, thank-you/terms text, backup/restore/reset, storage health. English/Tamil selection is available in the top bar, persists with settings and translates shared application controls and invoices. |
 
 ---
 
@@ -89,7 +92,7 @@ fixed at the primary profile — there is no profile switcher in the shell.
 | **Expense form** | GST toggle and rate, voucher number, date/time, category search + inline add, billed items with qty × rate, discount/charges, nearest-rupee round-off, split payments with payment-type creation, Save & New, duplicate/print/share/delete. |
 | **Other Income** | Numbered receipts for commission, rent, scrap or interest, with income head, amount, date, payment mode and delete. |
 | **Debts & Installments** | Credit bills raised with the Debt payment option, advance and part-payments, due dates, overdue flag once a bill is unpaid for more than a week, a top-bar alert, and a collection sheet that clears the balance. |
-| **Payment-In / Payment-Out** | Manual party payments outside a bill, with mode, reference and notes; both feed the cash book. |
+| **Payment-In / Payment-Out** | Manual party payments outside a bill, with mode, reference and notes; both feed the cash book and can be shared through WhatsApp. |
 | **Cash & Bank** | Cash book derived from sales, purchases, returns, expenses, income, debt collections and manual payments: opening cash/bank, balances, inflow/outflow, account/direction/date/search filters. |
 | **Trade documents** | Estimate, proforma, sale order, delivery challan, purchase order and purchase return / debit note. They register and print but never move stock or post to ledgers. |
 | **Mobile POS** | Touch tile till with the same products, GST, invoice numbers and stock as the desktop counter; cash/UPI/card with change. |
@@ -104,8 +107,10 @@ fixed at the primary profile — there is no profile switcher in the shell.
 2. Adjust quantity with `+`/`−`, then set a per-line discount as a percentage
    or a flat rupee amount (the ₹ / % button switches mode). A product can carry
    a default line discount from its product form.
-3. Pick a customer. If that customer already has outstanding credit, the bill
-   shows their debt and flags anything overdue by more than a week.
+3. Enter a customer's name and phone. Existing matches are shown for selection;
+   otherwise add a new customer with their area. Anonymous walk-in bills are
+   not allowed. If the customer has outstanding credit, the bill shows their
+   debt and flags anything overdue by more than a week.
 4. `F2` focuses the scanner/search field. `Ctrl+Enter` (or **Pay**) opens the
    payment sheet.
 5. Choose Cash, UPI, Card, Split or **Debt / Installment**. Cash shows the
@@ -116,8 +121,8 @@ fixed at the primary profile — there is no profile switcher in the shell.
    movements, advances the invoice number and opens the invoice preview. A
    credit bill also writes nothing to the cash book except the advance actually
    collected.
-7. Print **A4** (tax invoice) or **80 mm** (thermal receipt), then start a new
-   bill. The cart is deliberately *not* persisted, so a reload can never
+7. Print **A4** (tax invoice) or **80 mm** (thermal receipt), or share the
+   invoice PDF via WhatsApp; then start a new bill. The cart is deliberately *not* persisted, so a reload can never
    double-charge a half-finished bill.
 
 Invoice content: store name, address and GSTIN from Settings, invoice number,
@@ -134,7 +139,7 @@ Template: `sample-data/products-template.xlsx` (also downloadable in-app).
 | Column | Notes |
 | --- | --- |
 | `product_id` | Unique SKU. Required. Also matches `sku`, `id`, `item_code`. |
-| `barcode` | Unique. Required. Text-safe: leading zeros survive. |
+| `barcode` | Unique when provided. Text-safe: leading zeros survive. Manual product entry does not require one. |
 | `product_name` | Required. |
 | `category` | Created on the fly if new. |
 | `brand`, `unit` | `unit` falls back to `Piece`. |
@@ -196,8 +201,8 @@ Daily sales, plus the current report tab.
 - The extracted PDF table is kept at `scripts/pdf-extraction/pdf-products.json`
   for provenance. The original PDF is never modified.
 
-The **SAMPLE DATA** chip stays visible until you clear all data or import your
-own catalogue.
+The seeded catalogue can always be restored from Settings → *Reset to sample
+data*.
 
 ---
 
@@ -208,8 +213,8 @@ own catalogue.
   **Save now**.
 - **Backup** downloads a JSON file (`{ app, version, exportedAt, counts, data }`)
   — validated on restore, with counts shown before it replaces anything.
-- **Reset demo** reloads the seeded store; **Clear all data** starts an empty
-  store.
+- **Reset to sample data** reloads the bundled store; **Clear all data** starts
+  an empty store.
 - Clearing site data in the browser erases the store. Take a backup first.
 - Stored data carries a `schemaVersion`. When the shape of the data changes,
   older records are migrated on load (for example, purchase totals written by an

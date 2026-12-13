@@ -6,7 +6,6 @@ import {
   Database,
   Download,
   HardDrive,
-  Info,
   Printer,
   ReceiptText,
   RefreshCw,
@@ -20,6 +19,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore.js'
+import { useCartStore } from '../store/useCartStore.js'
 import {
   backupFilename,
   downloadJSON,
@@ -37,6 +37,7 @@ import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
 import { Input, Select, Textarea } from '../components/common/Field.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
+import { t } from '../utils/language.js'
 
 function toForm(settings) {
   return {
@@ -61,14 +62,24 @@ function toForm(settings) {
 const blankErrors = {}
 
 function Toggle({ checked, onChange, label, description, disabled = false }) {
+  const handleClick = () => {
+    if (!disabled) onChange(!checked)
+  }
+
   return (
-    <label className={cx('flex items-start gap-3 rounded-lg border border-line px-3 py-2.5', disabled ? 'opacity-60' : 'cursor-pointer hover:bg-slate-50/70')}>
+    <div
+      className={cx('flex items-start gap-3 rounded-lg border border-line px-3 py-2.5', disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-slate-50/70')}
+      onClick={handleClick}
+      role="switch"
+      aria-checked={checked}
+      aria-disabled={disabled}
+      tabIndex={disabled ? -1 : 0}
+      onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); handleClick() }}}
+    >
       <button
         type="button"
-        role="switch"
-        aria-checked={checked}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
+        tabIndex={-1}
+        aria-hidden="true"
         className={cx(
           'relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors',
           checked ? 'bg-brand-700' : 'bg-slate-300',
@@ -85,14 +96,13 @@ function Toggle({ checked, onChange, label, description, disabled = false }) {
         <span className="block text-[12.5px] font-semibold text-slate-800">{label}</span>
         {description ? <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">{description}</span> : null}
       </span>
-    </label>
+    </div>
   )
 }
 
 export default function Settings() {
   const toast = useToast()
   const settings = useAppStore((s) => s.settings)
-  const demo = useAppStore((s) => s.demo)
   const products = useAppStore((s) => s.products)
   const sales = useAppStore((s) => s.sales)
   const customers = useAppStore((s) => s.customers)
@@ -208,31 +218,16 @@ export default function Settings() {
   return (
     <div>
       <PageHeader
-        title="Settings"
-        description="Store identity, invoice numbering, tax behaviour and the data stored in this browser. Changes apply to the next bill immediately."
+        title={t("Settings")}
+        description={t("Store identity, invoice numbering, tax behaviour and the data stored in this browser. Changes apply to the next bill immediately.")}
         actions={
           <>
-            {dirty ? <Badge tone="gold">Unsaved changes</Badge> : <Badge tone="green">All changes saved</Badge>}
-            <Button variant="secondary" size="sm" icon={Download} onClick={onDownloadBackup}>
-              Download backup
-            </Button>
-            <Button variant="primary" size="sm" icon={Save} onClick={save} loading={saving} disabled={!dirty}>
-              Save changes
-            </Button>
+            {dirty ? <Badge tone="gold">{t("Unsaved changes")}</Badge> : <Badge tone="green">{t("All changes saved")}</Badge>}
+            <Button variant="secondary" size="sm" icon={Download} onClick={onDownloadBackup}>{t("Download backup")}</Button>
+            <Button variant="primary" size="sm" icon={Save} onClick={save} loading={saving} disabled={!dirty}>{t("Save changes")}</Button>
           </>
         }
       />
-
-      {demo ? (
-        <div className="mb-4 flex flex-wrap items-start gap-2.5 rounded-lg border border-gold-200 bg-gold-50/70 px-3.5 py-2.5 text-[12px] text-gold-800">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" />
-          <p className="flex-1">
-            This store is running on <span className="font-semibold">sample data</span> so every screen has something to show.
-            Import your own catalogue in Excel, then use <span className="font-semibold">Clear all data</span> below to start
-            billing for real.
-          </p>
-        </div>
-      ) : null}
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
@@ -242,74 +237,74 @@ export default function Settings() {
                 <Store className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">Store profile</h2>
-                <p className="text-[11.5px] text-slate-500">Printed on every 80mm receipt and A4 invoice.</p>
+                <h2 className="text-[14px] font-semibold text-slate-900">{t("Store profile")}</h2>
+                <p className="text-[11.5px] text-slate-500">{t("Printed on every 80mm receipt and A4 invoice.")}</p>
               </div>
             </div>
             <div className="grid gap-3 px-4 py-4 sm:grid-cols-2">
               <Input
-                label="Store name"
+                label={t("Store name")}
                 required
                 value={form.storeName}
                 onChange={(e) => set('storeName', e.target.value)}
                 error={errors.storeName}
-                placeholder="Aaliya Traders"
+                placeholder={t("Aaliya Traders")}
               />
               <Input
-                label="Tagline"
+                label={t("Tagline")}
                 value={form.tagline}
                 onChange={(e) => set('tagline', e.target.value)}
-                placeholder="Department Store · Wholesale & Retail"
+                placeholder={t("Department Store · Wholesale & Retail")}
               />
               <Input
-                label="Phone"
+                label={t("Phone")}
                 value={form.phone}
                 onChange={(e) => set('phone', e.target.value)}
                 error={errors.phone}
                 placeholder="044-2528 4410"
               />
               <Input
-                label="GSTIN"
+                label={t("GSTIN")}
                 value={form.gstin}
                 onChange={(e) => set('gstin', e.target.value.toUpperCase())}
                 error={errors.gstin}
-                placeholder="33AAECA3456F1Z7"
+                placeholder={t("33AAECA3456F1Z7")}
                 className="font-mono"
               />
               <Textarea
-                label="Address"
+                label={t("Address")}
                 rows={2}
                 value={form.address}
                 onChange={(e) => set('address', e.target.value)}
                 wrapperClassName="sm:col-span-2"
-                placeholder="Street, area, city, PIN"
+                placeholder={t("Street, area, city, PIN")}
               />
               <Input
-                label="Cashier / counter name"
+                label={t("Cashier / counter name")}
                 value={form.cashier}
                 onChange={(e) => set('cashier', e.target.value)}
-                placeholder="Counter 1"
-                hint="Printed on bills and stored on each sale."
+                placeholder={t("Counter 1")}
+                hint={t("Printed on bills and stored on each sale.")}
               />
               <Select
-                label="Receipt width"
+                label={t("Receipt width")}
                 value={form.receiptWidth}
                 onChange={(e) => set('receiptWidth', e.target.value)}
                 error={errors.receiptWidth}
-                hint="58mm for portable printers, 80mm for counter printers."
+                hint={t("58mm for portable printers, 80mm for counter printers.")}
               >
-                <option value="80">80 mm thermal</option>
-                <option value="58">58 mm thermal</option>
+                <option value="80">{t("80 mm thermal")}</option>
+                <option value="58">{t("58 mm thermal")}</option>
               </Select>
               <Textarea
-                label="Thank-you message"
+                label={t("Thank-you message")}
                 rows={2}
                 value={form.thankYouMessage}
                 onChange={(e) => set('thankYouMessage', e.target.value)}
                 wrapperClassName="sm:col-span-2"
               />
               <Textarea
-                label="Invoice terms"
+                label={t("Invoice terms")}
                 rows={2}
                 value={form.terms}
                 onChange={(e) => set('terms', e.target.value)}
@@ -324,21 +319,21 @@ export default function Settings() {
                 <ReceiptText className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">Invoice & tax</h2>
-                <p className="text-[11.5px] text-slate-500">Numbering, GST defaults and how prices are stored.</p>
+                <h2 className="text-[14px] font-semibold text-slate-900">{t("Invoice & tax")}</h2>
+                <p className="text-[11.5px] text-slate-500">{t("Numbering, GST defaults and how prices are stored.")}</p>
               </div>
             </div>
             <div className="space-y-3 px-4 py-4">
               <div className="grid gap-3 sm:grid-cols-3">
                 <Input
-                  label="Invoice prefix"
+                  label={t("Invoice prefix")}
                   value={form.invoicePrefix}
                   onChange={(e) => set('invoicePrefix', e.target.value.toUpperCase())}
                   maxLength={8}
                   className="font-mono uppercase"
                 />
                 <Input
-                  label="Next invoice number"
+                  label={t("Next invoice number")}
                   type="number"
                   min="1"
                   step="1"
@@ -347,7 +342,7 @@ export default function Settings() {
                   error={errors.nextInvoiceNumber}
                   className="num"
                 />
-                <Select label="Default GST %" value={form.defaultGst} onChange={(e) => set('defaultGst', e.target.value)}>
+                <Select label={t("Default GST %")} value={form.defaultGst} onChange={(e) => set('defaultGst', e.target.value)}>
                   {GST_VALUES.map((v) => (
                     <option key={v} value={String(v)}>
                       {v}%
@@ -356,24 +351,22 @@ export default function Settings() {
                 </Select>
               </div>
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-line bg-slate-50/60 px-3 py-2 text-[11.5px] text-slate-500">
-                <Printer className="h-3.5 w-3.5 text-slate-400" />
-                Next bill will be numbered
-                <span className="font-mono text-[12px] font-semibold text-slate-800">{previewNo}</span>
+                <Printer className="h-3.5 w-3.5 text-slate-400" />{t("Next bill will be numbered")}<span className="font-mono text-[12px] font-semibold text-slate-800">{previewNo}</span>
                 <span className="text-slate-400">·</span>
-                <span>{form.receiptWidth}mm receipt</span>
+                <span>{form.receiptWidth}{t("mm receipt")}</span>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Toggle
                   checked={form.priceIncludesTax}
                   onChange={(v) => set('priceIncludesTax', v)}
-                  label="Prices include GST"
-                  description="Selling prices are tax-inclusive; GST is back-calculated from the line total."
+                  label={t("Prices include GST")}
+                  description={t("Selling prices are tax-inclusive; GST is back-calculated from the line total.")}
                 />
                 <Toggle
                   checked={form.enableRoundOff}
                   onChange={(v) => set('enableRoundOff', v)}
-                  label="Round off totals"
-                  description="Round the payable amount to the nearest rupee on bills."
+                  label={t("Round off totals")}
+                  description={t("Round the payable amount to the nearest rupee on bills.")}
                 />
               </div>
             </div>
@@ -385,24 +378,24 @@ export default function Settings() {
                 <AlertTriangle className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">Inventory alerts</h2>
-                <p className="text-[11.5px] text-slate-500">When a product should appear on the reorder list.</p>
+                <h2 className="text-[14px] font-semibold text-slate-900">{t("Inventory alerts")}</h2>
+                <p className="text-[11.5px] text-slate-500">{t("When a product should appear on the reorder list.")}</p>
               </div>
             </div>
             <div className="grid gap-3 px-4 py-4 sm:grid-cols-2">
               <Input
-                label="Low stock threshold"
+                label={t("Low stock threshold")}
                 type="number"
                 min="0"
                 step="1"
                 value={form.lowStockThreshold}
                 onChange={(e) => set('lowStockThreshold', e.target.value)}
                 className="num"
-                hint="Applies to products whose own minimum stock is not set higher."
+                hint={t("Applies to products whose own minimum stock is not set higher.")}
               />
               <div className="rounded-lg border border-line bg-slate-50/60 px-3 py-2">
-                <p className="text-[11px] font-medium text-slate-500">Unit names available on products</p>
-                <p className="mt-1 text-[11.5px] text-slate-700">{UNITS.join(' · ')}</p>
+                <p className="text-[11px] font-medium text-slate-500">{t("Unit names available on products")}</p>
+                <p className="mt-1 text-[11.5px] text-slate-700">{UNITS.map((u) => t(u)).join(' · ')}</p>
               </div>
             </div>
           </section>
@@ -413,30 +406,26 @@ export default function Settings() {
                 <Database className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">Backup & data</h2>
-                <p className="text-[11.5px] text-slate-500">Everything lives in this browser. Keep a JSON backup before big changes.</p>
+                <h2 className="text-[14px] font-semibold text-slate-900">{t("Backup & data")}</h2>
+                <p className="text-[11.5px] text-slate-500">{t("Everything lives in this browser. Keep a JSON backup before big changes.")}</p>
               </div>
             </div>
             <div className="divide-y divide-line/70">
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <Download className="h-4 w-4 shrink-0 text-slate-400" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-slate-800">Download a full backup</p>
-                  <p className="text-[11px] text-slate-500">Products, sales, returns, purchases, customers and settings as one JSON file.</p>
+                  <p className="text-[12.5px] font-semibold text-slate-800">{t("Download a full backup")}</p>
+                  <p className="text-[11px] text-slate-500">{t("Products, sales, returns, purchases, customers and settings as one JSON file.")}</p>
                 </div>
-                <Button variant="secondary" size="sm" onClick={onDownloadBackup}>
-                  Download
-                </Button>
+                <Button variant="secondary" size="sm" onClick={onDownloadBackup}>{t("Download")}</Button>
               </div>
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <Upload className="h-4 w-4 shrink-0 text-slate-400" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-slate-800">Restore from backup</p>
-                  <p className="text-[11px] text-slate-500">Replaces the current store with the contents of the file you choose.</p>
+                  <p className="text-[12.5px] font-semibold text-slate-800">{t("Restore from backup")}</p>
+                  <p className="text-[11px] text-slate-500">{t("Replaces the current store with the contents of the file you choose.")}</p>
                 </div>
-                <Button variant="secondary" size="sm" loading={restoring} onClick={() => restoreRef.current?.click()}>
-                  Choose file
-                </Button>
+                <Button variant="secondary" size="sm" loading={restoring} onClick={() => restoreRef.current?.click()}>{t("Choose file")}</Button>
                 <input
                   ref={restoreRef}
                   type="file"
@@ -448,22 +437,18 @@ export default function Settings() {
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <RotateCcw className="h-4 w-4 shrink-0 text-slate-400" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-slate-800">Reset sample data</p>
-                  <p className="text-[11px] text-slate-500">Restores the original demo products, customers, suppliers and bills.</p>
+                  <p className="text-[12.5px] font-semibold text-slate-800">{t("Reset to sample data")}</p>
+                  <p className="text-[11px] text-slate-500">{t("Clears this browser's store and reloads the latest bundled sample products, customers and bills.")}</p>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)}>
-                  Reset
-                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)}>{t("Reset sample data")}</Button>
               </div>
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <Trash2 className="h-4 w-4 shrink-0 text-rose-400" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-rose-700">Clear all data</p>
-                  <p className="text-[11px] text-slate-500">Empties the browser store for a real trading start. Download a backup first.</p>
+                  <p className="text-[12.5px] font-semibold text-rose-700">{t("Clear all data")}</p>
+                  <p className="text-[11px] text-slate-500">{t("Empties the browser store for a real trading start. Download a backup first.")}</p>
                 </div>
-                <Button variant="danger" size="sm" onClick={() => setClearOpen(true)}>
-                  Clear data
-                </Button>
+                <Button variant="danger" size="sm" onClick={() => setClearOpen(true)}>{t("Clear data")}</Button>
               </div>
             </div>
           </section>
@@ -473,14 +458,13 @@ export default function Settings() {
           <section className="card overflow-hidden">
             <div className="border-b border-line px-4 py-3">
               <h2 className="flex items-center gap-2 text-[14px] font-semibold text-slate-900">
-                <HardDrive className="h-4 w-4 text-brand-700" /> Browser storage
-              </h2>
-              <p className="text-[11.5px] text-slate-500">LocalStorage is the only database in this demo.</p>
+                <HardDrive className="h-4 w-4 text-brand-700" />{' '}{t("Browser storage")}</h2>
+              <p className="text-[11.5px] text-slate-500">{t("Store data is saved locally in this browser.")}</p>
             </div>
             <div className="px-4 py-3">
               <div className="flex items-baseline justify-between">
-                <span className="num text-[20px] font-semibold text-slate-900">{storage.kb} KB</span>
-                <span className="text-[11px] text-slate-400">of ~{storage.approxLimitMb} MB</span>
+                <span className="num text-[20px] font-semibold text-slate-900">{storage.kb}{' '}{t("KB")}</span>
+                <span className="text-[11px] text-slate-400">{t("of ~")}{storage.approxLimitMb}{' '}{t("MB")}</span>
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
                 <div
@@ -489,14 +473,14 @@ export default function Settings() {
                 />
               </div>
               <p className="mt-1.5 text-[10.5px] text-slate-400">
-                {storage.percent}% used · Last saved {settings.updated_at ? formatDateTime(settings.updated_at) : '—'}
+                {storage.percent}{t("% used · Last saved")}{' '}{settings.updated_at ? formatDateTime(settings.updated_at) : '—'}
               </p>
 
               <dl className="mt-3 space-y-1.5 border-t border-line pt-3 text-[11.5px]">
                 {counts.map(([label, value, Icon]) => (
                   <div key={label} className="flex items-center gap-2">
                     <Icon className="h-3 w-3 text-slate-400" />
-                    <dt className="flex-1 text-slate-500">{label}</dt>
+                    <dt className="flex-1 text-slate-500">{t(label)}</dt>
                     <dd className="num font-semibold text-slate-800">{fmtQty(value)}</dd>
                   </div>
                 ))}
@@ -506,31 +490,21 @@ export default function Settings() {
 
           <section className="card p-4">
             <h3 className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-800">
-              <ShieldCheck className="h-3.5 w-3.5 text-brand-700" /> Privacy
-            </h3>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
-              No server, no account, no upload. Products, bills and customer details never leave this machine — they are stored in
-              this browser profile only.
-            </p>
+              <ShieldCheck className="h-3.5 w-3.5 text-brand-700" />{' '}{t("Privacy")}</h3>
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">{t("No server, no account, no upload. Products, bills and customer details never leave this machine — they are stored in this browser profile only.")}</p>
             <ul className="mt-2 space-y-1 text-[11px] text-slate-500">
               <li className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" /> Works fully offline.
-              </li>
+                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" />{' '}{t("Works fully offline.")}</li>
               <li className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" /> Export Excel and JSON backups any time.
-              </li>
+                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" />{' '}{t("Export Excel and JSON backups any time.")}</li>
               <li className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" /> Clearing browser data erases the store — back up first.
-              </li>
+                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" />{' '}{t("Clearing browser data erases the store — back up first.")}</li>
             </ul>
           </section>
 
           <section className="card border-gold-200 bg-gold-50/50 p-4">
-            <h3 className="text-[12.5px] font-semibold text-gold-800">Need a real database?</h3>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-gold-800/80">
-              This prototype is deliberately frontend-only. The same screens map one-to-one onto the FastAPI + PostgreSQL stack
-              recorded in <span className="font-mono text-[10.5px]">AGENTS.md</span> when you are ready to go multi-counter.
-            </p>
+            <h3 className="text-[12.5px] font-semibold text-gold-800">{t("Need a real database?")}</h3>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-gold-800/80">{t("This prototype is deliberately frontend-only. The same screens map one-to-one onto the FastAPI + PostgreSQL stack recorded in")}{' '}<span className="font-mono text-[10.5px]">{t("AGENTS.md")}</span>{' '}{t("when you are ready to go multi-counter.")}</p>
           </section>
         </div>
       </div>
@@ -538,27 +512,28 @@ export default function Settings() {
       <ConfirmDialog
         open={resetOpen}
         onClose={() => setResetOpen(false)}
-        title="Reset to sample data?"
-        description="Every product, bill, return, customer and supplier currently stored will be replaced with the original demo dataset. Download a backup first if you need to keep this store."
-        confirmLabel="Reset demo data"
+        title={t("Reset to sample data?")}
+        description={t("Every product, bill, return, customer and supplier currently stored will be replaced with the bundled sample store. Download a backup first if you need to keep this data.")}
+        confirmLabel={t("Reset sample data")}
         onConfirm={() => {
           const res = resetDemo()
+          useCartStore.getState().clear()
           syncFromStore()
           setResetOpen(false)
           if (!res.ok) {
             toast.error('Sample data loaded in memory only', res.error)
             return
           }
-          toast.success('Sample data restored', 'The demo catalogue and bills are back.')
+          toast.success('Sample data restored', 'The bundled catalogue, customers and bills are back.')
         }}
       />
 
       <ConfirmDialog
         open={clearOpen}
         onClose={() => setClearOpen(false)}
-        title="Clear all store data?"
-        description="Products, sales, returns, purchases, customers, suppliers and settings will all be deleted from this browser. This cannot be undone without a JSON backup."
-        confirmLabel="Clear everything"
+        title={t("Clear all store data?")}
+        description={t("Products, sales, returns, purchases, customers, suppliers and settings will all be deleted from this browser. This cannot be undone without a JSON backup.")}
+        confirmLabel={t("Clear everything")}
         onConfirm={() => {
           const res = clearAllData()
           syncFromStore()

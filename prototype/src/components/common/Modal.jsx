@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cx } from '../../utils/cx.js'
+import { useLanguage } from '../../hooks/useLanguage.js'
+import { t } from '../../utils/language.js'
 
 const SIZES = {
   sm: 'max-w-md',
@@ -28,6 +30,9 @@ export default function Modal({
   bodyClassName = '',
 }) {
   const panelRef = useRef(null)
+  const language = useLanguage()
+  const translatedTitle = typeof title === 'string' ? t(title, language) : title
+  const translatedDescription = typeof description === 'string' ? t(description, language) : description
 
   useEffect(() => {
     if (!open) return undefined
@@ -58,7 +63,7 @@ export default function Modal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={typeof title === 'string' ? title : 'Dialog'}
+        aria-label={typeof translatedTitle === 'string' ? translatedTitle : t('Dialog', language)}
         className={cx(
           'relative z-10 w-full animate-slide-up rounded-xl border border-line bg-white shadow-float outline-none',
           SIZES[size] || SIZES.md,
@@ -68,14 +73,14 @@ export default function Modal({
         {(title || onClose) && (
           <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div>
-              {title ? <h2 className="text-[15.5px] font-semibold text-slate-900">{title}</h2> : null}
-              {description ? <p className="mt-0.5 text-[12.5px] text-slate-500">{description}</p> : null}
+              {translatedTitle ? <h2 className="text-[15.5px] font-semibold text-slate-900">{translatedTitle}</h2> : null}
+              {translatedDescription ? <p className="mt-0.5 text-[12.5px] text-slate-500">{translatedDescription}</p> : null}
             </div>
             <button
               type="button"
               onClick={onClose}
               className="btn-icon -mr-1 h-8 w-8 shrink-0 border-transparent bg-transparent"
-              aria-label="Close dialog"
+              aria-label={t('Close dialog', language)}
             >
               <X className="h-4 w-4" />
             </button>

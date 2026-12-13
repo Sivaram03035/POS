@@ -29,6 +29,7 @@ import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
 import { Input, Select } from '../components/common/Field.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
+import { t } from '../utils/language.js'
 
 const COLORS = {
   brand: 'bg-brand-50 text-brand-700',
@@ -155,28 +156,24 @@ export default function Expenses() {
   return (
     <div className="pb-4">
       <PageHeader
-        title="Expenses"
-        description="Every business cost, filed by category with voucher numbers, GST and split payments."
+        title={t("Expenses")}
+        description={t("Every business cost, filed by category with voucher numbers, GST and split payments.")}
         actions={
           <>
-            <Button variant="secondary" size="sm" icon={Layers} onClick={() => setCategoryModal(true)}>
-              Add category
-            </Button>
-            <Button variant="primary" size="sm" icon={Plus} onClick={() => navigate('/expenses/new')}>
-              Add Expenses
-            </Button>
+            <Button variant="secondary" size="sm" icon={Layers} onClick={() => setCategoryModal(true)}>{t("Add category")}</Button>
+            <Button variant="primary" size="sm" icon={Plus} onClick={() => navigate('/expenses/new')}>{t("Add Expenses")}</Button>
           </>
         }
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="This month" value={fmtINR(monthTotal)} hint="Expense spend in the current month" icon={CalendarDays} accent="brand" />
-        <StatCard label="All time" value={fmtINR(allTime)} hint={`${companyExpenses.length} vouchers on record`} icon={Wallet} accent="gold" />
-        <StatCard label="Shown total" value={fmtINR(rowTotals.total)} hint={`${visible.length} vouchers · ${fmtQty(rowTotals.units)} units`} icon={ReceiptText} accent="blue" />
+        <StatCard label={t("This month")} value={fmtINR(monthTotal)} hint={t("Expense spend in the current month")} icon={CalendarDays} accent="brand" />
+        <StatCard label={t("All time")} value={fmtINR(allTime)} hint={`${companyExpenses.length} vouchers on record`} icon={Wallet} accent="gold" />
+        <StatCard label={t("Shown total")} value={fmtINR(rowTotals.total)} hint={`${visible.length} vouchers · ${fmtQty(rowTotals.units)} units`} icon={ReceiptText} accent="blue" />
         <StatCard
-          label="Top category"
-          value={topCategory ? topCategory.name : '—'}
-          hint={topCategory ? `${fmtINR(topCategory.total)} across ${topCategory.count} vouchers` : 'Add your first voucher'}
+          label={t("Top category")}
+          value={topCategory ? t(topCategory.name) : '—'}
+          hint={topCategory ? t(`${fmtINR(topCategory.total)} across ${topCategory.count} vouchers`) : t('Add your first voucher')}
           icon={Layers}
           accent="rose"
         />
@@ -198,7 +195,7 @@ export default function Expenses() {
                   tab === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500 hover:text-slate-800',
                 )}
               >
-                {entry.label}
+                {t(entry.label)}
               </button>
             ))}
           </div>
@@ -208,12 +205,12 @@ export default function Expenses() {
               className="!w-auto !py-1.5 text-[12.5px]"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              aria-label="Filter by category"
+              aria-label={t("Filter by category")}
             >
-              <option value="">All categories</option>
+              <option value="">{t("All categories")}</option>
               {expenseCategories.map((category) => (
                 <option key={category.id} value={category.id}>
-                  {category.name}
+                  {t(category.name)}
                 </option>
               ))}
             </Select>
@@ -221,15 +218,15 @@ export default function Expenses() {
               className="!w-auto !py-1.5 text-[12.5px]"
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              aria-label="Filter by period"
+              aria-label={t("Filter by period")}
             >
               {PERIODS.map((entry) => (
                 <option key={entry.key} value={entry.key}>
-                  {entry.label}
+                  {t(entry.label)}
                 </option>
               ))}
             </Select>
-            <SearchInput value={query} onChange={setQuery} placeholder="Search vouchers, items…" className="w-full sm:w-60" />
+            <SearchInput value={query} onChange={setQuery} placeholder={t("Search vouchers, items…")} className="w-full sm:w-60" />
           </div>
         </div>
 
@@ -255,8 +252,8 @@ export default function Expenses() {
                     <ReceiptText className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12.5px] font-semibold text-slate-900">{category.name}</span>
-                    <span className="block text-[10.5px] text-slate-400">{category.count} vouchers</span>
+                    <span className="block truncate text-[12.5px] font-semibold text-slate-900">{t(category.name)}</span>
+                    <span className="block text-[10.5px] text-slate-400">{category.count}{' '}{t("vouchers")}</span>
                   </span>
                   <span className="num text-[12px] font-semibold text-slate-800">{fmtINR(category.total)}</span>
                 </button>
@@ -266,9 +263,7 @@ export default function Expenses() {
                 onClick={() => setCategoryModal(true)}
                 className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-white px-3 py-2.5 text-[12.5px] font-semibold text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-700"
               >
-                <Plus className="h-4 w-4" />
-                New category
-              </button>
+                <Plus className="h-4 w-4" />{t("New category")}</button>
             </div>
 
             <DataTable
@@ -288,7 +283,7 @@ export default function Expenses() {
                 {
                   key: 'category',
                   header: 'Category',
-                  cell: (expense) => <span className="text-[12px] text-slate-700">{expense.category_name}</span>,
+                  cell: (expense) => <span className="text-[12px] text-slate-700">{t(expense.category_name)}</span>,
                 },
                 {
                   key: 'items',
@@ -296,12 +291,11 @@ export default function Expenses() {
                   cell: (expense) => (
                     <div className="max-w-[220px]">
                       <p className="truncate text-[12px] text-slate-700">
-                        {(expense.items || [])[0]?.name || 'No item'}
+                        {(expense.items || [])[0]?.name || t('No item')}
                         {(expense.items || []).length > 1 ? ` +${expense.items.length - 1}` : ''}
                       </p>
                       <p className="text-[10.5px] text-slate-400">
-                        {(expense.items || []).reduce((n, item) => n + (Number(item.qty) || 0), 0)} qty
-                      </p>
+                        {(expense.items || []).reduce((n, item) => n + (Number(item.qty) || 0), 0)}{' '}{t("qty")}</p>
                     </div>
                   ),
                 },
@@ -326,7 +320,7 @@ export default function Expenses() {
                         type="button"
                         onClick={() => navigate(`/expenses/${expense.id}/edit`)}
                         className="btn-icon h-7 w-7"
-                        aria-label={`Edit ${expense.voucher_no}`}
+                        aria-label={t('Edit {name}').replace('{name}', expense.voucher_no)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -334,7 +328,7 @@ export default function Expenses() {
                         type="button"
                         onClick={() => duplicate(expense)}
                         className="btn-icon h-7 w-7"
-                        aria-label={`Duplicate ${expense.voucher_no}`}
+                        aria-label={t('Duplicate {name}').replace('{name}', expense.voucher_no)}
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
@@ -342,7 +336,7 @@ export default function Expenses() {
                         type="button"
                         onClick={() => setDeleting(expense)}
                         className="btn-icon h-7 w-7 hover:!bg-rose-50 hover:!text-rose-600"
-                        aria-label={`Delete ${expense.voucher_no}`}
+                        aria-label={t('Delete {name}').replace('{name}', expense.voucher_no)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -354,8 +348,8 @@ export default function Expenses() {
               empty={
                 <EmptyState
                   icon={SearchX}
-                  title="No expense vouchers match"
-                  description="Clear the filters or record a new expense voucher."
+                  title={t("No expense vouchers match")}
+                  description={t("Clear the filters or record a new expense voucher.")}
                   actionLabel="Add Expenses"
                   onAction={() => navigate('/expenses/new')}
                   compact
@@ -368,7 +362,7 @@ export default function Expenses() {
               onChange={page.setPage}
               total={page.total}
               pageSize={10}
-              label="vouchers"
+              label={t("vouchers")}
             />
           </>
         ) : (
@@ -381,7 +375,7 @@ export default function Expenses() {
                   cell: (item) => (
                     <div>
                       <p className="text-[12.5px] font-semibold text-slate-900">{item.name}</p>
-                      <p className="text-[10.5px] text-slate-400">{item.category_name}</p>
+                      <p className="text-[10.5px] text-slate-400">{t(item.category_name)}</p>
                     </div>
                   ),
                 },
@@ -409,8 +403,8 @@ export default function Expenses() {
               empty={
                 <EmptyState
                   icon={SearchX}
-                  title="No billed items match"
-                  description="Expense line items appear here once a voucher is saved."
+                  title={t("No billed items match")}
+                  description={t("Expense line items appear here once a voucher is saved.")}
                   compact
                 />
               }
@@ -421,7 +415,7 @@ export default function Expenses() {
               onChange={itemPage.setPage}
               total={itemPage.total}
               pageSize={12}
-              label="items"
+              label={t("items")}
             />
           </>
         )}
@@ -430,26 +424,22 @@ export default function Expenses() {
       <Modal
         open={categoryModal}
         onClose={() => setCategoryModal(false)}
-        title="Add expense category"
-        description="Categories group vouchers for the expense report and category totals."
+        title={t("Add expense category")}
+        description={t("Categories group vouchers for the expense report and category totals.")}
         size="sm"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setCategoryModal(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={saveCategory}>
-              Add category
-            </Button>
+            <Button variant="ghost" onClick={() => setCategoryModal(false)}>{t("Cancel")}</Button>
+            <Button variant="primary" onClick={saveCategory}>{t("Add category")}</Button>
           </>
         }
       >
         <Input
-          label="Category name"
+          label={t("Category name")}
           required
           value={categoryName}
           onChange={(e) => setCategoryName(e.target.value)}
-          placeholder="e.g. Electricity, Rent, Petrol"
+          placeholder={t("e.g. Electricity, Rent, Petrol")}
           error={categoryError}
           autoFocus
         />
@@ -459,9 +449,9 @@ export default function Expenses() {
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         onConfirm={confirmDelete}
-        title={`Delete ${deleting?.voucher_no || 'this voucher'}?`}
-        description="The expense voucher and its category totals will be removed. This cannot be undone."
-        confirmLabel="Delete voucher"
+        title={t('Delete {name}?').replace('{name}', deleting?.voucher_no || t('this voucher'))}
+        description={t("The expense voucher and its category totals will be removed. This cannot be undone.")}
+        confirmLabel={t("Delete voucher")}
       />
     </div>
   )

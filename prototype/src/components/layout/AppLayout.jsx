@@ -3,18 +3,15 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { AlertCircle } from 'lucide-react'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
-import ConfirmDialog from '../common/ConfirmDialog.jsx'
 import { useAppStore } from '../../store/useAppStore.js'
-import { useCartStore } from '../../store/useCartStore.js'
-import { useToast } from '../../context/ToastContext.jsx'
+import { setLanguage, t } from '../../utils/language.js'
 
 export default function AppLayout() {
   const [navOpen, setNavOpen] = useState(false)
-  const [resetOpen, setResetOpen] = useState(false)
   const location = useLocation()
-  const toast = useToast()
   const storageError = useAppStore((s) => s.storageError)
-  const resetDemo = useAppStore((s) => s.resetDemo)
+  const language = useAppStore((s) => s.settings.language || 'en')
+  setLanguage(language)
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -26,10 +23,6 @@ export default function AppLayout() {
       <Sidebar
         open={navOpen}
         onClose={() => setNavOpen(false)}
-        onResetDemo={() => {
-          setNavOpen(false)
-          setResetOpen(true)
-        }}
       />
 
       {navOpen ? (
@@ -55,30 +48,10 @@ export default function AppLayout() {
         </main>
 
         <footer className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 pb-6 pt-2 text-[10.5px] text-slate-400 lg:px-6">
-          <p>
-            Frontend prototype · demo data in LocalStorage · not a production database
-          </p>
-          <p className="num">v1.0.0</p>
+          <p>{t('Store data is saved locally in this browser.', language)}</p>
+          <p className="num">{t("v1.0.0")}</p>
         </footer>
       </div>
-
-      <ConfirmDialog
-        open={resetOpen}
-        onClose={() => setResetOpen(false)}
-        title="Reset all data to the demo sample?"
-        description="Every product, bill, purchase, return and setting will be replaced with the built-in sample dataset. Export a JSON backup from Settings first if you need to keep anything."
-        confirmLabel="Reset demo data"
-        onConfirm={() => {
-          const res = resetDemo()
-          useCartStore.getState().clear()
-          setResetOpen(false)
-          if (!res.ok) {
-            toast.error('Demo data loaded in memory only', res.error)
-            return
-          }
-          toast.success('Demo data restored', '100 products and sample billing history are back.')
-        }}
-      />
     </div>
   )
 }

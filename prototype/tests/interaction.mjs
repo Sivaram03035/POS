@@ -231,6 +231,20 @@ function setSelect(el, value) {
   flush()
 }
 
+function pickExistingCustomer(customer = useAppStore.getState().customers[0]) {
+  assert.ok(customer, 'the demo seed needs a customer')
+  const nameInput = findInput('customer name')
+  if (!nameInput) {
+    act(() => useCartStore.getState().setCustomer(customer.id))
+    flush()
+    return
+  }
+  setInput(nameInput, customer.name)
+  const match = byText('button', 'Select')
+  assert.ok(match, 'an existing customer match should be listed')
+  click(match, 'customer match')
+}
+
 async function go(hash) {
   await act(async () => {
     window.location.hash = hash
@@ -286,6 +300,7 @@ await test('the sidebar lists every module', () => {
     'Items',
     'Business Dashboard',
     'Reports',
+    'Profit & Loss',
     'Sale',
     'Purchase',
     'Expense',
@@ -298,6 +313,23 @@ await test('the sidebar lists every module', () => {
   ].forEach((label) => {
     assert.ok(navText.includes(label), `sidebar is missing "${label}"`)
   })
+})
+
+await test('the top bar switches the shell between English and Tamil', () => {
+  // The accessible label itself is translated, so locate the control by its
+  // Tamil option instead of the English aria-label.
+  const languageSelect = () =>
+    all('select').find((select) =>
+      Array.from(select.options || []).some((option) => option.textContent === 'தமிழ்'),
+    )
+  const language = languageSelect()
+  assert.ok(language, 'the top bar should offer a language selector')
+  setSelect(language, 'ta')
+  assert.ok(text().includes('பில்லிங் / விற்பனை'), 'Tamil should translate the current page title')
+  assert.ok(text().includes('பொருள் பட்டியல்'), 'Tamil should translate page actions beyond the shell')
+  assert.equal(useAppStore.getState().settings.language, 'ta', 'the language preference should be persisted in settings')
+  setSelect(languageSelect(), 'en')
+  assert.ok(text().includes('Billing / POS'), 'English should remain selectable')
 })
 
 section('Billing')
@@ -325,7 +357,50 @@ await test('a barcode typed into the search box is added on Enter (USB scanner)'
   assert.ok(items.some((i) => i.productId === firstProduct.id), 'the scanned product should be in the cart')
 })
 
+await test('billing can match an existing customer by name and create an unmatched customer', async () => {
+  await go('#/billing')
+  const existing = useAppStore.getState().customers[0]
+  pickExistingCustomer(existing)
+  assert.equal(useCartStore.getState().customerId, existing.id, 'the matching customer should be assigned')
+
+  click(byText('button', 'Change'), 'change customer')
+  const nameInput = findInput('customer name')
+  setInput(nameInput, 'New Interaction Customer')
+  setInput(findInput('98400'), '9876543210')
+  setInput(findInput('neighbourhood'), 'Chennai')
+  click(byText('button', 'Add as new customer'), 'Add as new customer')
+  const created = useAppStore.getState().customers.find((customer) => customer.name === 'New Interaction Customer')
+  assert.ok(created, 'a customer with no match should be added')
+  assert.equal(created.area, 'Chennai')
+  assert.equal(useCartStore.getState().customerId, created.id, 'the new customer should be selected for billing')
+})
+
+await test('billing cannot proceed without a customer', async () => {
+  await go('#/billing')
+  act(() => useCartStore.getState().clear())
+  act(() => useCartStore.getState().add(firstProduct))
+  const payButton = byText('button', 'Take payment')
+  assert.ok(payButton.disabled, 'payment must remain disabled until a customer is selected')
+  act(() => useCartStore.getState().clear())
+})
+
+await test('the sale store rejects direct bills without an assigned customer', () => {
+  const state = useAppStore.getState()
+  const product = state.products.find((item) => item.stock > 0)
+  const before = state.sales.length
+  const result = state.recordSale({
+    lines: [{ productId: product.id, product, qty: 1 }],
+    customerId: null,
+    payment: { method: 'cash', received: product.selling_price },
+    clientId: `missing-customer-${Date.now()}`,
+  })
+  assert.equal(result.ok, false, 'the store must reject an unlinked bill')
+  assert.equal(useAppStore.getState().sales.length, before, 'the rejected bill must not be recorded')
+})
+
 await test('paying in cash records the sale, reduces stock and advances the invoice number', () => {
+  act(() => useCartStore.getState().add(firstProduct))
+  pickExistingCustomer()
   const store = useAppStore.getState()
   const salesBefore = store.sales.length
   const stockBefore = store.products.find((p) => p.id === firstProduct.id).stock
@@ -396,6 +471,7 @@ await test('payment lets the cashier round the total up or down', async () => {
   await go('#/billing')
   act(() => useCartStore.getState().clear())
   act(() => useCartStore.getState().add(firstProduct))
+  pickExistingCustomer()
   const cart = useCartStore.getState()
   const productsById = new Map(useAppStore.getState().products.map((product) => [product.id, product]))
   const lines = cart.items.map((item) => ({ ...item, product: productsById.get(item.productId) }))
@@ -485,6 +561,7 @@ await test('an overall bill discount is recorded and printed as a percentage', a
   const search = findInput('barcode')
   setInput(search, firstProduct.barcode)
   pressEnter(search)
+  pickExistingCustomer()
 
   const billPct = all('input').find((el) => el.getAttribute('aria-label') === 'Bill discount in percent')
   assert.ok(billPct, 'an overall bill discount box should exist')
@@ -524,7 +601,14 @@ await test('a newly recorded bill appears on the Sale Invoice register', async (
   assert.ok(text().includes(fmtINR(sale.total)), 'the invoice total should be listed')
 })
 
+await test('profit and loss has a separate route and displays a period statement', async () => {
+  await go('#/profit-loss')
+  assert.ok(text().includes('Profit & Loss'), 'the independent profit and loss page should render')
+  assert.ok(text().includes('Net profit / loss'), 'the statement should show bottom-line profit or loss')
+})
+
 await test('the newest bill sits at the top of the register, above the sample data', async () => {
+  await go('#/sale/invoice')
   const sale = useAppStore.getState().sales[useAppStore.getState().sales.length - 1]
   const rows = all('tbody tr')
   assert.ok(rows.length > 0, 'the register should render rows')
@@ -590,6 +674,7 @@ await test('a split payment across two tenders is accepted', async () => {
   const card = byText('button', product.name)
   assert.ok(card, 'the product should be listed')
   click(card, 'product card')
+  pickExistingCustomer()
 
   const salesBefore = useAppStore.getState().sales.length
   click(byText('button', 'Take payment'), 'Take payment')
@@ -750,7 +835,7 @@ await test('a credit sale records an unpaid debt against the chosen customer', a
   const product = products.find((p) => p.stock > 2)
   assert.ok(customer && product, 'the demo seed needs a customer and stocked product')
 
-  setSelect(window.document.querySelector('#cart-customer'), customer.id)
+  pickExistingCustomer(customer)
   const search = findInput('barcode')
   setInput(search, product.barcode)
   pressEnter(search)
@@ -837,6 +922,8 @@ await test('adding a party from the overview puts it in the address book', async
   const name = findInput('party or business name')
   assert.ok(name, 'the party modal needs a name field')
   setInput(name, 'Test Provision Store')
+  setInput(findInput('10-digit mobile'), '9876501234')
+  setInput(findInput('neighbourhood'), 'Chennai')
   click(byText('button', 'Add party'), 'Add party')
   const after = useAppStore.getState()
   assert.equal(after.customers.length, before + 1, 'the customer should be added')
@@ -970,6 +1057,7 @@ await test('charging a mobile bill records a sale and reduces stock', async () =
   assert.ok(picker, 'the till needs a product dropdown')
   assert.ok(Array.from(picker.options).some((option) => option.value === product.id), 'the product should be in the dropdown')
   setSelect(picker, product.id)
+  pickExistingCustomer()
   const charge = byText('button', 'Charge')
   assert.ok(charge, 'the till needs a charge button')
   click(charge, 'Charge')
@@ -995,19 +1083,20 @@ await test('saving settings updates the store name', async () => {
   assert.ok(save, 'the settings form needs a save button')
   click(save, 'Save')
   assert.equal(useAppStore.getState().settings.storeName, 'Test Mart', 'the store name should be saved')
+  assert.ok(document.querySelector('header')?.textContent.includes('Test Mart'), 'the top bar should use the saved store name')
 })
 
-await test('resetting the sample data restores the seeded catalogue', async () => {
-  const reset = byText('button', 'Reset', { exact: true })
-  assert.ok(reset, 'settings needs a reset button')
-  click(reset, 'Reset')
+await test('resetting to sample data replaces the catalogue', async () => {
+  const reset = byText('button', 'Reset sample data', { exact: true })
+  assert.ok(reset, 'settings needs a reset sample data button')
+  click(reset, 'Reset sample data')
 
   // Confirm inside the open dialog — the sidebar has a same-named button.
   const dialog = all('[role="dialog"]').pop()
   assert.ok(dialog, 'a confirmation dialog should ask before resetting')
-  const confirm = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Reset demo data')
+  const confirm = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Reset sample data')
   assert.ok(confirm, 'the dialog needs a reset confirmation')
-  click(confirm, 'Reset demo data')
+  click(confirm, 'Reset sample data')
 
   const after = useAppStore.getState()
   assert.equal(after.products.length, 100, 'the demo catalogue should be back')

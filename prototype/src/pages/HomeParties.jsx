@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -16,312 +16,316 @@ import {
   Upload,
   Users,
   Wallet,
-  X,
-} from 'lucide-react'
-import { useAppStore } from '../store/useAppStore.js'
-import { inCompany } from '../services/expenseService.js'
-import { partyKpis, partyRows, partyTransactionRows } from '../services/partyService.js'
-import { monthTotal } from '../services/financeService.js'
-import { fmtINR, fmtQty, fmtInt, parseMoneyToPaise, rupeesInput } from '../utils/currency.js'
-import { formatDate, formatDateTime } from '../utils/date.js'
-import PageHeader from '../components/common/PageHeader.jsx'
-import Button from '../components/common/Button.jsx'
-import Badge from '../components/common/Badge.jsx'
-import StatCard from '../components/common/StatCard.jsx'
-import SearchInput, { usePagination } from '../components/common/SearchInput.jsx'
-import DataTable from '../components/tables/DataTable.jsx'
-import Pagination from '../components/common/Pagination.jsx'
-import EmptyState from '../components/common/EmptyState.jsx'
-import Modal from '../components/common/Modal.jsx'
-import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
-import { Input, Select, Textarea } from '../components/common/Field.jsx'
-import { useToast } from '../context/ToastContext.jsx'
-import { cx, initials } from '../utils/cx.js'
+  X } from
+'lucide-react';
+import { useAppStore } from '../store/useAppStore.js';
+import { inCompany } from '../services/expenseService.js';
+import { partyKpis, partyRows, partyTransactionRows } from '../services/partyService.js';
+import { monthTotal } from '../services/financeService.js';
+import { fmtINR, fmtQty, fmtInt, parseMoneyToPaise, rupeesInput } from '../utils/currency.js';
+import { formatDate, formatDateTime } from '../utils/date.js';
+import PageHeader from '../components/common/PageHeader.jsx';
+import Button from '../components/common/Button.jsx';
+import Badge from '../components/common/Badge.jsx';
+import StatCard from '../components/common/StatCard.jsx';
+import SearchInput, { usePagination } from '../components/common/SearchInput.jsx';
+import DataTable from '../components/tables/DataTable.jsx';
+import Pagination from '../components/common/Pagination.jsx';
+import EmptyState from '../components/common/EmptyState.jsx';
+import Modal from '../components/common/Modal.jsx';
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
+import { Input, Select, Textarea } from '../components/common/Field.jsx';
+import { useToast } from '../context/ToastContext.jsx';
+import { cx, initials } from '../utils/cx.js';
+import { validateCustomerForm } from '../utils/validation.js';
+import { t } from '../utils/language.js';
 
 const TABS = [
-  { key: 'parties', label: 'Parties' },
-  { key: 'transactions', label: 'Transactions' },
-  { key: 'items', label: 'Items' },
-]
+{ key: 'parties', label: 'Parties' },
+{ key: 'transactions', label: 'Transactions' },
+{ key: 'items', label: 'Items' }];
+
 
 const SAMPLE_CONTACTS = [
-  { name: 'Vasan Provision Store', phone: '9840112233', kind: 'customer' },
-  { name: 'Meena Ravi', phone: '9884455661', kind: 'customer' },
-  { name: 'Kumar Catering Service', phone: '9600123400', kind: 'customer' },
-  { name: 'Noorjahan Fabrics', phone: '9445223344', kind: 'supplier' },
-  { name: 'Sakthi Plastics', phone: '9789001122', kind: 'supplier' },
-]
+{ name: 'Vasan Provision Store', phone: '9840112233', kind: 'customer' },
+{ name: 'Meena Ravi', phone: '9884455661', kind: 'customer' },
+{ name: 'Kumar Catering Service', phone: '9600123400', kind: 'customer' },
+{ name: 'Noorjahan Fabrics', phone: '9445223344', kind: 'supplier' },
+{ name: 'Sakthi Plastics', phone: '9789001122', kind: 'supplier' }];
+
 
 const blankParty = {
   kind: 'customer',
   name: '',
   phone: '',
+  area: '',
   email: '',
   gstin: '',
   address: '',
-  opening_balance: '0',
-}
+  opening_balance: '0'
+};
 
 export default function HomeParties() {
-  const navigate = useNavigate()
-  const toast = useToast()
+  const navigate = useNavigate();
+  const toast = useToast();
 
-  const customers = useAppStore((s) => s.customers)
-  const suppliers = useAppStore((s) => s.suppliers)
-  const sales = useAppStore((s) => s.sales)
-  const purchases = useAppStore((s) => s.purchases)
-  const returns = useAppStore((s) => s.returns)
-  const expenses = useAppStore((s) => s.expenses)
-  const incomes = useAppStore((s) => s.incomes)
-  const products = useAppStore((s) => s.products)
-  const settings = useAppStore((s) => s.settings)
-  const activeCompanyId = useAppStore((s) => s.activeCompanyId)
-  const companies = useAppStore((s) => s.companies)
-  const addParty = useAppStore((s) => s.addParty)
-  const updateParty = useAppStore((s) => s.updateParty)
-  const deleteParty = useAppStore((s) => s.deleteParty)
-  const importParties = useAppStore((s) => s.importParties)
-  const dismissPartiesBanner = useAppStore((s) => s.dismissPartiesBanner)
+  const customers = useAppStore((s) => s.customers);
+  const suppliers = useAppStore((s) => s.suppliers);
+  const sales = useAppStore((s) => s.sales);
+  const purchases = useAppStore((s) => s.purchases);
+  const returns = useAppStore((s) => s.returns);
+  const expenses = useAppStore((s) => s.expenses);
+  const incomes = useAppStore((s) => s.incomes);
+  const products = useAppStore((s) => s.products);
+  const settings = useAppStore((s) => s.settings);
+  const activeCompanyId = useAppStore((s) => s.activeCompanyId);
+  const companies = useAppStore((s) => s.companies);
+  const addParty = useAppStore((s) => s.addParty);
+  const updateParty = useAppStore((s) => s.updateParty);
+  const deleteParty = useAppStore((s) => s.deleteParty);
+  const importParties = useAppStore((s) => s.importParties);
+  const dismissPartiesBanner = useAppStore((s) => s.dismissPartiesBanner);
 
-  const activeCompany = companies.find((c) => c.id === activeCompanyId) || companies[0]
-  const scopedSales = useMemo(() => sales.filter((s) => inCompany(s, activeCompanyId)), [sales, activeCompanyId])
+  const activeCompany = companies.find((c) => c.id === activeCompanyId) || companies[0];
+  const scopedSales = useMemo(() => sales.filter((s) => inCompany(s, activeCompanyId)), [sales, activeCompanyId]);
   const scopedPurchases = useMemo(
     () => purchases.filter((p) => inCompany(p, activeCompanyId)),
-    [purchases, activeCompanyId],
-  )
+    [purchases, activeCompanyId]
+  );
   const scopedReturns = useMemo(
     () => returns.filter((r) => inCompany(r, activeCompanyId)),
-    [returns, activeCompanyId],
-  )
+    [returns, activeCompanyId]
+  );
   const scopedExpenses = useMemo(
     () => expenses.filter((e) => inCompany(e, activeCompanyId)),
-    [expenses, activeCompanyId],
-  )
+    [expenses, activeCompanyId]
+  );
   const scopedIncomes = useMemo(
     () => incomes.filter((i) => inCompany(i, activeCompanyId)),
-    [incomes, activeCompanyId],
-  )
+    [incomes, activeCompanyId]
+  );
 
   const rows = useMemo(
     () =>
-      partyRows({
-        customers,
-        suppliers,
-        sales: scopedSales,
-        purchases: scopedPurchases,
-        returns: scopedReturns,
-        companyId: activeCompanyId,
-      }),
-    [customers, suppliers, scopedSales, scopedPurchases, scopedReturns, activeCompanyId],
-  )
-  const kpis = useMemo(() => partyKpis(rows), [rows])
+    partyRows({
+      customers,
+      suppliers,
+      sales: scopedSales,
+      purchases: scopedPurchases,
+      returns: scopedReturns,
+      companyId: activeCompanyId
+    }),
+    [customers, suppliers, scopedSales, scopedPurchases, scopedReturns, activeCompanyId]
+  );
+  const kpis = useMemo(() => partyKpis(rows), [rows]);
 
-  const now = new Date()
-  const monthSale = monthTotal(scopedSales, 'date', now, 'total')
-  const monthPurchase = monthTotal(scopedPurchases, 'date', now, 'total')
-  const monthExpense = monthTotal(scopedExpenses, 'date', now, 'total')
-  const monthIncome = monthTotal(scopedIncomes, 'date', now, 'amount')
+  const now = new Date();
+  const monthSale = monthTotal(scopedSales, 'date', now, 'total');
+  const monthPurchase = monthTotal(scopedPurchases, 'date', now, 'total');
+  const monthExpense = monthTotal(scopedExpenses, 'date', now, 'total');
+  const monthIncome = monthTotal(scopedIncomes, 'date', now, 'amount');
 
-  const [tab, setTab] = useState('parties')
-  const [query, setQuery] = useState('')
-  const [kind, setKind] = useState('all')
-  const [partyModal, setPartyModal] = useState(false)
-  const [editing, setEditing] = useState(null)
-  const [form, setForm] = useState(blankParty)
-  const [error, setError] = useState('')
-  const [deleting, setDeleting] = useState(null)
-  const [quickOpen, setQuickOpen] = useState(false)
+  const [tab, setTab] = useState('parties');
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState('all');
+  const [partyModal, setPartyModal] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(blankParty);
+  const [error, setError] = useState('');
+  const [deleting, setDeleting] = useState(null);
+  const [quickOpen, setQuickOpen] = useState(false);
 
-  const q = query.trim().toLowerCase()
+  const q = query.trim().toLowerCase();
   const partyList = useMemo(
     () =>
-      rows
-        .filter((row) => kind === 'all' || row.kind === kind)
-        .filter(
-          (row) =>
-            !q ||
-            `${row.name} ${row.phone || ''} ${row.email || ''} ${row.gstin || ''}`
-              .toLowerCase()
-              .includes(q),
-        ),
-    [rows, kind, q],
-  )
+    rows.
+    filter((row) => kind === 'all' || row.kind === kind).
+    filter(
+      (row) =>
+      !q ||
+      `${row.name} ${row.phone || ''} ${row.email || ''} ${row.gstin || ''}`.
+      toLowerCase().
+      includes(q)
+    ),
+    [rows, kind, q]
+  );
 
   const transactions = useMemo(
     () =>
-      partyTransactionRows({
-        sales: scopedSales,
-        purchases: scopedPurchases,
-        returns: scopedReturns,
-        expenses: scopedExpenses,
-        incomes: scopedIncomes,
-        customers,
-        suppliers,
-        companyId: activeCompanyId,
-      }).filter(
-        (row) =>
-          !q ||
-          `${row.type} ${row.ref} ${row.party}`.toLowerCase().includes(q),
-      ),
-    [scopedSales, scopedPurchases, scopedReturns, scopedExpenses, scopedIncomes, customers, suppliers, activeCompanyId, q],
-  )
+    partyTransactionRows({
+      sales: scopedSales,
+      purchases: scopedPurchases,
+      returns: scopedReturns,
+      expenses: scopedExpenses,
+      incomes: scopedIncomes,
+      customers,
+      suppliers,
+      companyId: activeCompanyId
+    }).filter(
+      (row) =>
+      !q ||
+      `${row.type} ${row.ref} ${row.party}`.toLowerCase().includes(q)
+    ),
+    [scopedSales, scopedPurchases, scopedReturns, scopedExpenses, scopedIncomes, customers, suppliers, activeCompanyId, q]
+  );
 
   const itemRows = useMemo(
     () =>
-      products
-        .filter((p) => !q || `${p.name} ${p.category} ${p.barcode} ${p.product_id}`.toLowerCase().includes(q))
-        .map((p) => ({ ...p, stock_value: (Number(p.stock) || 0) * (Number(p.purchase_price) || 0) }))
-        .sort((a, b) => b.stock_value - a.stock_value),
-    [products, q],
-  )
+    products.
+    filter((p) => !q || `${p.name} ${p.category} ${p.barcode} ${p.product_id}`.toLowerCase().includes(q)).
+    map((p) => ({ ...p, stock_value: (Number(p.stock) || 0) * (Number(p.purchase_price) || 0) })).
+    sort((a, b) => b.stock_value - a.stock_value),
+    [products, q]
+  );
 
-  const page = usePagination(partyList, 8)
-  const txPage = usePagination(transactions, 10)
-  const itemPage = usePagination(itemRows, 10)
+  const page = usePagination(partyList, 8);
+  const txPage = usePagination(transactions, 10);
+  const itemPage = usePagination(itemRows, 10);
 
   const openAdd = (presetKind = 'customer') => {
-    setEditing(null)
-    setForm({ ...blankParty, kind: presetKind })
-    setError('')
-    setPartyModal(true)
-  }
+    setEditing(null);
+    setForm({ ...blankParty, kind: presetKind });
+    setError('');
+    setPartyModal(true);
+  };
 
   const openEdit = (row) => {
-    setEditing(row)
+    setEditing(row);
     setForm({
       kind: row.kind,
       name: row.name || '',
       phone: row.phone || '',
+      area: row.area || '',
       email: row.email || '',
       gstin: row.gstin || '',
       address: row.address || '',
-      opening_balance: rupeesInput(row.opening_balance || 0),
-    })
-    setError('')
-    setPartyModal(true)
-  }
+      opening_balance: rupeesInput(row.opening_balance || 0)
+    });
+    setError('');
+    setPartyModal(true);
+  };
 
   const saveParty = () => {
     if (!form.name.trim()) {
-      setError('Party name is required.')
-      return
+      setError('Party name is required.');
+      return;
+    }
+    if (form.kind === 'customer') {
+      const errors = validateCustomerForm(form);
+      const message = errors.name || errors.phone || errors.area || errors.gstin || errors.email;
+      if (message) {
+        setError(message);
+        return;
+      }
     }
     const payload = {
       ...form,
       name: form.name.trim(),
       opening_balance: Math.max(0, parseMoneyToPaise(form.opening_balance)),
-      company_id: editing?.company_id || activeCompanyId,
-    }
+      company_id: editing?.company_id || activeCompanyId
+    };
     if (editing) {
-      updateParty(editing.kind, editing.id, payload)
-      toast.success('Party updated', `${payload.name} saved with its opening balance.`)
+      updateParty(editing.kind, editing.id, payload);
+      toast.success('Party updated', `${payload.name} saved with its opening balance.`);
     } else {
-      addParty(payload)
-      toast.success('Party added', `${payload.name} is ready for billing and payments.`)
+      addParty(payload);
+      toast.success('Party added', `${payload.name} is ready for billing and payments.`);
     }
-    setPartyModal(false)
-  }
+    setPartyModal(false);
+  };
 
   const confirmDelete = () => {
-    if (!deleting) return
-    const result = deleteParty(deleting.kind, deleting.id)
-    setDeleting(null)
+    if (!deleting) return;
+    const result = deleteParty(deleting.kind, deleting.id);
+    setDeleting(null);
     if (!result?.ok) {
-      toast.error('Party not removed', result?.error || 'It has transaction history.')
-      return
+      toast.error('Party not removed', result?.error || 'It has transaction history.');
+      return;
     }
-    toast.success('Party removed', 'The address book has been updated.')
-  }
+    toast.success('Party removed', 'The address book has been updated.');
+  };
 
   const importContacts = () => {
-    const result = importParties(SAMPLE_CONTACTS)
+    const result = importParties(SAMPLE_CONTACTS);
     if (!result.created) {
-      toast.info('Nothing new to import', 'Those contacts are already in your address book.')
-      return
+      toast.info('Nothing new to import', 'Those contacts are already in your address book.');
+      return;
     }
     toast.success(
       `${result.created} ${result.created === 1 ? 'party' : 'parties'} imported`,
-      'Device contacts were added from the sample address book.',
-    )
-  }
+      'Device contacts were added to the address book.'
+    );
+  };
 
   const quickActions = [
-    { label: 'Sale invoice', to: '/billing', icon: ScanBarcode },
-    { label: 'Purchase bill', to: '/purchase/bills', icon: ShoppingBag },
-    { label: 'Expense voucher', to: '/expenses/new', icon: ReceiptText },
-    { label: 'Payment-In', to: '/sale/payment-in', icon: ArrowDownLeft },
-    { label: 'Payment-Out', to: '/purchase/payment-out', icon: ArrowUpRight },
-    { label: 'Other income', to: '/incomes/new', icon: Coins },
-  ]
+  { label: 'Sale invoice', to: '/billing', icon: ScanBarcode },
+  { label: 'Purchase bill', to: '/purchase/bills', icon: ShoppingBag },
+  { label: 'Expense voucher', to: '/expenses/new', icon: ReceiptText },
+  { label: 'Payment-In', to: '/sale/payment-in', icon: ArrowDownLeft },
+  { label: 'Payment-Out', to: '/purchase/payment-out', icon: ArrowUpRight },
+  { label: 'Other income', to: '/incomes/new', icon: Coins }];
+
 
   return (
     <div className="pb-24">
       <PageHeader
-        title="Home & Parties"
+        title={t("Home & Parties")}
         description={`Balances, activity and catalogue for ${activeCompany?.name || 'this business'}. Parties are shared across the workspace.`}
         actions={
-          <>
-            <Button variant="secondary" size="sm" icon={Upload} onClick={importContacts}>
-              Import parties
-            </Button>
-            <Button variant="primary" size="sm" icon={Plus} onClick={() => openAdd('customer')}>
-              New Party
-            </Button>
+        <>
+            <Button variant="secondary" size="sm" icon={Upload} onClick={importContacts}>{t("Import parties")}</Button>
+            <Button variant="primary" size="sm" icon={Plus} onClick={() => openAdd('customer')}>{t("New Party")}</Button>
           </>
         }
       />
 
-      {!settings.partiesBannerDismissed ? (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-3">
+      {!settings.partiesBannerDismissed ?
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-700 ring-1 ring-brand-200">
             <BookUser className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-brand-900">Bring your address book with you</p>
-            <p className="text-[11.5px] leading-snug text-brand-800/70">
-              Import customers and suppliers from device contacts once, then keep balances and activity in one list.
-            </p>
+            <p className="text-[13px] font-semibold text-brand-900">{t("Bring your address book with you")}</p>
+            <p className="text-[11.5px] leading-snug text-brand-800/70">{t("Import customers and suppliers from device contacts once, then keep balances and activity in one list.")}</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" icon={Upload} onClick={importContacts}>
-              Import from device
-            </Button>
+            <Button variant="secondary" size="sm" icon={Upload} onClick={importContacts}>{t("Import from device")}</Button>
             <button
-              type="button"
-              onClick={dismissPartiesBanner}
-              className="btn-icon h-8 w-8 border-transparent bg-transparent"
-              aria-label="Dismiss import banner"
-            >
+            type="button"
+            onClick={dismissPartiesBanner}
+            className="btn-icon h-8 w-8 border-transparent bg-transparent"
+            aria-label={t("Dismiss import banner")}
+          >
               <X className="h-4 w-4" />
             </button>
           </div>
-        </div>
-      ) : null}
+        </div> :
+      null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="You'll Give"
+          label={t("You'll Give")}
           value={fmtINR(kpis.payables)}
           hint={`${kpis.suppliers} suppliers · payables`}
           icon={ArrowUpRight}
           accent="gold"
         />
         <StatCard
-          label="You'll Get"
+          label={t("You'll Get")}
           value={fmtINR(kpis.receivables)}
           hint={`${kpis.customers} customers · receivables`}
           icon={ArrowDownLeft}
           accent="brand"
         />
         <StatCard
-          label="Purchase this month"
+          label={t("Purchase this month")}
           value={fmtINR(monthPurchase)}
           hint={`${scopedPurchases.length} bills on record`}
           icon={ShoppingBag}
           accent="blue"
         />
         <StatCard
-          label="Sale this month"
+          label={t("Sale this month")}
           value={fmtINR(monthSale)}
           hint={`Expenses ${fmtINR(monthExpense)} · Income ${fmtINR(monthIncome)}`}
           icon={Wallet}
@@ -332,60 +336,60 @@ export default function HomeParties() {
       <div className="mt-5 card overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
           <div className="flex rounded-lg bg-slate-100 p-0.5">
-            {TABS.map((entry) => (
-              <button
-                key={entry.key}
-                type="button"
-                onClick={() => setTab(entry.key)}
-                className={cx(
-                  'rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
-                  tab === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500 hover:text-slate-800',
-                )}
-              >
-                {entry.label}
+            {TABS.map((entry) =>
+            <button
+              key={entry.key}
+              type="button"
+              onClick={() => setTab(entry.key)}
+              className={cx(
+                'rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
+                tab === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500 hover:text-slate-800'
+              )}
+            >
+                {t(entry.label)}
               </button>
-            ))}
+            )}
           </div>
 
           <div className="ml-auto flex flex-1 flex-wrap items-center justify-end gap-2">
-            {tab === 'parties' ? (
-              <Select
-                className="!w-auto !py-1.5 text-[12.5px]"
-                value={kind}
-                onChange={(e) => setKind(e.target.value)}
-                aria-label="Filter parties"
-              >
-                <option value="all">All parties</option>
-                <option value="customer">Customers</option>
-                <option value="supplier">Suppliers</option>
-              </Select>
-            ) : null}
+            {tab === 'parties' ?
+            <Select
+              className="!w-auto !py-1.5 text-[12.5px]"
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+              aria-label={t("Filter parties")}
+            >
+                <option value="all">{t("All parties")}</option>
+                <option value="customer">{t("Customers")}</option>
+                <option value="supplier">{t("Suppliers")}</option>
+              </Select> :
+            null}
             <SearchInput
               value={query}
               onChange={setQuery}
-              placeholder={tab === 'items' ? 'Search items…' : tab === 'transactions' ? 'Search transactions…' : 'Search parties…'}
+              placeholder={t(tab === 'items' ? 'Search items…' : tab === 'transactions' ? 'Search transactions…' : 'Search parties…')}
               className="w-full sm:w-64"
             />
           </div>
         </div>
 
-        {tab === 'parties' ? (
-          <>
+        {tab === 'parties' ?
+        <>
             <DataTable
-              columns={[
-                {
-                  key: 'party',
-                  header: 'Party',
-                  cell: (row) => (
-                    <div className="flex items-center gap-2.5">
+            columns={[
+            {
+              key: 'party',
+              header: 'Party',
+              cell: (row) =>
+              <div className="flex items-center gap-2.5">
                       <span
-                        className={cx(
-                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold',
-                          row.kind === 'supplier'
-                            ? 'bg-gold-500/15 text-gold-700'
-                            : 'bg-brand-50 text-brand-700',
-                        )}
-                      >
+                  className={cx(
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold',
+                    row.kind === 'supplier' ?
+                    'bg-gold-500/15 text-gold-700' :
+                    'bg-brand-50 text-brand-700'
+                  )}
+                >
                         {initials(row.name)}
                       </span>
                       <div className="min-w-0">
@@ -395,353 +399,355 @@ export default function HomeParties() {
                         </p>
                       </div>
                     </div>
-                  ),
-                },
-                {
-                  key: 'kind',
-                  header: 'Type',
-                  cell: (row) => (
-                    <Badge tone={row.kind === 'supplier' ? 'gold' : 'green'}>
-                      {row.kind === 'supplier' ? 'Supplier' : 'Customer'}
+
+            },
+            {
+              key: 'kind',
+              header: 'Type',
+              cell: (row) =>
+              <Badge tone={row.kind === 'supplier' ? 'gold' : 'green'}>
+                      {t(row.kind === 'supplier' ? 'Supplier' : 'Customer')}
                     </Badge>
-                  ),
-                },
-                {
-                  key: 'last_activity',
-                  header: 'Last activity',
-                  cell: (row) => (
-                    <span className="text-[12px] text-slate-500">
+
+            },
+            {
+              key: 'last_activity',
+              header: 'Last activity',
+              cell: (row) =>
+              <span className="text-[12px] text-slate-500">
                       {row.last_activity ? formatDate(row.last_activity) : 'No activity yet'}
                     </span>
-                  ),
-                },
-                {
-                  key: 'balance',
-                  header: 'Balance',
-                  align: 'right',
-                  cell: (row) => (
-                    <div className="text-right">
+
+            },
+            {
+              key: 'balance',
+              header: 'Balance',
+              align: 'right',
+              cell: (row) =>
+              <div className="text-right">
                       <p className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(row.balance)}</p>
                       <p
-                        className={cx(
-                          'text-[10.5px] font-semibold',
-                          row.balance_label === "You'll Give"
-                            ? 'text-rose-600'
-                            : row.balance_label === "You'll Get"
-                              ? 'text-brand-700'
-                              : 'text-slate-400',
-                        )}
-                      >
-                        {row.balance_label}
+                  className={cx(
+                    'text-[10.5px] font-semibold',
+                    row.balance_label === "You'll Give" ?
+                    'text-rose-600' :
+                    row.balance_label === "You'll Get" ?
+                    'text-brand-700' :
+                    'text-slate-400'
+                  )}
+                >
+                        {t(row.balance_label)}
                       </p>
                     </div>
-                  ),
-                },
-                {
-                  key: 'actions',
-                  header: '',
-                  align: 'right',
-                  cell: (row) => (
-                    <div className="flex justify-end gap-1">
+
+            },
+            {
+              key: 'actions',
+              header: '',
+              align: 'right',
+              cell: (row) =>
+              <div className="flex justify-end gap-1">
                       <button
-                        type="button"
-                        onClick={() => openEdit(row)}
-                        className="btn-icon h-7 w-7"
-                        aria-label={`Edit ${row.name}`}
-                      >
+                  type="button"
+                  onClick={() => openEdit(row)}
+                  className="btn-icon h-7 w-7"
+                  aria-label={t('Edit {name}').replace('{name}', row.name)}
+                >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                       <button
-                        type="button"
-                        onClick={() => setDeleting(row)}
-                        className="btn-icon h-7 w-7 hover:!bg-rose-50 hover:!text-rose-600"
-                        aria-label={`Delete ${row.name}`}
-                      >
+                  type="button"
+                  onClick={() => setDeleting(row)}
+                  className="btn-icon h-7 w-7 hover:!bg-rose-50 hover:!text-rose-600"
+                  aria-label={t('Delete {name}').replace('{name}', row.name)}
+                >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                  ),
-                },
-              ]}
-              rows={page.pageRows}
-              empty={
-                <EmptyState
-                  icon={Users}
-                  title="No parties match"
-                  description="Add your first customer or supplier to start tracking balances."
-                  actionLabel="New Party"
-                  onAction={() => openAdd('customer')}
-                  compact
-                />
-              }
-            />
-            <Pagination
-              page={page.page}
-              totalPages={page.totalPages}
-              onChange={page.setPage}
-              total={page.total}
-              pageSize={8}
-              label="parties"
-            />
-          </>
-        ) : null}
 
-        {tab === 'transactions' ? (
-          <>
+            }]
+            }
+            rows={page.pageRows}
+            empty={
+            <EmptyState
+              icon={Users}
+              title={t("No parties match")}
+              description={t("Add your first customer or supplier to start tracking balances.")}
+              actionLabel="New Party"
+              onAction={() => openAdd('customer')}
+              compact
+            />
+            }
+          />
+            <Pagination
+            page={page.page}
+            totalPages={page.totalPages}
+            onChange={page.setPage}
+            total={page.total}
+            pageSize={8}
+            label={t("parties")}
+          />
+          </> :
+        null}
+
+        {tab === 'transactions' ?
+        <>
             <DataTable
-              columns={[
-                {
-                  key: 'date',
-                  header: 'Date',
-                  cell: (row) => (
-                    <div>
+            columns={[
+            {
+              key: 'date',
+              header: 'Date',
+              cell: (row) =>
+              <div>
                       <p className="text-[12px] font-medium text-slate-800">{formatDate(row.date)}</p>
                       <p className="text-[10.5px] text-slate-400">{formatDateTime(row.date).split(', ')[1] || ''}</p>
                     </div>
-                  ),
-                },
-                { key: 'type', header: 'Type', cell: (row) => <span className="text-[12px] text-slate-600">{row.type}</span> },
-                {
-                  key: 'ref',
-                  header: 'Voucher',
-                  cell: (row) => <span className="font-mono text-[11.5px] text-slate-700">{row.ref}</span>,
-                },
-                {
-                  key: 'party',
-                  header: 'Party',
-                  cell: (row) => <span className="text-[12px] text-slate-700">{row.party}</span>,
-                },
-                {
-                  key: 'amount',
-                  header: 'Amount',
-                  align: 'right',
-                  cell: (row) => (
-                    <span
-                      className={cx(
-                        'num text-[12.5px] font-semibold',
-                        row.flow === 'in' ? 'text-brand-700' : 'text-slate-800',
-                      )}
-                    >
+
+            },
+            { key: 'type', header: 'Type', cell: (row) => <span className="text-[12px] text-slate-600">{row.type}</span> },
+            {
+              key: 'ref',
+              header: 'Voucher',
+              cell: (row) => <span className="font-mono text-[11.5px] text-slate-700">{row.ref}</span>
+            },
+            {
+              key: 'party',
+              header: 'Party',
+              cell: (row) => <span className="text-[12px] text-slate-700">{t(row.party)}</span>
+            },
+            {
+              key: 'amount',
+              header: 'Amount',
+              align: 'right',
+              cell: (row) =>
+              <span
+                className={cx(
+                  'num text-[12.5px] font-semibold',
+                  row.flow === 'in' ? 'text-brand-700' : 'text-slate-800'
+                )}
+              >
                       {row.flow === 'in' ? '+' : '−'} {fmtINR(row.amount)}
                     </span>
-                  ),
-                },
-              ]}
-              rows={txPage.pageRows}
-              empty={
-                <EmptyState
-                  icon={ReceiptText}
-                  title="No transactions yet"
-                  description="Bills, vouchers and payments will appear here as they are recorded."
-                  compact
-                />
-              }
-            />
-            <Pagination
-              page={txPage.page}
-              totalPages={txPage.totalPages}
-              onChange={txPage.setPage}
-              total={txPage.total}
-              pageSize={10}
-              label="transactions"
-            />
-          </>
-        ) : null}
 
-        {tab === 'items' ? (
-          <>
-            <DataTable
-              columns={[
-                {
-                  key: 'name',
-                  header: 'Item',
-                  cell: (row) => (
-                    <div>
-                      <p className="text-[12.5px] font-semibold text-slate-900">{row.name}</p>
-                      <p className="text-[10.5px] text-slate-400">{row.category} · {row.unit}</p>
-                    </div>
-                  ),
-                },
-                {
-                  key: 'stock',
-                  header: 'Stock',
-                  align: 'right',
-                  cell: (row) => (
-                    <Badge tone={row.stock <= 0 ? 'red' : row.stock <= (row.min_stock || 0) ? 'gold' : 'neutral'}>
-                      {fmtQty(row.stock)} {row.unit}
-                    </Badge>
-                  ),
-                },
-                {
-                  key: 'selling_price',
-                  header: 'Selling price',
-                  align: 'right',
-                  cell: (row) => <span className="num text-[12px] text-slate-700">{fmtINR(row.selling_price)}</span>,
-                },
-                {
-                  key: 'stock_value',
-                  header: 'Stock value',
-                  align: 'right',
-                  cell: (row) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(row.stock_value)}</span>,
-                },
-              ]}
-              rows={itemPage.pageRows}
-              empty={
-                <EmptyState
-                  icon={Package}
-                  title="No items match"
-                  description="Try a different product name, barcode or category."
-                  compact
-                />
-              }
+            }]
+            }
+            rows={txPage.pageRows}
+            empty={
+            <EmptyState
+              icon={ReceiptText}
+              title={t("No transactions yet")}
+              description={t("Bills, vouchers and payments will appear here as they are recorded.")}
+              compact
             />
+            }
+          />
             <Pagination
-              page={itemPage.page}
-              totalPages={itemPage.totalPages}
-              onChange={itemPage.setPage}
-              total={itemPage.total}
-              pageSize={10}
-              label="items"
+            page={txPage.page}
+            totalPages={txPage.totalPages}
+            onChange={txPage.setPage}
+            total={txPage.total}
+            pageSize={10}
+            label={t("transactions")}
+          />
+          </> :
+        null}
+
+        {tab === 'items' ?
+        <>
+            <DataTable
+            columns={[
+            {
+              key: 'name',
+              header: 'Item',
+              cell: (row) =>
+              <div>
+                      <p className="text-[12.5px] font-semibold text-slate-900">{row.name}</p>
+                      <p className="text-[10.5px] text-slate-400">{t(row.category)} · {t(row.unit)}</p>
+                    </div>
+
+            },
+            {
+              key: 'stock',
+              header: 'Stock',
+              align: 'right',
+              cell: (row) =>
+              <Badge tone={row.stock <= 0 ? 'red' : row.stock <= (row.min_stock || 0) ? 'gold' : 'neutral'}>
+                      {fmtQty(row.stock)} {t(row.unit)}
+                    </Badge>
+
+            },
+            {
+              key: 'selling_price',
+              header: 'Selling price',
+              align: 'right',
+              cell: (row) => <span className="num text-[12px] text-slate-700">{fmtINR(row.selling_price)}</span>
+            },
+            {
+              key: 'stock_value',
+              header: 'Stock value',
+              align: 'right',
+              cell: (row) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(row.stock_value)}</span>
+            }]
+            }
+            rows={itemPage.pageRows}
+            empty={
+            <EmptyState
+              icon={Package}
+              title={t("No items match")}
+              description={t("Try a different product name, barcode or category.")}
+              compact
             />
-          </>
-        ) : null}
+            }
+          />
+            <Pagination
+            page={itemPage.page}
+            totalPages={itemPage.totalPages}
+            onChange={itemPage.setPage}
+            total={itemPage.total}
+            pageSize={10}
+            label={t("items")}
+          />
+          </> :
+        null}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur-md lg:left-[248px]">
         <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 px-4 py-2.5 lg:px-6">
-          <Button variant="secondary" size="sm" icon={ShoppingBag} onClick={() => navigate('/purchase/bills')}>
-            Add Purchase
-          </Button>
+          <Button variant="secondary" size="sm" icon={ShoppingBag} onClick={() => navigate('/purchase/bills')}>{t("Add Purchase")}</Button>
           <div className="relative">
             <button
               type="button"
               onClick={() => setQuickOpen((value) => !value)}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-700 text-white shadow-float transition-colors hover:bg-brand-800"
-              aria-label="Quick create"
+              aria-label={t("Quick create")}
               aria-expanded={quickOpen}
             >
               <Plus className={cx('h-5 w-5 transition-transform', quickOpen && 'rotate-45')} />
             </button>
-            {quickOpen ? (
-              <div className="absolute bottom-[calc(100%+8px)] left-1/2 z-10 w-56 -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-white shadow-float">
-                {quickActions.map((action) => (
-                  <button
-                    key={action.to}
-                    type="button"
-                    onClick={() => {
-                      setQuickOpen(false)
-                      navigate(action.to)
-                    }}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12.5px] text-slate-700 hover:bg-slate-50"
-                  >
+            {quickOpen ?
+            <div className="absolute bottom-[calc(100%+8px)] left-1/2 z-10 w-56 -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-white shadow-float">
+                {quickActions.map((action) =>
+              <button
+                key={action.to}
+                type="button"
+                onClick={() => {
+                  setQuickOpen(false);
+                  navigate(action.to);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12.5px] text-slate-700 hover:bg-slate-50"
+              >
                     <action.icon className="h-3.5 w-3.5 text-slate-400" />
-                    {action.label}
+                    {t(action.label)}
                   </button>
-                ))}
+              )}
                 <button
-                  type="button"
-                  onClick={() => {
-                    setQuickOpen(false)
-                    openAdd('customer')
-                  }}
-                  className="flex w-full items-center gap-2 border-t border-line px-3 py-2 text-left text-[12.5px] font-semibold text-brand-700 hover:bg-brand-50"
-                >
-                  <Users className="h-3.5 w-3.5" />
-                  New party
-                </button>
-              </div>
-            ) : null}
+                type="button"
+                onClick={() => {
+                  setQuickOpen(false);
+                  openAdd('customer');
+                }}
+                className="flex w-full items-center gap-2 border-t border-line px-3 py-2 text-left text-[12.5px] font-semibold text-brand-700 hover:bg-brand-50"
+              >
+                  <Users className="h-3.5 w-3.5" />{t("New party")}</button>
+              </div> :
+            null}
           </div>
-          <Button variant="gold" size="sm" icon={ScanBarcode} onClick={() => navigate('/billing')}>
-            Add Sale
-          </Button>
+          <Button variant="gold" size="sm" icon={ScanBarcode} onClick={() => navigate('/billing')}>{t("Add Sale")}</Button>
         </div>
       </div>
 
       <Modal
         open={partyModal}
         onClose={() => setPartyModal(false)}
-        title={editing ? 'Edit party' : 'New party'}
-        description="One address book for customers and suppliers. Opening balance is what they already owe or you already owe."
+        title={t(editing ? 'Edit party' : 'New party')}
+        description={t("One address book for customers and suppliers. Opening balance is what they already owe or you already owe.")}
         footer={
-          <>
-            <Button variant="ghost" onClick={() => setPartyModal(false)}>
-              Cancel
-            </Button>
+        <>
+            <Button variant="ghost" onClick={() => setPartyModal(false)}>{t("Cancel")}</Button>
             <Button variant="primary" onClick={saveParty}>
-              {editing ? 'Save changes' : 'Add party'}
+              {t(editing ? 'Save changes' : 'Add party')}
             </Button>
           </>
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <p className="label">Party type</p>
+            <p className="label">{t("Party type")}</p>
             <div className="flex rounded-lg bg-slate-100 p-0.5">
               {[
-                { key: 'customer', label: 'Customer' },
-                { key: 'supplier', label: 'Supplier' },
-              ].map((entry) => (
-                <button
-                  key={entry.key}
-                  type="button"
-                  onClick={() => setForm({ ...form, kind: entry.key })}
-                  className={cx(
-                    'flex-1 rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
-                    form.kind === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500',
-                  )}
-                >
-                  {entry.label}
+              { key: 'customer', label: 'Customer' },
+              { key: 'supplier', label: 'Supplier' }].
+              map((entry) =>
+              <button
+                key={entry.key}
+                type="button"
+                onClick={() => setForm({ ...form, kind: entry.key })}
+                className={cx(
+                  'flex-1 rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
+                  form.kind === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500'
+                )}
+              >
+                  {t(entry.label)}
                 </button>
-              ))}
+              )}
             </div>
           </div>
           <Input
-            label="Name"
+            label={t("Name")}
             required
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder="Party or business name"
+            placeholder={t("Party or business name")}
             wrapperClassName="sm:col-span-2"
           />
           <Input
-            label="Phone"
+            label={t("Phone")}
+            required={form.kind === 'customer'}
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            placeholder="10-digit mobile"
+            placeholder={t("10-digit mobile")}
           />
+          {form.kind === 'customer' ?
           <Input
-            label="Email"
+            label={t("Area")}
+            required
+            value={form.area}
+            onChange={(e) => setForm({ ...form, area: e.target.value })}
+            placeholder={t("Neighbourhood / area")}
+          /> :
+          null}
+          <Input
+            label={t("Email")}
             type="email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
-            placeholder="name@business.in"
+            placeholder={t("name@business.in")}
           />
           <Input
-            label="GSTIN"
+            label={t("GSTIN")}
             value={form.gstin}
             onChange={(e) => setForm({ ...form, gstin: e.target.value.toUpperCase() })}
-            placeholder="33AAAAA0000A1Z5"
+            placeholder={t("33AAAAA0000A1Z5")}
           />
           <Input
-            label="Opening balance (₹)"
+            label={t("Opening balance (₹)")}
             inputMode="decimal"
             value={form.opening_balance}
             onChange={(e) => setForm({ ...form, opening_balance: e.target.value })}
             placeholder="0"
           />
           <Textarea
-            label="Address"
+            label={t("Address")}
             rows={2}
             value={form.address}
             onChange={(e) => setForm({ ...form, address: e.target.value })}
             wrapperClassName="sm:col-span-2"
           />
-          {error ? (
-            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700 sm:col-span-2">
+          {error ?
+          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700 sm:col-span-2">
               {error}
-            </p>
-          ) : null}
+            </p> :
+          null}
         </div>
       </Modal>
 
@@ -750,9 +756,9 @@ export default function HomeParties() {
         onClose={() => setDeleting(null)}
         onConfirm={confirmDelete}
         title={`Remove ${deleting?.name || 'this party'}?`}
-        description="Parties with bills, purchases or returns cannot be removed. Their history is always kept."
-        confirmLabel="Remove party"
+        description={t("Parties with bills, purchases or returns cannot be removed. Their history is always kept.")}
+        confirmLabel={t("Remove party")}
       />
-    </div>
-  )
+    </div>);
+
 }

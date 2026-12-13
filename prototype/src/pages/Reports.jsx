@@ -49,6 +49,7 @@ import EmptyState from '../components/common/EmptyState.jsx'
 import SearchInput from '../components/common/SearchInput.jsx'
 import { cx } from '../utils/cx.js'
 import { useToast } from '../context/ToastContext.jsx'
+import { t } from '../utils/language.js'
 
 const COLORS = ['#1f7565', '#c99a3c', '#3b82a0', '#a8556f', '#6b7f5a', '#8a6d3b', '#546a7b']
 
@@ -204,19 +205,13 @@ export default function Reports() {
   return (
     <div>
       <PageHeader
-        title="Reports"
-        description="Sales, GST, margin and category performance for any date range — all computed from the bills stored in this browser."
+        title={t("Reports")}
+        description={t("Sales, GST, margin and category performance for any date range — all computed from the bills stored in this browser.")}
         actions={
           <>
-            <Button variant="secondary" size="sm" icon={Download} onClick={() => { exportSales(filtered, customers); toast.success('Sales exported', `${filtered.length} bills downloaded.`) }}>
-              Sales Excel
-            </Button>
-            <Button variant="secondary" size="sm" icon={Download} onClick={() => { exportDailySales(filtered); toast.success('Daily summary exported', 'Excel file downloaded.') }}>
-              Daily Excel
-            </Button>
-            <Button variant="primary" size="sm" icon={BarChart3} onClick={exportWorkbook}>
-              Full report
-            </Button>
+            <Button variant="secondary" size="sm" icon={Download} onClick={() => { exportSales(filtered, customers); toast.success('Sales exported', `${filtered.length} bills downloaded.`) }}>{t("Sales Excel")}</Button>
+            <Button variant="secondary" size="sm" icon={Download} onClick={() => { exportDailySales(filtered); toast.success('Daily summary exported', 'Excel file downloaded.') }}>{t("Daily Excel")}</Button>
+            <Button variant="primary" size="sm" icon={BarChart3} onClick={exportWorkbook}>{t("Full report")}</Button>
           </>
         }
       />
@@ -225,21 +220,21 @@ export default function Reports() {
         {[
           { key: 'overview', label: 'Overview', icon: BarChart3 },
           { key: 'items', label: 'Item sales', icon: PackageSearch },
-        ].map((t) => (
+        ].map((item) => (
           <button
-            key={t.key}
+            key={item.key}
             type="button"
-            onClick={() => setTab(t.key)}
+            onClick={() => setTab(item.key)}
             className={cx(
               'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors',
-              tab === t.key
+              tab === item.key
                 ? 'border-brand-700 bg-brand-700 text-white'
                 : 'border-line bg-white text-slate-600 hover:bg-slate-50',
             )}
-            aria-pressed={tab === t.key}
+            aria-pressed={tab === item.key}
           >
-            <t.icon className="h-3.5 w-3.5" />
-            {t.label}
+            <item.icon className="h-3.5 w-3.5" />
+            {t(item.label)}
           </button>
         ))}
       </div>
@@ -247,22 +242,22 @@ export default function Reports() {
       {tab === 'items' ? (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <StatCard label="Units sold" value={fmtQty(itemTotals.qty)} icon={PackageSearch} accent="blue" hint={`${itemTotals.items} products sold`} />
-            <StatCard label="Item sales" value={fmtINRCompact(itemTotals.revenue)} icon={IndianRupee} hint={`${summary.bills} bills in range`} />
-            <StatCard label="Item discounts" value={fmtINRCompact(itemTotals.discount)} icon={Percent} accent="gold" hint="Line-level reductions" />
-            <StatCard label="Gross profit" value={fmtINRCompact(itemTotals.profit)} icon={TrendingUp} accent="brand" hint={`${itemTotals.margin}% margin`} />
+            <StatCard label={t("Units sold")} value={fmtQty(itemTotals.qty)} icon={PackageSearch} accent="blue" hint={`${itemTotals.items} products sold`} />
+            <StatCard label={t("Item sales")} value={fmtINRCompact(itemTotals.revenue)} icon={IndianRupee} hint={`${summary.bills} bills in range`} />
+            <StatCard label={t("Item discounts")} value={fmtINRCompact(itemTotals.discount)} icon={Percent} accent="gold" hint={t("Line-level reductions")} />
+            <StatCard label={t("Gross profit")} value={fmtINRCompact(itemTotals.profit)} icon={TrendingUp} accent="brand" hint={`${itemTotals.margin}% margin`} />
           </div>
 
           <div className="card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
               <div>
-                <h3 className="text-[14px] font-semibold text-slate-900">Item sales report</h3>
-                <p className="text-[11.5px] text-slate-500">Units, revenue and margin for every product sold in the selected range</p>
+                <h3 className="text-[14px] font-semibold text-slate-900">{t("Item sales report")}</h3>
+                <p className="text-[11.5px] text-slate-500">{t("Units, revenue and margin for every product sold in the selected range")}</p>
               </div>
               <SearchInput
                 value={itemQuery}
                 onChange={setItemQuery}
-                placeholder="Search item, SKU or category…"
+                placeholder={t("Search item, SKU or category…")}
                 className="w-full sm:w-72"
               />
             </div>
@@ -278,15 +273,15 @@ export default function Reports() {
                 <table className="table-shell">
                   <thead>
                     <tr>
-                      <th>Item</th>
-                      <th className="text-center">Bills</th>
-                      <th className="text-center">Units</th>
-                      <th className="text-right">Discount</th>
-                      <th className="text-right">Tax</th>
-                      <th className="text-right">Revenue</th>
-                      <th className="text-right">Profit</th>
-                      <th className="text-right">Margin</th>
-                      <th className="text-right">Share</th>
+                      <th>{t("Item")}</th>
+                      <th className="text-center">{t("Bills")}</th>
+                      <th className="text-center">{t("Units")}</th>
+                      <th className="text-right">{t("Discount")}</th>
+                      <th className="text-right">{t("Tax")}</th>
+                      <th className="text-right">{t("Revenue")}</th>
+                      <th className="text-right">{t("Profit")}</th>
+                      <th className="text-right">{t("Margin")}</th>
+                      <th className="text-right">{t("Share")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -294,7 +289,7 @@ export default function Reports() {
                       <tr key={row.productId}>
                         <td>
                           <p className="text-[12px] font-medium text-slate-800">{row.name}</p>
-                          <p className="text-[10px] text-slate-400">{row.category} · {row.sku}</p>
+                          <p className="text-[10px] text-slate-400">{t(row.category)} · {row.sku}</p>
                         </td>
                         <td className="num text-center text-[11.5px] text-slate-500">{row.bills}</td>
                         <td className="num text-center text-[11.5px]">{fmtQty(row.qty)}</td>
@@ -311,7 +306,7 @@ export default function Reports() {
                   </tbody>
                   <tfoot>
                     <tr className="border-t border-line bg-slate-50/60 font-semibold">
-                      <td className="text-[12px]">Range total</td>
+                      <td className="text-[12px]">{t("Range total")}</td>
                       <td className="text-center text-[11.5px]">{summary.bills}</td>
                       <td className="num text-center text-[11.5px]">{fmtQty(itemTotals.qty)}</td>
                       <td className="num text-right text-[11.5px]">{itemTotals.discount ? `−${fmtINR(itemTotals.discount)}` : '—'}</td>
@@ -341,34 +336,34 @@ export default function Reports() {
                 preset === p.key ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-slate-600 hover:bg-slate-50',
               )}
             >
-              {p.label}
+              {t(p.label)}
             </button>
           ))}
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <label className="text-[11px] font-medium text-slate-500" htmlFor="report-from">From</label>
+          <label className="text-[11px] font-medium text-slate-500" htmlFor="report-from">{t("From")}</label>
           <input id="report-from" type="date" className="input input-sm w-auto" value={from} onChange={(e) => { setFrom(e.target.value); setPreset('custom') }} />
-          <label className="text-[11px] font-medium text-slate-500" htmlFor="report-to">To</label>
+          <label className="text-[11px] font-medium text-slate-500" htmlFor="report-to">{t("To")}</label>
           <input id="report-to" type="date" className="input input-sm w-auto" value={to} onChange={(e) => { setTo(e.target.value); setPreset('custom') }} />
           <span className="rounded-md bg-slate-100 px-2 py-1 text-[10.5px] font-medium text-slate-500">
-            {summary.bills} bills{rangeReturns.length ? ` · ${rangeReturns.length} returns` : ''}
+            {summary.bills}{' '}{t("bills")}{rangeReturns.length ? t(` · ${rangeReturns.length} returns`) : ''}
           </span>
         </div>
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <StatCard
-          label="Revenue"
+          label={t("Revenue")}
           value={fmtINRCompact(summary.revenue)}
           icon={IndianRupee}
           hint={refunds ? `${fmtINR(summary.revenue)} billed · net ${fmtINR(summary.revenue - refunds)}` : `${fmtINR(summary.revenue)} incl. GST`}
         />
-        <StatCard label="Bills" value={fmtQty(summary.bills)} icon={ReceiptText} accent="blue" hint={`Avg ${fmtINR(summary.avgBill)}`} />
-        <StatCard label="Taxable value" value={fmtINRCompact(summary.taxable)} icon={Wallet} accent="slate" hint={`GST ${fmtINR(summary.tax)}`} />
-        <StatCard label="Discounts" value={fmtINRCompact(summary.discount)} icon={Percent} accent="gold" hint="Item + bill level" />
-        <StatCard label="Gross profit" value={fmtINRCompact(summary.profit)} icon={TrendingUp} accent="brand" hint={`${summary.margin}% margin`} />
+        <StatCard label={t("Bills")} value={fmtQty(summary.bills)} icon={ReceiptText} accent="blue" hint={`Avg ${fmtINR(summary.avgBill)}`} />
+        <StatCard label={t("Taxable value")} value={fmtINRCompact(summary.taxable)} icon={Wallet} accent="slate" hint={`GST ${fmtINR(summary.tax)}`} />
+        <StatCard label={t("Discounts")} value={fmtINRCompact(summary.discount)} icon={Percent} accent="gold" hint={t("Item + bill level")} />
+        <StatCard label={t("Gross profit")} value={fmtINRCompact(summary.profit)} icon={TrendingUp} accent="brand" hint={`${summary.margin}% margin`} />
         <StatCard
-          label="Peak hour"
+          label={t("Peak hour")}
           value={peakHour?.label || '—'}
           icon={CalendarRange}
           accent="rose"
@@ -380,9 +375,9 @@ export default function Reports() {
         <div className="card">
           <EmptyState
             icon={BarChart3}
-            title="No sales in this date range"
-            description="Pick a wider range or record a bill to populate the reports."
-            action={<Button variant="secondary" size="sm" onClick={() => applyPreset('all')}>Show all time</Button>}
+            title={t("No sales in this date range")}
+            description={t("Pick a wider range or record a bill to populate the reports.")}
+            action={<Button variant="secondary" size="sm" onClick={() => applyPreset('all')}>{t("Show all time")}</Button>}
           />
         </div>
       ) : (
@@ -391,13 +386,13 @@ export default function Reports() {
             <div className="card xl:col-span-2">
               <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
                 <div>
-                  <h3 className="text-[14px] font-semibold text-slate-900">Daily revenue</h3>
-                  <p className="text-[11.5px] text-slate-500">Up to the last 45 selling days in range</p>
+                  <h3 className="text-[14px] font-semibold text-slate-900">{t("Daily revenue")}</h3>
+                  <p className="text-[11.5px] text-slate-500">{t("Up to the last 45 selling days in range")}</p>
                 </div>
                 <div className="text-right">
                   <p className="num text-[13px] font-semibold text-slate-900">{fmtINR(summary.revenue)}</p>
                   <p className="text-[10.5px] text-slate-500">
-                    {bestDay ? `Best day ${bestDay.date.slice(8, 10)}/${bestDay.date.slice(5, 7)} · ${fmtINR(bestDay.revenue)}` : ''}
+                    {bestDay ? t(`Best day ${bestDay.date.slice(8, 10)}/${bestDay.date.slice(5, 7)} · ${fmtINR(bestDay.revenue)}`) : ''}
                   </p>
                 </div>
               </div>
@@ -422,8 +417,8 @@ export default function Reports() {
 
             <div className="card">
               <div className="border-b border-line px-4 py-3">
-                <h3 className="text-[14px] font-semibold text-slate-900">Payment mix</h3>
-                <p className="text-[11.5px] text-slate-500">Split bills counted per tender</p>
+                <h3 className="text-[14px] font-semibold text-slate-900">{t("Payment mix")}</h3>
+                <p className="text-[11.5px] text-slate-500">{t("Split bills counted per tender")}</p>
               </div>
               <div className="px-4 py-3">
                 <div className="h-[150px]">
@@ -442,7 +437,7 @@ export default function Reports() {
                   {payments.map((p, i) => (
                     <div key={p.key} className="flex items-center gap-2 text-[12px]">
                       <span className="h-2 w-2 rounded-full" style={{ background: COLORS[i % COLORS.length] }} />
-                      <span className="flex-1 text-slate-600">{p.label}</span>
+                      <span className="flex-1 text-slate-600">{t(p.label)}</span>
                       <span className="num font-semibold text-slate-900">{fmtINR(p.amount)}</span>
                       <span className="w-9 text-right text-[10.5px] text-slate-400">{p.pct}%</span>
                     </div>
@@ -455,8 +450,8 @@ export default function Reports() {
           <div className="grid gap-4 xl:grid-cols-2">
             <div className="card">
               <div className="border-b border-line px-4 py-3">
-                <h3 className="text-[14px] font-semibold text-slate-900">Monthly trend</h3>
-                <p className="text-[11.5px] text-slate-500">Last six months in range</p>
+                <h3 className="text-[14px] font-semibold text-slate-900">{t("Monthly trend")}</h3>
+                <p className="text-[11.5px] text-slate-500">{t("Last six months in range")}</p>
               </div>
               <div className="h-[240px] px-2 pb-2 pt-4">
                 <ResponsiveContainer width="100%" height="100%">
@@ -473,8 +468,8 @@ export default function Reports() {
 
             <div className="card">
               <div className="border-b border-line px-4 py-3">
-                <h3 className="text-[14px] font-semibold text-slate-900">Revenue by hour</h3>
-                <p className="text-[11.5px] text-slate-500">Helps plan counter staffing</p>
+                <h3 className="text-[14px] font-semibold text-slate-900">{t("Revenue by hour")}</h3>
+                <p className="text-[11.5px] text-slate-500">{t("Helps plan counter staffing")}</p>
               </div>
               <div className="h-[240px] px-2 pb-2 pt-4">
                 <ResponsiveContainer width="100%" height="100%">
@@ -493,8 +488,8 @@ export default function Reports() {
           <div className="grid gap-4 xl:grid-cols-2">
             <div className="card">
               <div className="border-b border-line px-4 py-3">
-                <h3 className="text-[14px] font-semibold text-slate-900">Category performance</h3>
-                <p className="text-[11.5px] text-slate-500">Revenue share by department</p>
+                <h3 className="text-[14px] font-semibold text-slate-900">{t("Category performance")}</h3>
+                <p className="text-[11.5px] text-slate-500">{t("Revenue share by department")}</p>
               </div>
               <div className="h-[260px] px-2 pb-2 pt-4">
                 <ResponsiveContainer width="100%" height="100%">
@@ -511,18 +506,18 @@ export default function Reports() {
 
             <div className="card">
               <div className="border-b border-line px-4 py-3">
-                <h3 className="text-[14px] font-semibold text-slate-900">Top products</h3>
-                <p className="text-[11.5px] text-slate-500">By revenue in the selected range</p>
+                <h3 className="text-[14px] font-semibold text-slate-900">{t("Top products")}</h3>
+                <p className="text-[11.5px] text-slate-500">{t("By revenue in the selected range")}</p>
               </div>
               <div className="overflow-auto">
                 <table className="table-shell">
                   <thead>
                     <tr>
-                      <th>Product</th>
-                      <th className="text-center">Sold</th>
-                      <th className="text-right">Revenue</th>
-                      <th className="text-right">Profit</th>
-                      <th className="text-right">Margin</th>
+                      <th>{t("Product")}</th>
+                      <th className="text-center">{t("Sold")}</th>
+                      <th className="text-right">{t("Revenue")}</th>
+                      <th className="text-right">{t("Profit")}</th>
+                      <th className="text-right">{t("Margin")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -530,7 +525,7 @@ export default function Reports() {
                       <tr key={p.productId}>
                         <td>
                           <p className="text-[12px] font-medium text-slate-800">{p.name}</p>
-                          <p className="text-[10px] text-slate-400">{p.category} · {p.sku}</p>
+                          <p className="text-[10px] text-slate-400">{t(p.category)} · {p.sku}</p>
                         </td>
                         <td className="num text-center text-[11.5px]">{fmtQty(p.qty)}</td>
                         <td className="num text-right text-[12px] font-semibold">{fmtINR(p.revenue)}</td>
@@ -547,8 +542,8 @@ export default function Reports() {
           <div className="card overflow-hidden">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <div>
-                <h3 className="text-[14px] font-semibold text-slate-900">GST summary</h3>
-                <p className="text-[11.5px] text-slate-500">Tax collected by rate — useful for GSTR-1 prep</p>
+                <h3 className="text-[14px] font-semibold text-slate-900">{t("GST summary")}</h3>
+                <p className="text-[11.5px] text-slate-500">{t("Tax collected by rate — useful for GSTR-1 prep")}</p>
               </div>
               <span className="num text-[13px] font-semibold text-slate-900">{fmtINR(summary.tax)}</span>
             </div>
@@ -556,12 +551,12 @@ export default function Reports() {
               <table className="table-shell">
                 <thead>
                   <tr>
-                    <th>GST rate</th>
-                    <th className="text-right">Taxable value</th>
-                    <th className="text-right">CGST (half)</th>
-                    <th className="text-right">SGST (half)</th>
-                    <th className="text-right">Total tax</th>
-                    <th className="text-right">Gross</th>
+                    <th>{t("GST rate")}</th>
+                    <th className="text-right">{t("Taxable value")}</th>
+                    <th className="text-right">{t("CGST (half)")}</th>
+                    <th className="text-right">{t("SGST (half)")}</th>
+                    <th className="text-right">{t("Total tax")}</th>
+                    <th className="text-right">{t("Gross")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -578,8 +573,7 @@ export default function Reports() {
                 </tbody>
               </table>
             </div>
-            <div className="border-t border-line bg-slate-50/60 px-4 py-2 text-[11px] text-slate-500">
-              Displayed as CGST + SGST because the store sells intra-state. Period {from ? formatDate(from) : 'start'} – {to ? formatDate(to) : 'today'}.
+            <div className="border-t border-line bg-slate-50/60 px-4 py-2 text-[11px] text-slate-500">{t("Displayed as CGST + SGST because the store sells intra-state. Period")}{' '}{from ? formatDate(from) : 'start'} – {to ? formatDate(to) : 'today'}.
             </div>
           </div>
         </div>

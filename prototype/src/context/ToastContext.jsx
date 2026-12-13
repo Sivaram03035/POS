@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react'
 import { cx } from '../utils/cx.js'
+import { useLanguage } from '../hooks/useLanguage.js'
+import { t } from '../utils/language.js'
 
 const ToastContext = createContext(null)
 
@@ -21,6 +23,7 @@ const TONES = {
 let seq = 0
 
 export function ToastProvider({ children }) {
+  const language = useLanguage()
   const [toasts, setToasts] = useState([])
   const timers = useRef(new Map())
 
@@ -60,27 +63,27 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={api}>
       {children}
       <div className="pointer-events-none fixed bottom-4 right-4 z-[90] flex w-[min(92vw,380px)] flex-col gap-2">
-        {toasts.map((t) => {
-          const Icon = ICONS[t.type] || Info
+        {toasts.map((item) => {
+          const Icon = ICONS[item.type] || Info
           return (
             <div
-              key={t.id}
+              key={item.id}
               role="status"
               className={cx(
                 'pointer-events-auto flex animate-slide-in-right items-start gap-2.5 rounded-lg border px-3.5 py-3 shadow-float',
-                TONES[t.type] || TONES.info,
+                TONES[item.type] || TONES.info,
               )}
             >
               <Icon className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold text-slate-900">{t.title}</p>
-                {t.message ? <p className="mt-0.5 text-[12px] leading-snug text-slate-600">{t.message}</p> : null}
+                <p className="text-[13px] font-semibold text-slate-900">{t(item.title, language)}</p>
+                {item.message ? <p className="mt-0.5 text-[12px] leading-snug text-slate-600">{t(item.message, language)}</p> : null}
               </div>
               <button
                 type="button"
-                onClick={() => dismiss(t.id)}
+                onClick={() => dismiss(item.id)}
                 className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Dismiss notification"
+                aria-label={t("Dismiss notification")}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
