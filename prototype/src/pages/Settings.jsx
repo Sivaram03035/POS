@@ -295,7 +295,7 @@ export default function Settings() {
                       <img
                         src={logoPreview}
                         alt="Store logo"
-                        className="h-12 w-12 rounded-lg object-cover border border-line"
+                        className="h-12 w-12 rounded-lg border border-line bg-white object-contain"
                       />
                       <button
                         type="button"
@@ -312,7 +312,7 @@ export default function Settings() {
                     </div>
                   ) : null}
                 </div>
-                <p className="mt-1 text-[10.5px] text-slate-500">{t("PNG, JPG, WebP or SVG. Max 500 KB. Shown on bills and the top bar.")}</p>
+                <p className="mt-1 text-[10.5px] text-slate-500">{t("PNG, JPG, WebP or SVG. Max 500 KB. Shown on invoices, bills and the sidebar.")}</p>
               </div>
               <Input
                 label={t("Tagline")}

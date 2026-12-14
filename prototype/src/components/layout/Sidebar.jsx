@@ -36,7 +36,7 @@ export default function Sidebar({ open, onClose }) {
           <img
             src={settings.storeLogo}
             alt="Store logo"
-            className="h-9 w-9 shrink-0 rounded object-cover border border-white/20"
+            className="h-9 w-9 shrink-0 rounded border border-white/20 bg-white object-contain"
           />
         ) : (
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-700 ring-1 ring-white/10">

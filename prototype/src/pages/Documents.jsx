@@ -681,7 +681,10 @@ export default function Documents({ type = 'estimate' }) {
             {/* Header follows the shop's delivery-order template: logo + store block first. */}
             <div className="flex items-start gap-4 border-b border-slate-300 pb-3">
               {settings.storeLogo ?
-            <img src={settings.storeLogo} alt="" className="h-16 w-16 shrink-0 object-contain" /> :
+            <img
+              src={settings.storeLogo}
+              alt={`${activeCompany?.name || settings.storeName || 'Store'} logo`}
+              className="h-16 w-16 shrink-0 rounded object-contain" /> :
             null}
               <div className="min-w-0">
                 <p className="text-[20px] font-semibold leading-tight">{activeCompany?.name || settings.storeName}</p>
@@ -753,18 +756,19 @@ export default function Documents({ type = 'estimate' }) {
         printing ?
         <div className="sheet mx-auto max-w-[186mm] bg-white p-8 text-slate-900">
             <div className="flex items-start justify-between border-b border-slate-300 pb-4">
-              {printOptions.customer !== false && (
-                <div className="flex items-start gap-3">
-                  {settings.storeLogo ?
-                <img src={settings.storeLogo} alt="" className="h-14 w-14 shrink-0 object-contain" /> :
-                null}
-                  <div>
-                    <p className="text-[18px] font-semibold">{activeCompany?.name || 'Business'}</p>
-                    <p className="text-[11.5px] text-slate-600">{activeCompany?.address}</p>
-                    <p className="text-[11.5px] text-slate-600">{activeCompany?.phone}</p>
-                  </div>
+              <div className="flex items-start gap-3">
+                {settings.storeLogo ?
+              <img
+                src={settings.storeLogo}
+                alt={`${activeCompany?.name || settings.storeName || 'Store'} logo`}
+                className="h-14 w-14 shrink-0 rounded object-contain" /> :
+              null}
+                <div>
+                  <p className="text-[18px] font-semibold">{activeCompany?.name || 'Business'}</p>
+                  <p className="text-[11.5px] text-slate-600">{activeCompany?.address}</p>
+                  <p className="text-[11.5px] text-slate-600">{activeCompany?.phone}</p>
                 </div>
-              )}
+              </div>
               <div className="text-right">
                 <p className="text-[14px] font-semibold uppercase tracking-wide">{t(config.label)}</p>
                 <p className="font-mono text-[11.5px]">{printing.doc_no}</p>

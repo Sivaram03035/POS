@@ -522,6 +522,13 @@ await test('the printed invoice shows the store, invoice number and total', () =
   // The invoice preview is rendered into the page (and the print sheet portal).
   assert.ok(text().includes(sale.invoice_no), 'the invoice number should be on screen')
   assert.ok(text().includes(store.settings.storeName), 'the store name should be on screen')
+
+  // The shop's logo takes the place of the initials placeholder on the bill.
+  const logo = printRoot.querySelector('img')
+  assert.ok(logo, 'the printed bill should carry the shop logo')
+  assert.equal(logo.getAttribute('alt'), `${store.settings.storeName} logo`)
+  assert.ok((logo.getAttribute('src') || '').startsWith('data:image/'), 'the logo should be bundled with the app')
+  assert.equal(printRoot.querySelector('.bg-ink-900'), null, 'the initials placeholder should not print beside the logo')
 })
 
 await test('a line discount can be typed as a percent and switched to a rupee amount', async () => {
