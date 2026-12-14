@@ -9,6 +9,7 @@ import { cx } from '../../utils/cx.js'
 
 export default function Sidebar({ open, onClose }) {
   const language = useAppStore((s) => s.settings.language || 'en')
+  const settings = useAppStore((s) => s.settings)
   const location = useLocation()
   const salesCount = useAppStore((s) => s.sales.length)
   const productsCount = useAppStore((s) => s.products.length)
@@ -31,9 +32,17 @@ export default function Sidebar({ open, onClose }) {
       )}
     >
       <div className="flex items-center gap-2.5 px-4 pb-2.5 pt-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-700 ring-1 ring-white/10">
-          <Store className="h-4 w-4 text-gold-400" strokeWidth={1.8} />
-        </div>
+        {settings.storeLogo ? (
+          <img
+            src={settings.storeLogo}
+            alt="Store logo"
+            className="h-9 w-9 shrink-0 rounded object-cover border border-white/20"
+          />
+        ) : (
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-700 ring-1 ring-white/10">
+            <Store className="h-4 w-4 text-gold-400" strokeWidth={1.8} />
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13.5px] font-semibold leading-tight text-white">{t("POS System")}</p>
           <p className="truncate text-[10px] uppercase tracking-[0.13em] text-brand-200/60">{t("Billing · Books · Business")}</p>

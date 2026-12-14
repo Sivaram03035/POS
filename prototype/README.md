@@ -94,7 +94,7 @@ fixed at the primary profile — there is no profile switcher in the shell.
 | **Debts & Installments** | Credit bills raised with the Debt payment option, advance and part-payments, due dates, overdue flag once a bill is unpaid for more than a week, a top-bar alert, and a collection sheet that clears the balance. |
 | **Payment-In / Payment-Out** | Manual party payments outside a bill, with mode, reference and notes; both feed the cash book and can be shared through WhatsApp. |
 | **Cash & Bank** | Cash book derived from sales, purchases, returns, expenses, income, debt collections and manual payments: opening cash/bank, balances, inflow/outflow, account/direction/date/search filters. |
-| **Trade documents** | Estimate, proforma, sale order, delivery challan, purchase order and purchase return / debit note. They register and print but never move stock or post to ledgers. |
+| **Trade documents** | Estimate, proforma, sale order, **delivery order**, purchase order and purchase return / debit note. They register and print but never move stock or post to ledgers. A sale order or delivery order can be **converted to a GST invoice** — the invoice then moves stock, starts as a credit bill, and the order is stamped *Invoiced* so it can never be billed twice. The delivery order printout follows the shop's template: store logo, address and phone, customer, a multi-line **To** then **From** address block, the item list, and only the order total. |
 | **Mobile POS** | Touch tile till with the same products, GST, invoice numbers and stock as the desktop counter; cash/UPI/card with change. |
 
 ---
@@ -285,8 +285,10 @@ work without server rewrites.
 13. Other Income → add a receipt; Payment-In → record a customer payment.
     Cash & Bank shows both, with the right cash/bank split.
 14. Sale → Estimate: save a document and confirm product stock is unchanged.
-    Mobile POS: tap a product and charge it; stock drops and the invoice number
-    advances.
+    Sale → Delivery Order: enter a multi-line From/To address, save, print (only
+    the total amount appears), then **Convert to Invoice** — a credit invoice
+    opens, stock drops, and the order shows *Invoiced* on return. Mobile POS: tap
+    a product and charge it; stock drops and the invoice number advances.
 15. Settings → Backup JSON → Clear all data → Restore the file; everything is
     back. Disconnect the network and repeat 1–14 — nothing breaks.
 

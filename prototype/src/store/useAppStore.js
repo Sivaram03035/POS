@@ -48,10 +48,20 @@ function maxSequence(items, field, prefix) {
 /** Bumped whenever the shape or arithmetic of stored data changes. */
 export const SCHEMA_VERSION = 4
 
+/** The generated demo logo replaced by the bundled Aaliya Traders logo. */
+const LEGACY_PLACEHOLDER_LOGO =
+  'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2aWV3Qm94PSIwIDAgMjAwIDIwMCI+PHJlY3Qgd2lkdGg9IjIwMCI'
+
 /** Coerce a stored/backed-up blob into a complete, safe state shape. */
 export function normalizeState(raw) {
   const source = raw && typeof raw === 'object' ? raw : {}
   const settings = { ...DEFAULT_SETTINGS, ...(source.settings || {}) }
+  // The first demo build seeded a generated placeholder logo. Swap it for the
+  // bundled Aaliya Traders logo, but never overwrite a logo the store uploaded
+  // or a logo the store deliberately removed.
+  if (typeof settings.storeLogo === 'string' && settings.storeLogo.startsWith(LEGACY_PLACEHOLDER_LOGO)) {
+    settings.storeLogo = DEFAULT_SETTINGS.storeLogo
+  }
   const companies = (
     Array.isArray(source.companies) && source.companies.length
       ? source.companies
@@ -1003,6 +1013,83 @@ export const useAppStore = create((set, get) => ({
   deleteDocument(id) {
     const state = get()
     set({ documents: state.documents.filter((d) => d.id !== id) })
+  },
+
+  /* ----------------------------------------------------- convert to sale */
+  /**
+   * Raise a GST invoice from a sale order or a delivery order.
+   *
+   * The trade document never moved stock; the invoice does. The bill is created
+   * as a credit invoice (payment pending) so the shop can collect against it
+   * from Debts, and the document is stamped with the invoice it produced so the
+   * same order can never be invoiced twice.
+   */
+  convertDocumentToSale(docId) {
+    const state = get()
+    const doc = state.documents.find((d) => d.id === docId)
+    if (!doc) return { ok: false, error: 'Document not found' }
+    if (doc.converted_sale_id) {
+      const existing = state.sales.find((s) => s.id === doc.converted_sale_id)
+      if (existing) return { ok: true, sale: existing, duplicate: true }
+    }
+    if (doc.type !== 'sale-order' && doc.type !== 'challan') {
+      return { ok: false, error: 'Only sale orders and delivery orders can be invoiced' }
+    }
+    if (doc.type === 'challan' && (!String(doc.from || '').trim() || !String(doc.to || '').trim())) {
+      return { ok: false, error: 'Add the From and To addresses before invoicing this delivery order' }
+    }
+    const customer = state.customers.find((c) => c.id === doc.party_id)
+    if (!customer) return { ok: false, error: 'Choose a customer for this order first' }
+    if (!doc.items?.length) return { ok: false, error: 'This order has no line items' }
+    const missing = doc.items.find((it) => !state.products.some((p) => p.id === it.productId))
+    if (missing) {
+      return { ok: false, error: `${missing.name || 'A line item'} is no longer in the catalogue` }
+    }
+    const lines = doc.items.map((it) => {
+      const product = state.products.find((p) => p.id === it.productId)
+      return {
+        productId: it.productId,
+        // buildSale reads prices and tax off the product row, so pin the values
+        // agreed on the order instead of whatever the catalogue says today.
+        product: { ...product, selling_price: it.price, gst_percentage: it.gst_rate },
+        qty: it.qty,
+        price: it.price,
+        discountPct: 0,
+        gstRate: it.gst_rate,
+      }
+    })
+    const res = get().recordSale({
+      lines,
+      customerId: customer.id,
+      payment: { method: 'debt', dueDate: debtDueDate(new Date()) },
+      clientId: `doc-convert-${doc.id}`,
+    })
+    if (!res.ok) return res
+    // recordSale only touches sales/stock, so re-read the document register.
+    set({
+      documents: get().documents.map((d) =>
+        d.id === doc.id
+          ? {
+              ...d,
+              status: 'closed',
+              converted_sale_id: res.sale.id,
+              converted_invoice_no: res.sale.invoice_no,
+              converted_at: nowISO(),
+            }
+          : d,
+      ),
+    })
+    return res
+  },
+
+  updateDocumentAddress(docId, from, to) {
+    const state = get()
+    set({
+      documents: state.documents.map((d) =>
+        d.id === docId ? { ...d, from, to } : d
+      ),
+    })
+    return { ok: true }
   },
 
   /* --------------------------------------------------------- payment types */

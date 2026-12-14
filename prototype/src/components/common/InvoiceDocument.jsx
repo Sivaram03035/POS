@@ -46,6 +46,13 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
         {/* header */}
         <div className={cx('flex items-start justify-between gap-6', receipt && 'flex-col items-center gap-1 text-center')}>
           <div className={cx(receipt && 'w-full')}>
+            {settings.storeLogo ? (
+              <img
+                src={settings.storeLogo}
+                alt="Store logo"
+                className={receipt ? 'h-4 w-4 mb-1 rounded object-cover border border-line' : 'h-8 w-8 mb-1 rounded object-cover border border-line'}
+              />
+            ) : null}
             <div className={cx('flex items-center gap-3', receipt && 'justify-center')}>
               <div className={cx('flex items-center justify-center rounded bg-ink-900 font-semibold text-gold-400', receipt ? 'h-7 w-7 text-[10px]' : 'h-11 w-11 text-[14px]')}>
                 {initials}

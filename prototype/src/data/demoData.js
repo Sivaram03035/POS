@@ -10,6 +10,7 @@
  * Nothing here is random at runtime: a fixed seed keeps charts and totals stable
  * across reloads and machines.
  */
+import { DEFAULT_LOGO } from './logo.js'
 import { computeBillTotals } from '../utils/gst.js'
 import { buildInvoiceNo } from '../utils/invoice.js'
 import { nowISO, todayKey, addDays, dateKey, clampToPast } from '../utils/date.js'
@@ -345,6 +346,7 @@ export const DEFAULT_SETTINGS = {
   thankYouMessage: 'Thank you for shopping with Aaliya Traders. Please visit again!',
   terms: 'Goods once sold are only exchangeable within 7 days with this invoice.',
   enableRoundOff: false,
+  storeLogo: DEFAULT_LOGO,
   partiesBannerDismissed: false,
   created_at: addDays(new Date(), -320).toISOString(),
   updated_at: nowISO(),

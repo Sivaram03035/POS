@@ -17,6 +17,7 @@ import {
   Upload,
   Users,
   Wallet,
+  X,
 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore.js'
 import { useCartStore } from '../store/useCartStore.js'
@@ -42,6 +43,7 @@ import { t } from '../utils/language.js'
 function toForm(settings) {
   return {
     storeName: settings.storeName || '',
+    storeLogo: settings.storeLogo || '',
     tagline: settings.tagline || '',
     address: settings.address || '',
     phone: settings.phone || '',
@@ -121,6 +123,7 @@ export default function Settings() {
   const [resetOpen, setResetOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
   const [storage, setStorage] = useState(() => storageInfo())
+  const [logoPreview, setLogoPreview] = useState(settings.storeLogo || '')
   const restoreRef = useRef(null)
 
   const refreshStorage = () => setStorage(storageInfo())
@@ -139,7 +142,31 @@ export default function Settings() {
     setForm(toForm(useAppStore.getState().settings))
     setErrors(blankErrors)
     setDirty(false)
+    setLogoPreview(useAppStore.getState().settings.storeLogo || '')
     refreshStorage()
+  }
+
+  const handleLogoUpload = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      toast.error('Invalid file', 'Please upload an image (PNG, JPG, WebP, SVG).')
+      return
+    }
+    const maxBytes = 500 * 1024
+    if (file.size > maxBytes) {
+      toast.error('File too large', 'Logo must be under 500 KB.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      const dataUrl = ev.target.result
+      setLogoPreview(dataUrl)
+      setForm((f) => ({ ...f, storeLogo: dataUrl }))
+      setDirty(true)
+    }
+    reader.readAsDataURL(file)
+    e.target.value = ''
   }
 
   const save = () => {
@@ -152,6 +179,7 @@ export default function Settings() {
     setSaving(true)
     updateSettings({
       ...form,
+      storeLogo: form.storeLogo || undefined,
       storeName: form.storeName.trim(),
       invoicePrefix: (form.invoicePrefix || 'INV').trim().toUpperCase(),
       nextInvoiceNumber: Math.max(1, Math.floor(Number(form.nextInvoiceNumber) || 1)),
@@ -245,6 +273,47 @@ export default function Settings() {
                 error={errors.storeName}
                 placeholder={t("Aaliya Traders")}
               />
+              <div className="sm:col-span-2">
+                <label className="block text-[12px] font-semibold text-slate-700 mb-1">{t("Store logo")}</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    onChange={handleLogoUpload}
+                    className="sr-only"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => document.querySelector('input[type="file"][accept*="image"]').click()}
+                    className="flex items-center gap-2 rounded-lg border border-dashed border-line px-4 py-3 text-[12px] font-medium text-slate-500 hover:border-brand-300 hover:text-brand-700 transition-colors"
+                  >
+                    <Upload className="h-4 w-4" />
+                    {t("Upload logo")}
+                  </button>
+                  {logoPreview ? (
+                    <div className="relative">
+                      <img
+                        src={logoPreview}
+                        alt="Store logo"
+                        className="h-12 w-12 rounded-lg object-cover border border-line"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLogoPreview('')
+                          setForm((f) => ({ ...f, storeLogo: '' }))
+                          setDirty(true)
+                        }}
+                        className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-[10px]"
+                        aria-label={t("Remove logo")}
+                      >
+                        <X className="h-2.5 w-2.5" />
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-[10.5px] text-slate-500">{t("PNG, JPG, WebP or SVG. Max 500 KB. Shown on bills and the top bar.")}</p>
+              </div>
               <Input
                 label={t("Tagline")}
                 value={form.tagline}

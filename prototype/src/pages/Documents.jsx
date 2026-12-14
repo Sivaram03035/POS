@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
+  ArrowRight,
   CheckCircle2,
   FileText,
   MessageCircle,
@@ -70,6 +71,8 @@ export default function Documents({ type = 'estimate' }) {
   const activeCompanyId = useAppStore((s) => s.activeCompanyId);
   const createDocument = useAppStore((s) => s.createDocument);
   const updateDocumentStatus = useAppStore((s) => s.updateDocumentStatus);
+  const convertDocumentToSale = useAppStore((s) => s.convertDocumentToSale);
+  const updateDocumentAddress = useAppStore((s) => s.updateDocumentAddress);
   const deleteDocument = useAppStore((s) => s.deleteDocument);
   const settings = useAppStore((s) => s.settings);
 
@@ -101,6 +104,11 @@ export default function Documents({ type = 'estimate' }) {
   })
   const [shareModalOpen, setShareModalOpen] = useState(false)
   const [shareModalData, setShareModalData] = useState(null)
+  const [addressEditOpen, setAddressEditOpen] = useState(false)
+  const [addressMode, setAddressMode] = useState('edit')
+  const [addrFrom, setAddrFrom] = useState('')
+  const [addrTo, setAddrTo] = useState('')
+  const [converting, setConverting] = useState(false)
 
   const typeRows = useMemo(() => {
     return documents.
@@ -136,7 +144,7 @@ export default function Documents({ type = 'estimate' }) {
 
   const openCreate = () => {
     setPartyId(parties[0]?.id || '');
-    setFrom('');
+    setFrom(type === 'challan' ? (settings.address || '') : '');
     setTo('');
     setDate(dateKey(new Date()));
     setNotes('');
@@ -196,6 +204,72 @@ export default function Documents({ type = 'estimate' }) {
     setModal(false);
   };
 
+  const openAddresses = (doc, mode) => {
+    const customer = customers.find((c) => c.id === doc.party_id);
+    setAddrFrom(doc.from || settings.address || '');
+    setAddrTo(doc.to || customer?.address || '');
+    setAddressMode(mode);
+    setError('');
+    setAddressEditOpen(true);
+  };
+
+  const goToInvoice = (sale) => {
+    setDetail(null);
+    setAddressEditOpen(false);
+    navigate(`/sales?invoice=${encodeURIComponent(sale.invoice_no)}`);
+  };
+
+  const convertToSale = () => {
+    if (!detail || converting) return;
+    setError('');
+    if (detail.type === 'challan' && (!String(detail.from || '').trim() || !String(detail.to || '').trim())) {
+      openAddresses(detail, 'convert');
+      return;
+    }
+    setConverting(true);
+    const res = convertDocumentToSale(detail.id);
+    setConverting(false);
+    if (!res.ok) {
+      setError(res.error || 'Could not convert this document.');
+      return;
+    }
+    toast.success(
+      res.duplicate ? 'Invoice already raised' : 'Converted to invoice',
+      `${res.sale.invoice_no} · ${fmtINR(res.sale.total)}`,
+    );
+    goToInvoice(res.sale);
+  };
+
+  const saveAddresses = () => {
+    if (!detail) return;
+    const nextFrom = addrFrom.trim();
+    const nextTo = addrTo.trim();
+    setError('');
+    if (!nextFrom || !nextTo) {
+      setError('Add both the From and To addresses.');
+      return;
+    }
+    updateDocumentAddress(detail.id, nextFrom, nextTo);
+    setDetail({ ...detail, from: nextFrom, to: nextTo });
+    if (addressMode !== 'convert') {
+      setAddressEditOpen(false);
+      toast.success('Delivery addresses saved', detail.doc_no);
+      return;
+    }
+    setConverting(true);
+    const res = convertDocumentToSale(detail.id);
+    setConverting(false);
+    if (!res.ok) {
+      setError(res.error || 'Could not convert this document.');
+      return;
+    }
+    toast.success(
+      res.duplicate ? 'Invoice already raised' : 'Converted to invoice',
+      `${res.sale.invoice_no} · ${fmtINR(res.sale.total)}`,
+    );
+    goToInvoice(res.sale);
+  };
+
   const confirmDelete = () => {
     if (!deleting) return;
     deleteDocument(deleting.id);
@@ -205,6 +279,7 @@ export default function Documents({ type = 'estimate' }) {
 
   const print = (doc) => {
     setDetail(null);
+    setError('');
     setPrintOptions(pdfInclude);
     // Render the document into #print-root first, then open the dialog once.
     setPrinting(doc);
@@ -366,9 +441,9 @@ export default function Documents({ type = 'estimate' }) {
               )}
             </Select>
             {type === 'challan' ? (
-            <div className="flex gap-3 sm:grid-cols-2">
-              <Input label={t("From")} value={from} onChange={(e) => setFrom(e.target.value)} placeholder={t("Dispatch from…")} />
-              <Input label={t("To")} value={to} onChange={(e) => setTo(e.target.value)} placeholder={t("Deliver to…")} />
+            <div className="grid gap-3 sm:col-span-3 sm:grid-cols-2">
+              <Textarea label={t("From")} value={from} onChange={(e) => setFrom(e.target.value)} rows={3} hint={t("Press Enter to add a new line.")} placeholder={t("Shop / godown address…")} />
+              <Textarea label={t("To")} value={to} onChange={(e) => setTo(e.target.value)} rows={3} hint={t("Press Enter to add a new line.")} placeholder={t("Delivery address…")} />
             </div>
             ) : null}
             <Input label={t("Date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -473,7 +548,7 @@ export default function Documents({ type = 'estimate' }) {
 
       <Modal
         open={Boolean(detail)}
-        onClose={() => setDetail(null)}
+        onClose={() => { setDetail(null); setError(''); }}
         title={detail ? `${t(config.short)} ${detail.doc_no}` : ''}
         description={detail ? `${detail.party_name} · ${formatDate(detail.date)}` : ''}
         size="lg"
@@ -505,6 +580,20 @@ export default function Documents({ type = 'estimate' }) {
               setShareModalOpen(true)
             }}
           >{t("Share via WhatsApp")}</Button>
+            {detail && detail.type === 'challan' ?
+            <Button variant="secondary" icon={Truck} onClick={() => openAddresses(detail, 'edit')} disabled={converting}>
+              {t("Delivery addresses")}
+            </Button> :
+            null}
+            {detail && detail.converted_sale_id ?
+            <Button variant="secondary" icon={FileText} onClick={() => goToInvoice({ invoice_no: detail.converted_invoice_no })}>
+              {t("View invoice")}{' '}{detail.converted_invoice_no}
+            </Button> :
+            detail && (detail.type === 'sale-order' || detail.type === 'challan') ?
+            <Button variant="primary" icon={ArrowRight} onClick={convertToSale} loading={converting} disabled={converting}>
+              {t("Convert to Invoice")}
+            </Button> :
+            null}
             <Button variant="primary" icon={Printer} onClick={() => print(detail)}>{t("Print")}</Button>
           </>
         }
@@ -514,7 +603,25 @@ export default function Documents({ type = 'estimate' }) {
             <div className="flex flex-wrap gap-2">
               <Badge tone={STATUS[detail.status]?.tone || 'neutral'}>{STATUS[detail.status]?.label || detail.status}</Badge>
               <Badge tone="neutral">{detail.items.length}{' '}{t("items")}</Badge>
+              {detail.converted_invoice_no ?
+            <Badge tone="green">{t("Invoiced")} · {detail.converted_invoice_no}</Badge> :
+            null}
             </div>
+            {error ?
+          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{error}</p> :
+          null}
+            {detail.type === 'challan' && (detail.to || detail.from) ?
+          <div className="grid gap-3 rounded-lg border border-line bg-slate-50/60 p-3 sm:grid-cols-2">
+                <div>
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">{t("To")}</p>
+                  <p className="whitespace-pre-line text-[12px] leading-relaxed text-slate-700">{detail.to || '—'}</p>
+                </div>
+                <div>
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">{t("From")}</p>
+                  <p className="whitespace-pre-line text-[12px] leading-relaxed text-slate-700">{detail.from || '—'}</p>
+                </div>
+              </div> :
+          null}
             <PdfIncludeOptions options={pdfInclude} onChange={setPdfInclude} showPrices />
             <div className="overflow-hidden rounded-lg border border-line">
               <table className="table-shell">
@@ -569,14 +676,93 @@ export default function Documents({ type = 'estimate' }) {
       />
 
       <PrintSheet active={Boolean(printing)}>
-        {printing ?
+        {printing && type === 'challan' ?
+        <div className="sheet mx-auto max-w-[186mm] bg-white p-8 text-slate-900">
+            {/* Header follows the shop's delivery-order template: logo + store block first. */}
+            <div className="flex items-start gap-4 border-b border-slate-300 pb-3">
+              {settings.storeLogo ?
+            <img src={settings.storeLogo} alt="" className="h-16 w-16 shrink-0 object-contain" /> :
+            null}
+              <div className="min-w-0">
+                <p className="text-[20px] font-semibold leading-tight">{activeCompany?.name || settings.storeName}</p>
+                <p className="whitespace-pre-line text-[11.5px] leading-snug text-slate-600">
+                  {activeCompany?.address || settings.address}
+                </p>
+                <p className="text-[11.5px] text-slate-600">{activeCompany?.phone || settings.phone}</p>
+              </div>
+              <div className="ml-auto shrink-0 text-right">
+                <p className="font-mono text-[11.5px] font-semibold">{printing.doc_no}</p>
+                <p className="text-[11.5px]">{formatDate(printing.date)}</p>
+              </div>
+            </div>
+
+            <p className="mt-4 text-[15px] font-semibold uppercase tracking-[0.18em]">{t("Delivery Order")}</p>
+
+            {printOptions.customer !== false && (
+              <p className="mt-3 text-[12px]">
+                <span className="font-semibold">{t("Customer")}:</span>{' '}
+                {printing.party_name}
+              </p>
+            )}
+
+            <div className="mt-3 space-y-3 text-[12px]">
+              <div>
+                <p className="font-semibold text-slate-600">{t("To")}:</p>
+                <p className="whitespace-pre-line leading-relaxed">{printing.to || '—'}</p>
+              </div>
+              <div>
+                <p className="font-semibold text-slate-600">{t("From")}:</p>
+                <p className="whitespace-pre-line leading-relaxed">
+                  {printing.from || activeCompany?.address || settings.address || '—'}
+                </p>
+              </div>
+            </div>
+
+            {printOptions.items !== false && (
+              <table className="mt-5 w-full text-[11.5px]">
+                <thead>
+                  <tr className="border-b border-slate-300 text-left">
+                    <th className="py-1.5">{t("Item")}</th>
+                    <th className="w-20 py-1.5 text-right">{t("Qty")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {printing.items.map((item, index) =>
+                <tr key={`${item.name}-${index}`} className="border-b border-slate-100">
+                      <td className="py-1.5">{item.name}</td>
+                      <td className="py-1.5 text-right">{item.qty}</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            )}
+
+            {/* The delivery order only carries the order value — no rate, GST or
+                subtotal breakdown ever prints on this document. */}
+            {printOptions.prices !== false && (
+              <div className="mt-4 flex justify-end gap-3 border-t border-slate-300 pt-2 text-[13px] font-semibold">
+                <span>{t("Total")}</span>
+                <span className="num">{fmtINR(printing.total)}</span>
+              </div>
+            )}
+
+            {printOptions.footer !== false && printing.notes ?
+          <p className="mt-5 whitespace-pre-line text-[10.5px] text-slate-500">{printing.notes}</p> :
+          null}
+          </div> :
+        printing ?
         <div className="sheet mx-auto max-w-[186mm] bg-white p-8 text-slate-900">
             <div className="flex items-start justify-between border-b border-slate-300 pb-4">
               {printOptions.customer !== false && (
-                <div>
-                  <p className="text-[18px] font-semibold">{activeCompany?.name || 'Business'}</p>
-                  <p className="text-[11.5px] text-slate-600">{activeCompany?.address}</p>
-                  <p className="text-[11.5px] text-slate-600">{activeCompany?.phone}</p>
+                <div className="flex items-start gap-3">
+                  {settings.storeLogo ?
+                <img src={settings.storeLogo} alt="" className="h-14 w-14 shrink-0 object-contain" /> :
+                null}
+                  <div>
+                    <p className="text-[18px] font-semibold">{activeCompany?.name || 'Business'}</p>
+                    <p className="text-[11.5px] text-slate-600">{activeCompany?.address}</p>
+                    <p className="text-[11.5px] text-slate-600">{activeCompany?.phone}</p>
+                  </div>
                 </div>
               )}
               <div className="text-right">
@@ -590,18 +776,6 @@ export default function Documents({ type = 'estimate' }) {
                 <span className="font-semibold">{t(config.party === 'customer' ? 'Customer' : 'Supplier')}:</span>{' '}
                 {printing.party_name}
               </p>
-            )}
-            {type === 'challan' && (
-              <div className="mt-3 flex justify-between text-[12px]">
-                <div>
-                  <span className="font-semibold text-slate-600">{t("From")}:</span>{' '}
-                  {printing.from || '—'}
-                </div>
-                <div>
-                  <span className="font-semibold text-slate-600">{t("To")}:</span>{' '}
-                  {printing.to || '—'}
-                </div>
-              </div>
             )}
             {printOptions.items !== false && (
               <table className="mt-3 w-full text-[11.5px]">
@@ -653,6 +827,50 @@ export default function Documents({ type = 'estimate' }) {
           </div> :
         null}
       </PrintSheet>
+
+      {/* Address Edit Modal for Delivery Order */}
+      {type === 'challan' && (
+      <Modal
+        open={addressEditOpen}
+        onClose={() => setAddressEditOpen(false)}
+        title={t("Delivery Address")}
+        description={addressMode === 'convert'
+          ? t("Add the delivery addresses, then raise the invoice.")
+          : t("These addresses appear on the printed delivery order.")}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setAddressEditOpen(false)} disabled={converting}>{t("Cancel")}</Button>
+            <Button variant="primary" onClick={saveAddresses} loading={converting} disabled={converting}>
+              {addressMode === 'convert' ? t("Save & Convert") : t("Save addresses")}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <Textarea
+            label={t("From Address")}
+            value={addrFrom}
+            onChange={(e) => setAddrFrom(e.target.value)}
+            rows={4}
+            hint={t("Press Enter to add a new line.")}
+            placeholder={t("Shop / godown address…")}
+          />
+          <Textarea
+            label={t("To Address")}
+            value={addrTo}
+            onChange={(e) => setAddrTo(e.target.value)}
+            rows={4}
+            hint={t("Press Enter to add a new line.")}
+            placeholder={t("Delivery address…")}
+          />
+          {error ?
+          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{error}</p> :
+          null}
+          <p className="text-[11px] text-slate-500">{t("Line breaks are kept on the printed delivery order.")}</p>
+        </div>
+      </Modal>
+      )}
 
       {/* Share Options Modal */}
       <ShareOptionsModal

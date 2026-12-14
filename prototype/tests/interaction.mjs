@@ -336,7 +336,8 @@ section('Billing')
 
 const firstProduct = useAppStore.getState().products[0]
 
-await test('searching finds a product and clicking it adds it to the bill', () => {
+await test('searching finds a product and clicking it adds it to the bill', async () => {
+  await go('#/billing')
   const search = findInput('barcode')
   assert.ok(search, 'billing search box should exist')
   setInput(search, firstProduct.name)
@@ -1049,6 +1050,108 @@ await test('an estimate is saved without touching stock', async () => {
     stockBefore,
     'a non-posting document must not move stock',
   )
+})
+
+await test('a delivery order keeps multi-line addresses and raises one invoice', async () => {
+  await go('#/sale/challan')
+  const before = useAppStore.getState()
+  const product = before.products.find((p) => p.stock > 2)
+  assert.ok(product, 'the demo catalogue needs a stocked product')
+
+  click(byText('button', 'New Delivery order'), 'New Delivery order')
+  const addItem = all('select').find((el) => Array.from(el.options).some((o) => o.textContent === 'Pick a product…'))
+  assert.ok(addItem, 'the delivery order form needs a product picker')
+  setSelect(addItem, product.id)
+
+  const fromText = 'Shop, 2 Elephant Gate Street,\nSowcarpet,\nChennai 600079'
+  const toText = 'Ramesh Kumar,\n12 Market Road,\nChennai 600001'
+  const fromField = all('textarea').find((el) => (el.getAttribute('placeholder') || '').includes('godown'))
+  const toField = all('textarea').find((el) => (el.getAttribute('placeholder') || '').includes('Delivery address'))
+  assert.ok(fromField && toField, 'the delivery order form needs From and To fields')
+  setInput(fromField, fromText)
+  setInput(toField, toText)
+  click(byText('button', 'Save Delivery order'), 'Save Delivery order')
+  await settle(2)
+
+  const afterSave = useAppStore.getState()
+  const doc = afterSave.documents[0]
+  assert.equal(doc.type, 'challan')
+  assert.equal(doc.from, fromText, 'a new line in the From address must be kept')
+  assert.equal(doc.to, toText, 'a new line in the To address must be kept')
+  assert.equal(
+    afterSave.products.find((p) => p.id === product.id).stock,
+    product.stock,
+    'a delivery order must not move stock',
+  )
+
+  const salesBefore = afterSave.sales.length
+  const openRow = all('button').find((b) => (b.getAttribute('aria-label') || '').includes(`Open ${doc.doc_no}`))
+  click(openRow, 'open delivery order row')
+  click(byText('button', 'Convert to Invoice'), 'Convert to Invoice')
+  await settle(3)
+
+  const afterConvert = useAppStore.getState()
+  const stored = afterConvert.documents.find((d) => d.id === doc.id)
+  const sale = afterConvert.sales.find((s) => s.client_id === `doc-convert-${doc.id}`)
+  assert.ok(sale, 'converting must raise one invoice')
+  assert.equal(afterConvert.sales.length, salesBefore + 1, 'only one invoice should be added')
+  assert.equal(stored.converted_invoice_no, sale.invoice_no, 'the order must remember its invoice')
+  assert.equal(stored.status, 'closed')
+  assert.equal(sale.total, doc.total, 'the invoice total must match the order total')
+  assert.equal(sale.payment.method, 'debt', 'a converted order starts as a credit invoice')
+  assert.ok(sale.balance_due > 0, 'the credit invoice should carry a balance')
+  assert.equal(
+    afterConvert.products.find((p) => p.id === product.id).stock,
+    product.stock - sale.items.reduce((n, i) => n + i.qty, 0),
+    'raising the invoice must move stock',
+  )
+
+  // Converting the same order again must not double-bill or double-move stock.
+  const again = useAppStore.getState().convertDocumentToSale(doc.id)
+  assert.equal(again.ok, true)
+  assert.equal(again.duplicate, true)
+  assert.equal(useAppStore.getState().sales.length, salesBefore + 1)
+})
+
+await test('a delivery order without addresses asks for them before invoicing', async () => {
+  const store = useAppStore.getState()
+  const created = store.createDocument({
+    type: 'challan',
+    partyId: store.customers[0].id,
+    from: '',
+    to: '',
+    items: [{
+      productId: store.products[0].id,
+      name: store.products[0].name,
+      qty: 1,
+      price: store.products[0].selling_price,
+      gstRate: store.products[0].gst_percentage,
+    }],
+  })
+  assert.ok(created.ok, 'the delivery order should save without addresses')
+
+  await go('#/sale/challan')
+  const openRow = all('button').find((b) => (b.getAttribute('aria-label') || '').includes(`Open ${created.document.doc_no}`))
+  click(openRow, 'open delivery order row')
+  click(byText('button', 'Convert to Invoice'), 'Convert to Invoice')
+
+  const fromField = all('textarea').find((el) => el.id && (el.previousElementSibling?.textContent || '').includes('From Address'))
+  const toField = all('textarea').find((el) => el.id && (el.previousElementSibling?.textContent || '').includes('To Address'))
+  assert.ok(fromField && toField, 'converting should open the address popup')
+  assert.ok(fromField.value.length > 0, 'the From address should be prefilled from settings')
+
+  // An empty To address must block the conversion.
+  click(byText('button', 'Save & Convert'), 'Save & Convert')
+  await settle(2)
+  assert.equal(useAppStore.getState().documents.find((d) => d.id === created.document.id).converted_sale_id, undefined)
+  assert.ok(text().includes('Add both the From and To addresses'), 'the popup should explain the missing address')
+
+  setInput(toField, 'Ramesh Kumar,\n12 Market Road,\nChennai 600001')
+  click(byText('button', 'Save & Convert'), 'Save & Convert')
+  await settle(3)
+  const stored = useAppStore.getState().documents.find((d) => d.id === created.document.id)
+  assert.ok(stored.converted_sale_id, 'filling the address should raise the invoice')
+  assert.equal(stored.to, 'Ramesh Kumar,\n12 Market Road,\nChennai 600001')
 })
 
 section('Mobile POS')
