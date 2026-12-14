@@ -50,7 +50,8 @@ import EmptyState from '../components/common/EmptyState.jsx'
 import SearchInput from '../components/common/SearchInput.jsx'
 import { cx } from '../utils/cx.js'
 import { useToast } from '../context/ToastContext.jsx'
-import { t } from '../utils/language.js'
+import { t, productName } from '../utils/language.js'
+import { useLanguage } from '../hooks/useLanguage.js'
 
 const COLORS = ['#1f7565', '#c99a3c', '#3b82a0', '#a8556f', '#6b7f5a', '#8a6d3b', '#546a7b']
 
@@ -83,6 +84,7 @@ export default function Reports() {
   const customers = useAppStore((s) => s.customers)
   const storeReturns = useAppStore((s) => s.returns)
   const activeCompanyId = useAppStore((s) => s.activeCompanyId)
+  const language = useLanguage()
 
   const [preset, setPreset] = useState('30')
   const [from, setFrom] = useState(() => dateKey(addDays(new Date(), -29)))
@@ -117,7 +119,7 @@ export default function Reports() {
     const q = itemQuery.trim().toLowerCase()
     if (!q) return byProduct
     return byProduct.filter((row) =>
-      `${row.name} ${row.sku} ${row.category}`.toLowerCase().includes(q),
+      `${row.name} ${row.name_ta || ''} ${row.sku} ${row.category}`.toLowerCase().includes(q),
     )
   }, [byProduct, itemQuery])
   const itemTotals = useMemo(() => {
@@ -190,7 +192,7 @@ export default function Reports() {
         {
           name: 'By product',
           header: ['product', 'sku', 'units', 'revenue', 'profit', 'margin'],
-          rows: byProduct.map((p) => ({ product: p.name, sku: p.sku, units: p.qty, revenue: toRupees(p.revenue), profit: toRupees(p.profit), margin: p.margin })),
+          rows: byProduct.map((p) => ({ product: productName(p, language, products), sku: p.sku, units: p.qty, revenue: toRupees(p.revenue), profit: toRupees(p.profit), margin: p.margin })),
         },
       ],
       `sales-report-${from || 'all'}-to-${to || 'today'}.xlsx`,
@@ -310,7 +312,7 @@ export default function Reports() {
                     {itemRows.map((row) => (
                       <tr key={row.productId}>
                         <td>
-                          <p className="text-[12px] font-medium text-slate-800">{row.name}</p>
+                          <p className="text-[12px] font-medium text-slate-800">{productName(row, language, products)}</p>
                           <p className="text-[10px] text-slate-400">{t(row.category)} · {row.sku}</p>
                         </td>
                         <td className="num text-center text-[11.5px] text-slate-500">{row.bills}</td>
@@ -516,7 +518,7 @@ export default function Reports() {
                     {byProduct.slice(0, 8).map((p) => (
                       <tr key={p.productId}>
                         <td>
-                          <p className="text-[12px] font-medium text-slate-800">{p.name}</p>
+                          <p className="text-[12px] font-medium text-slate-800">{productName(p, language, products)}</p>
                           <p className="text-[10px] text-slate-400">{t(p.category)} · {p.sku}</p>
                         </td>
                         <td className="num text-center text-[11.5px]">{fmtQty(p.qty)}</td>

@@ -38,7 +38,7 @@ import { Input, Select, Textarea } from '../components/common/Field.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { cx, initials } from '../utils/cx.js';
 import { validateCustomerForm } from '../utils/validation.js';
-import { t } from '../utils/language.js';
+import { t, productName } from '../utils/language.js';
 
 const TABS = [
 { key: 'parties', label: 'Parties' },
@@ -79,6 +79,7 @@ export default function HomeParties() {
   const products = useAppStore((s) => s.products);
   const settings = useAppStore((s) => s.settings);
   const activeCompanyId = useAppStore((s) => s.activeCompanyId);
+  const language = settings.language || 'en';
   const companies = useAppStore((s) => s.companies);
   const addParty = useAppStore((s) => s.addParty);
   const updateParty = useAppStore((s) => s.updateParty);
@@ -172,7 +173,7 @@ export default function HomeParties() {
   const itemRows = useMemo(
     () =>
     products.
-    filter((p) => !q || `${p.name} ${p.category} ${p.barcode} ${p.product_id}`.toLowerCase().includes(q)).
+    filter((p) => !q || `${p.name} ${p.name_ta || ''} ${p.category} ${p.barcode} ${p.product_id}`.toLowerCase().includes(q)).
     map((p) => ({ ...p, stock_value: (Number(p.stock) || 0) * (Number(p.purchase_price) || 0) })).
     sort((a, b) => b.stock_value - a.stock_value),
     [products, q]
@@ -561,7 +562,7 @@ export default function HomeParties() {
               header: 'Item',
               cell: (row) =>
               <div>
-                      <p className="text-[12.5px] font-semibold text-slate-900">{row.name}</p>
+                      <p className="text-[12.5px] font-semibold text-slate-900">{productName(row, language)}</p>
                       <p className="text-[10.5px] text-slate-400">{t(row.category)} · {t(row.unit)}</p>
                     </div>
 

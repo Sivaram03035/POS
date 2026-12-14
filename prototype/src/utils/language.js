@@ -320,6 +320,23 @@ export function t(value, language = currentLanguage) {
 }
 
 /**
+ * Display name for a catalogue product or a line item copied from one.
+ * Products carry an optional `name_ta`; when the UI is in Tamil and a Tamil
+ * name exists, that is what the shop wants to see — everywhere, not just on
+ * the printed bill. `catalogue` is a fallback for older line items saved
+ * before the Tamil name was copied onto them.
+ */
+export function productName(item, language = currentLanguage, catalogue = null) {
+  if (!item) return ''
+  const tamil =
+    item.name_ta ||
+    (Array.isArray(catalogue)
+      ? catalogue.find((p) => p && p.id === (item.productId || item.id))?.name_ta
+      : '')
+  return language === 'ta' && tamil ? tamil : String(item.name || '')
+}
+
+/**
  * Dictionary entries containing `{name}` placeholders match assembled strings
  * such as `3 bills · avg ₹500`, so templates do not each need their own code.
  */

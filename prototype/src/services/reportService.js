@@ -89,11 +89,12 @@ export function topProducts(sales, limit = 5) {
   const map = new Map()
   ;(sales || []).forEach((s) =>
     s.items.forEach((it) => {
-      const row = map.get(it.productId) || { productId: it.productId, name: it.name, qty: 0, revenue: 0, profit: 0 }
+      const row = map.get(it.productId) || { productId: it.productId, name: it.name, name_ta: it.name_ta || '', qty: 0, revenue: 0, profit: 0 }
       row.qty += it.qty
       row.revenue += it.line_total
       row.profit += it.taxable - Math.round(it.cost_price * it.qty)
       row.name = it.name
+      row.name_ta = it.name_ta || row.name_ta || ''
       map.set(it.productId, row)
     }),
   )
@@ -134,6 +135,7 @@ export function productSalesRows(sales, products) {
       const row = map.get(it.productId) || {
         productId: it.productId,
         name: it.name,
+        name_ta: it.name_ta || productById.get(it.productId)?.name_ta || '',
         sku: it.sku,
         category: productById.get(it.productId)?.category || '—',
         qty: 0,

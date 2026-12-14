@@ -38,7 +38,7 @@ import Button from '../components/common/Button.jsx'
 import Badge from '../components/common/Badge.jsx'
 import EmptyState from '../components/common/EmptyState.jsx'
 import { cx } from '../utils/cx.js'
-import { t } from '../utils/language.js'
+import { t, productName } from '../utils/language.js'
 
 const CHART_COLORS = ['#1f7565', '#c99a3c', '#3b82a0', '#a8556f']
 
@@ -68,6 +68,7 @@ export default function Dashboard() {
   const purchases = useAppStore((s) => s.purchases)
   const returns = useAppStore((s) => s.returns)
   const settings = useAppStore((s) => s.settings)
+  const language = settings.language || 'en'
 
   const data = useMemo(
     () => dashboardData({ sales, products, customers, purchases, returns, settings }),
@@ -256,7 +257,7 @@ export default function Dashboard() {
                       {i + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12.5px] font-medium text-slate-800">{p.name}</p>
+                      <p className="truncate text-[12.5px] font-medium text-slate-800">{productName(p, language)}</p>
                       <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100">
                         <div className="h-full rounded-full bg-brand-600/70" style={{ width: `${Math.max(6, (p.revenue / max) * 100)}%` }} />
                       </div>
@@ -292,7 +293,7 @@ export default function Dashboard() {
                       <AlertTriangle className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12.5px] font-medium text-slate-800">{p.name}</p>
+                      <p className="truncate text-[12.5px] font-medium text-slate-800">{productName(p, language)}</p>
                       <p className="text-[10.5px] text-slate-500">
                         {t(p.category)}{' '}{t("· min")}{' '}{p.min_stock}
                       </p>

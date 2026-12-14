@@ -39,7 +39,7 @@ import { Field, Input, Select } from '../components/common/Field.jsx'
 import StatCard from '../components/common/StatCard.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
-import { t } from '../utils/language.js'
+import { t, productName } from '../utils/language.js'
 
 const TABS = [
   { key: 'stock', label: 'Stock list', icon: Warehouse },
@@ -63,6 +63,7 @@ export default function Inventory() {
   const [editing, setEditing] = useState(null)
   const [adjustForm, setAdjustForm] = useState({ mode: 'in', qty: '', note: '' })
   const [adjustError, setAdjustError] = useState('')
+  const language = settings.language || 'en'
 
   const summary = useMemo(() => inventorySummary(products, settings), [products, settings])
   const categories = useMemo(() => ['All', ...new Set(products.map((p) => p.category))], [products])
@@ -77,7 +78,7 @@ export default function Inventory() {
         if (filter === 'low' && st !== 'low') return false
         if (filter === 'out' && st !== 'out') return false
         if (filter === 'expiring' && !['expired', 'soon'].includes(expiryStatus(p).status)) return false
-        if (q && !`${p.name} ${p.product_id} ${p.barcode} ${p.category}`.toLowerCase().includes(q)) return false
+        if (q && !`${p.name} ${p.name_ta || ''} ${p.product_id} ${p.barcode} ${p.category}`.toLowerCase().includes(q)) return false
         return true
       })
       .sort((a, b) => {
@@ -146,7 +147,7 @@ export default function Inventory() {
       header: 'Product',
       cell: (p) => (
         <div>
-          <p className="font-medium text-slate-900">{p.name}</p>
+          <p className="font-medium text-slate-900">{productName(p, language)}</p>
           <p className="font-mono text-[10.5px] text-slate-400">
             {p.product_id} · {t(p.unit)}
           </p>
@@ -230,7 +231,7 @@ export default function Inventory() {
         const p = productById.get(m.productId)
         return (
           <div>
-            <p className="text-[12px] font-medium text-slate-800">{p?.name || 'Removed product'}</p>
+            <p className="text-[12px] font-medium text-slate-800">{productName(p, language) || 'Removed product'}</p>
             <p className="font-mono text-[10px] text-slate-400">{p?.product_id || m.productId}</p>
           </div>
         )

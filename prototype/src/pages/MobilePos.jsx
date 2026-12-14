@@ -12,7 +12,7 @@ import { Input, Select } from '../components/common/Field.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
 import CustomerPicker from '../components/common/CustomerPicker.jsx'
-import { t } from '../utils/language.js'
+import { t, productName } from '../utils/language.js'
 
 export default function MobilePos() {
   const toast = useToast()
@@ -27,12 +27,13 @@ export default function MobilePos() {
   const [method, setMethod] = useState('cash')
   const [received, setReceived] = useState('')
   const [saving, setSaving] = useState(false)
+  const language = settings.language || 'en'
 
   const q = query.trim().toLowerCase()
   const visible = useMemo(
     () =>
       products
-        .filter((p) => !q || `${p.name} ${p.barcode} ${p.category}`.toLowerCase().includes(q))
+        .filter((p) => !q || `${p.name} ${p.name_ta || ''} ${p.barcode} ${p.category}`.toLowerCase().includes(q))
         .slice(0, 24),
     [products, q],
   )
@@ -43,7 +44,7 @@ export default function MobilePos() {
 
   const add = (product) => {
     if (product.stock <= 0) {
-      toast.warning('Out of stock', `${product.name} has no stock left.`)
+      toast.warning('Out of stock', `${productName(product, language)} has no stock left.`)
       return
     }
     setLines((current) => {
@@ -93,6 +94,7 @@ export default function MobilePos() {
       toast.error('Cash short', 'Cash received is less than the bill total.')
       return
     }
+    const customer = customers.find((c) => c.id === customerId)
     setSaving(true)
     const result = recordSale({
       lines: lines.map((line) => ({ ...line, productId: line.product.id })),
@@ -101,6 +103,9 @@ export default function MobilePos() {
         method === 'cash'
           ? { method: 'cash', received: paid }
           : { method, received: totals.total },
+      // Match the counter: a customer's preferred bill language wins, then the
+      // language the till is currently using.
+      documentLanguage: customer?.preferred_language || language,
       clientId: `mobile-${Date.now().toString(36)}`,
     })
     setSaving(false)
@@ -147,7 +152,7 @@ export default function MobilePos() {
                 <option value="">{t("Choose a product to add (")}{visible.length})</option>
                 {visible.map((product) => (
                   <option key={product.id} value={product.id} disabled={product.stock <= 0}>
-                    {product.name} · {fmtINR(product.selling_price)} · {fmtQty(product.stock)} {t(product.unit)}
+                    {productName(product, language)} · {fmtINR(product.selling_price)} · {fmtQty(product.stock)} {t(product.unit)}
                   </option>
                 ))}
               </Select>
@@ -172,17 +177,17 @@ export default function MobilePos() {
                 {lines.map((line) => (
                   <div key={line.product.id} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-2">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-semibold text-slate-800">{line.product.name}</p>
+                      <p className="truncate text-[12px] font-semibold text-slate-800">{productName(line.product, language)}</p>
                       <p className="num text-[10.5px] text-slate-400">
                         {fmtINR(line.product.selling_price)} × {line.qty}
                       </p>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button type="button" onClick={() => step(line.product.id, -1)} className="btn-icon h-6 w-6" aria-label={t(`Reduce ${line.product.name}`)}>
+                      <button type="button" onClick={() => step(line.product.id, -1)} className="btn-icon h-6 w-6" aria-label={t(`Reduce ${productName(line.product, language)}`)}>
                         <Minus className="h-3 w-3" />
                       </button>
                       <span className="num w-6 text-center text-[12px] font-semibold">{line.qty}</span>
-                      <button type="button" onClick={() => step(line.product.id, 1)} className="btn-icon h-6 w-6" aria-label={t(`Add ${line.product.name}`)}>
+                      <button type="button" onClick={() => step(line.product.id, 1)} className="btn-icon h-6 w-6" aria-label={t(`Add ${productName(line.product, language)}`)}>
                         <Plus className="h-3 w-3" />
                       </button>
                     </div>
@@ -190,7 +195,7 @@ export default function MobilePos() {
                       type="button"
                       onClick={() => setLines((current) => current.filter((row) => row.product.id !== line.product.id))}
                       className="btn-icon h-6 w-6 hover:!bg-rose-50 hover:!text-rose-600"
-                      aria-label={t(`Remove ${line.product.name}`)}
+                      aria-label={t(`Remove ${productName(line.product, language)}`)}
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>

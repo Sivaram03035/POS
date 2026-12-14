@@ -32,7 +32,8 @@ import { cx } from '../utils/cx.js';
 import { documentShareMessage } from '../utils/whatsapp.js';
 import { useWhatsAppShare } from '../hooks/useWhatsAppShare.js';
 import ShareOptionsModal from '../components/common/ShareOptions.jsx';
-import { t } from '../utils/language.js';
+import { t, productName } from '../utils/language.js';
+import { useLanguage } from '../hooks/useLanguage.js';
 
 function newLine(product) {
   return {
@@ -55,6 +56,7 @@ export default function Purchases() {
   const suppliers = useAppStore((s) => s.suppliers);
   const settings = useAppStore((s) => s.settings);
   const createPurchase = useAppStore((s) => s.createPurchase);
+  const language = useLanguage();
 
   const [query, setQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -307,7 +309,7 @@ export default function Purchases() {
                 sort((a, b) => a.name.localeCompare(b.name)).
                 map((p) =>
                 <option key={p.id} value={p.id}>
-                      {p.name} · {p.product_id}{' '}{t("· stock")}{' '}{fmtQty(p.stock)}
+                      {productName(p, language)} · {p.product_id}{' '}{t("· stock")}{' '}{fmtQty(p.stock)}
                     </option>
                 )}
               </select>
@@ -324,7 +326,7 @@ export default function Purchases() {
                 {lines.map((l, i) =>
               <div key={l.key} className="flex flex-wrap items-center gap-2 px-3 py-2">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-semibold text-slate-800">{l.name}</p>
+                      <p className="truncate text-[12px] font-semibold text-slate-800">{productName(l, language, products)}</p>
                       <p className="text-[10px] text-slate-400">
                         {l.barcode}{' '}{t("· current stock")}{' '}{fmtQty(products.find((p) => p.id === l.productId)?.stock ?? 0)}
                       </p>
@@ -340,7 +342,7 @@ export default function Purchases() {
                     onFocus={(e) => {
                       if (e.currentTarget.value !== '' && Number(e.currentTarget.value) === 0) e.currentTarget.select();
                     }}
-                    aria-label={t(`Quantity for ${l.name}`)}
+                    aria-label={t(`Quantity for ${productName(l, language, products)}`)}
                   />
                     </div>
                     <div className="w-24">
@@ -354,13 +356,13 @@ export default function Purchases() {
                     onFocus={(e) => {
                       if (e.currentTarget.value !== '' && Number(e.currentTarget.value) === 0) e.currentTarget.select();
                     }}
-                    aria-label={t(`Purchase price for ${l.name}`)}
+                    aria-label={t(`Purchase price for ${productName(l, language, products)}`)}
                   />
                     </div>
                     <p className="num w-24 text-right text-[12px] font-semibold text-slate-900">
                       {fmtINR(totals.lines[i]?.lineTotal || 0)}
                     </p>
-                    <button type="button" className="btn-icon h-7 w-7 hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600" onClick={() => removeLine(l.key)} aria-label={t(`Remove ${l.name}`)}>
+                    <button type="button" className="btn-icon h-7 w-7 hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600" onClick={() => removeLine(l.key)} aria-label={t(`Remove ${productName(l, language, products)}`)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -441,7 +443,7 @@ export default function Purchases() {
                   {detail.items.map((it) =>
                 <tr key={it.productId}>
                       <td>
-                        <p className="text-[12px] font-medium text-slate-800">{it.name}</p>
+                        <p className="text-[12px] font-medium text-slate-800">{productName(it, language, products)}</p>
                         <p className="font-mono text-[10px] text-slate-400">{it.barcode}</p>
                       </td>
                       <td className="num text-center text-[12px]">{fmtQty(it.qty) + (it.unit ? ` ${t(it.unit)}` : '')}</td>

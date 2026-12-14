@@ -29,7 +29,8 @@ import { cx } from '../utils/cx.js';
 import { documentShareMessage } from '../utils/whatsapp.js';
 import { useWhatsAppShare } from '../hooks/useWhatsAppShare.js';
 import ShareOptionsModal from '../components/common/ShareOptions.jsx';
-import { t } from '../utils/language.js';
+import { t, productName } from '../utils/language.js';
+import { useLanguage } from '../hooks/useLanguage.js';
 
 const REFUND_METHODS = [
 { key: 'cash', label: 'Cash', icon: Banknote },
@@ -46,6 +47,7 @@ export default function SalesReturns() {
   const returns = useAppStore((s) => s.returns);
   const createReturn = useAppStore((s) => s.createReturn);
   const settings = useAppStore((s) => s.settings);
+  const language = useLanguage();
 
   const [query, setQuery] = useState('');
   const [saleId, setSaleId] = useState('');
@@ -312,7 +314,7 @@ export default function SalesReturns() {
                 return (
                   <div key={it.productId} className={cx('flex flex-wrap items-center gap-3 px-4 py-3', exhausted && 'opacity-55')}>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12.5px] font-semibold text-slate-800">{it.name}</p>
+                        <p className="truncate text-[12.5px] font-semibold text-slate-800">{productName(it, language)}</p>
                         <p className="text-[10.5px] text-slate-400">
                           {it.barcode}{' '}{t("· sold")}{' '}{fmtQty(it.qty)} {t(it.unit)} · {fmtINR(it.price)}{' '}{t("each")}
                         </p>
@@ -330,7 +332,7 @@ export default function SalesReturns() {
                           value={qty || ''}
                           onChange={(e) => setQty(it, e.target.value)}
                           disabled={exhausted}
-                          aria-label={t(`Return quantity for ${it.name}`)}
+                          aria-label={t(`Return quantity for ${productName(it, language)}`)}
                           placeholder="0"
                         />
                         </div>

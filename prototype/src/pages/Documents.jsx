@@ -37,7 +37,8 @@ import { Input, Select, Textarea } from '../components/common/Field.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { documentShareMessage } from '../utils/whatsapp.js';
 import { useWhatsAppShare } from '../hooks/useWhatsAppShare.js';
-import { t } from '../utils/language.js';
+import { t, productName } from '../utils/language.js';
+import { useLanguage } from '../hooks/useLanguage.js';
 
 const STATUS = {
   open: { label: 'Open', tone: 'gold' },
@@ -75,6 +76,7 @@ export default function Documents({ type = 'estimate' }) {
   const updateDocumentAddress = useAppStore((s) => s.updateDocumentAddress);
   const deleteDocument = useAppStore((s) => s.deleteDocument);
   const settings = useAppStore((s) => s.settings);
+  const language = useLanguage();
 
   const activeCompany = companies.find((company) => company.id === activeCompanyId) || companies[0];
   const saleSide = config.party === 'customer';
@@ -458,7 +460,7 @@ export default function Documents({ type = 'estimate' }) {
               <option value="">{t("Pick a product…")}</option>
               {products.map((product) =>
               <option key={product.id} value={product.id}>
-                  {product.name}
+                  {productName(product, language)}
                 </option>
               )}
             </Select>
@@ -483,13 +485,13 @@ export default function Documents({ type = 'estimate' }) {
 
                 lines.map((line) =>
                 <tr key={line.key}>
-                      <td className="text-[12.5px] text-slate-700">{line.name}</td>
+                      <td className="text-[12.5px] text-slate-700">{productName(line, language, products)}</td>
                       <td>
                         <input
                       className="input !py-1.5 text-right text-[12px]"
                       inputMode="decimal"
                       value={line.qty}
-                      aria-label={t(`Quantity for ${line.name}`)}
+                      aria-label={t(`Quantity for ${productName(line, language, products)}`)}
                       onChange={(e) => updateLine(line.key, { qty: e.target.value })}
                     />
                       </td>
@@ -498,7 +500,7 @@ export default function Documents({ type = 'estimate' }) {
                       className="input !py-1.5 text-right text-[12px]"
                       inputMode="decimal"
                       value={line.price}
-                      aria-label={t(`Rate for ${line.name}`)}
+                      aria-label={t(`Rate for ${productName(line, language, products)}`)}
                       onChange={(e) => updateLine(line.key, { price: e.target.value })}
                     />
                       </td>
@@ -510,7 +512,7 @@ export default function Documents({ type = 'estimate' }) {
                       type="button"
                       onClick={() => removeLine(line.key)}
                       className="btn-icon h-7 w-7"
-                      aria-label={t(`Remove ${line.name}`)}
+                      aria-label={t(`Remove ${productName(line, language, products)}`)}
                     >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -637,7 +639,7 @@ export default function Documents({ type = 'estimate' }) {
                 <tbody>
                   {detail.items.map((item, index) =>
                 <tr key={`${item.name}-${index}`}>
-                      <td className="text-[12.5px] text-slate-700">{item.name}</td>
+                      <td className="text-[12.5px] text-slate-700">{productName(item, language, products)}</td>
                       <td className="num text-right text-[12px]">{item.qty + (item.unit ? ` ${t(item.unit)}` : '')}</td>
                       <td className="num text-right text-[12px]">{fmtINR(item.price)}</td>
                       <td className="num text-right text-[12px]">{fmtINR(item.tax)}</td>
@@ -732,7 +734,7 @@ export default function Documents({ type = 'estimate' }) {
                 <tbody>
                   {printing.items.map((item, index) =>
                 <tr key={`${item.name}-${index}`} className="border-b border-slate-100">
-                      <td className="py-1.5">{item.name}</td>
+                      <td className="py-1.5">{productName(item, language, products)}</td>
                       <td className="py-1.5 text-right">{item.qty}</td>
                     </tr>
                   )}
@@ -798,7 +800,7 @@ export default function Documents({ type = 'estimate' }) {
                 <tbody>
                   {printing.items.map((item, index) =>
                 <tr key={`${item.name}-${index}`} className="border-b border-slate-100">
-                      <td className="py-1.5">{item.name}</td>
+                      <td className="py-1.5">{productName(item, language, products)}</td>
                       <td className="py-1.5 text-right">{item.qty}</td>
                       {printOptions.prices !== false && (
                         <>

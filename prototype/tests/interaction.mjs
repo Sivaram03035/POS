@@ -1163,6 +1163,43 @@ await test('a delivery order without addresses asks for them before invoicing', 
 
 section('Mobile POS')
 
+await test('mobile product names follow the till language', async () => {
+  await go('#/sale/mobile-pos')
+  const languageSelect = () =>
+    all('select').find((select) =>
+      Array.from(select.options || []).some((option) => option.textContent === 'தமிழ்'),
+    )
+  const product = useAppStore.getState().products.find((p) => p.name_ta && p.stock > 0)
+  assert.ok(product, 'the demo catalogue needs a Tamil product name')
+  const picker = () =>
+    all('select').find((select) => Array.from(select.options || []).some((option) => option.value === product.id))
+  assert.ok(picker(), 'the till needs a product dropdown')
+  const search = findInput('Scan barcode')
+  assert.ok(search, 'the till needs a search field')
+
+  setSelect(languageSelect(), 'ta')
+  await settle()
+  const optionWith = (name) => Array.from(picker().options).find((option) => option.value === product.id && option.textContent.includes(name))
+  assert.ok(optionWith(product.name_ta), 'the product picker should show the Tamil name')
+  assert.ok(!optionWith(product.name), 'the English name should be replaced, not duplicated')
+
+  setInput(search, product.name_ta)
+  await settle()
+  assert.ok(optionWith(product.name_ta), 'searching the Tamil name should still find the product')
+
+  setSelect(picker(), product.id)
+  await settle()
+  assert.ok(
+    all('p').some((p) => (p.textContent || '').trim() === product.name_ta),
+    'the cart line should show the Tamil name',
+  )
+
+  act(() => useCartStore.getState().clear())
+  setSelect(languageSelect(), 'en')
+  await settle()
+  await go('#/billing')
+})
+
 await test('charging a mobile bill records a sale and reduces stock', async () => {
   await go('#/sale/mobile-pos')
   const before = useAppStore.getState().sales.length

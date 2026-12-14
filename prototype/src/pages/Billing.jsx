@@ -152,7 +152,7 @@ export default function Billing() {
       return;
     }
     addProduct(target);
-    toast.success('Added to bill', `${target.name} · ${fmtINR(target.selling_price)}`);
+    toast.success('Added to bill', `${settings.language === 'ta' && target.name_ta ? target.name_ta : target.name} · ${fmtINR(target.selling_price)}`);
   };
 
   useBarcodeScanner(handleScan, { enabled: true });
@@ -522,7 +522,7 @@ export default function Billing() {
                         type="button"
                         onClick={() => useCartStore.getState().remove(l.productId)}
                         className="rounded p-0.5 text-slate-300 hover:bg-rose-50 hover:text-rose-600"
-                        aria-label={t(`Remove ${l.product.name}`)}
+                        aria-label={t(`Remove ${settings.language === 'ta' && l.product.name_ta ? l.product.name_ta : l.product.name}`)}
                       >
                           <X className="h-3.5 w-3.5" />
                         </button>
