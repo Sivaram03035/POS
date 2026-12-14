@@ -48,7 +48,7 @@ const PREVIEW_PAGE = 25;
 const EXPORTS = [
 { key: 'products', label: 'Products', description: 'Full catalogue in the re-importable template layout', icon: Package, run: (s) => exportProducts(s.products) },
 { key: 'inventory', label: 'Inventory', description: 'Stock on hand, cost and retail valuation', icon: Database, run: (s) => exportInventory(s.products, s.settings) },
-{ key: 'sales', label: 'Sales history', description: 'Every bill with totals, GST and payment mode', icon: FileSpreadsheet, run: (s) => exportSales(s.sales, s.customers) },
+{ key: 'sales', label: 'Sales history', description: 'Every bill with totals and payment mode', icon: FileSpreadsheet, run: (s) => exportSales(s.sales, s.customers) },
 { key: 'purchases', label: 'Purchases', description: 'Supplier purchase orders', icon: Truck, run: (s) => exportPurchases(s.purchases, s.suppliers) },
 { key: 'customers', label: 'Customers', description: 'Accounts with lifetime spend', icon: Users, run: (s) => exportCustomers(s.customers, s.sales) },
 { key: 'low', label: 'Low stock', description: 'Reorder list with suggested quantities', icon: AlertTriangle, run: (s) => exportLowStock(s.products, s.settings) },
@@ -110,7 +110,8 @@ export default function ExcelImportExport() {
   const totalPages = Math.max(1, Math.ceil(visibleRows.length / PREVIEW_PAGE));
   const currentPage = Math.min(page, totalPages);
   const pageRows = visibleRows.slice((currentPage - 1) * PREVIEW_PAGE, currentPage * PREVIEW_PAGE);
-  const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((r) => r.selected || r.action === 'invalid');
+  const selectableVisible = visibleRows.filter((r) => r.action === 'new' || (r.action === 'update' && allowUpdates));
+  const allVisibleSelected = selectableVisible.length > 0 && selectableVisible.every((r) => r.selected);
 
   const reset = () => {
     setRows(null);
@@ -235,7 +236,7 @@ export default function ExcelImportExport() {
               {t(dragging ? 'Drop the workbook to preview' : 'Drag a workbook here, or choose a file')}
             </p>
             <p className="mt-1 max-w-md text-[12px] leading-relaxed text-slate-500">{t("Accepted:")}{' '}{ACCEPTED_EXT.join(', ')}{' '}{t("· up to 12 MB · first sheet is imported. Required columns:")}{' '}
-              <span className="font-mono text-[11px] text-slate-700">{t("product_name, barcode, selling_price")}</span>.
+              <span className="font-mono text-[11px] text-slate-700">{t("product_id, product_name, barcode, selling_price, stock_quantity")}</span>.
             </p>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
               <Button variant="primary" size="sm" icon={FileUp} onClick={() => fileRef.current?.click()} loading={reading}>
@@ -361,7 +362,6 @@ export default function ExcelImportExport() {
                       <th>{t("Barcode")}</th>
                       <th>{t("Category")}</th>
                       <th className="text-right">{t("Sell ₹")}</th>
-                      <th className="text-center">{t("GST")}</th>
                       <th className="text-center">{t("Stock")}</th>
                       <th>{t("Status")}</th>
                     </tr>
@@ -397,7 +397,6 @@ export default function ExcelImportExport() {
                           <td className="font-mono text-[10.5px] text-slate-600">{d.barcode || <span className="text-rose-500">{t("missing")}</span>}</td>
                           <td className="text-[11.5px] text-slate-600">{t(d.category)}</td>
                           <td className="num text-right text-[11.5px]">{(d.selling_price / 100).toFixed(2)}</td>
-                          <td className="text-center text-[11px] text-slate-600">{d.gst_percentage}%</td>
                           <td className="num text-center text-[11.5px]">{fmtQty(d.stock)}</td>
                           <td>
                             {invalid ?
@@ -443,7 +442,7 @@ export default function ExcelImportExport() {
               </div>
               <div className="grid gap-3 p-4 sm:grid-cols-2">
                 {[
-              ['1 · Exact template columns', 'product_id, barcode, product_name, category, brand, unit, purchase_price, selling_price, mrp, gst_percentage, stock_quantity, minimum_stock, expiry_date.'],
+              ['1 · Exact template columns', 'product_id, barcode, product_name, category, brand, unit, purchase_price, selling_price, mrp, stock_quantity, minimum_stock, expiry_date.'],
               ['2 · Preview before writing', 'Every row is validated. Invalid rows are highlighted and never imported. Nothing is saved until you press Import.'],
               ['3 · Duplicates are never silent', 'A product ID or barcode that already exists is treated as an update. Updates are opt-in — the default skips them.'],
               ['4 · Stock becomes a movement', 'New stock and changed stock quantities write an Excel import movement, so inventory history stays complete.']].
@@ -474,7 +473,6 @@ export default function ExcelImportExport() {
                 onClick={() => {
                   e.run(stateForExport);
                   toast.success(t('{name} exported').replace('{name}', t(e.label)), t('Excel file downloaded.'));
-                  void buildTemplateWorkbook;
                 }}
                 className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-slate-50"
               >

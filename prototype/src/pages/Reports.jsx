@@ -40,6 +40,7 @@ import {
   summarize,
 } from '../services/reportService.js'
 import { exportDailySales, exportReportSheets, exportSales } from '../services/excelService.js'
+import { inCompany } from '../services/expenseService.js'
 import { fmtINR, fmtINRCompact, fmtQty, toRupees } from '../utils/currency.js'
 import { addDays, dateKey, formatDate } from '../utils/date.js'
 import PageHeader from '../components/common/PageHeader.jsx'
@@ -81,6 +82,7 @@ export default function Reports() {
   const products = useAppStore((s) => s.products)
   const customers = useAppStore((s) => s.customers)
   const storeReturns = useAppStore((s) => s.returns)
+  const activeCompanyId = useAppStore((s) => s.activeCompanyId)
 
   const [preset, setPreset] = useState('30')
   const [from, setFrom] = useState(() => dateKey(addDays(new Date(), -29)))
@@ -100,7 +102,12 @@ export default function Reports() {
     setTo(dateKey(new Date()))
   }
 
-  const filtered = useMemo(() => filterSales(sales, { from, to }), [sales, from, to])
+  const companySales = useMemo(() => sales.filter((s) => inCompany(s, activeCompanyId)), [sales, activeCompanyId])
+  const companyReturns = useMemo(
+    () => storeReturns.filter((r) => inCompany(r, activeCompanyId)),
+    [storeReturns, activeCompanyId],
+  )
+  const filtered = useMemo(() => filterSales(companySales, { from, to }), [companySales, from, to])
   const summary = useMemo(() => summarize(filtered), [filtered])
   const daily = useMemo(() => dailyRows(filtered, 45).slice().reverse(), [filtered])
   const monthly = useMemo(() => monthlyRows(filtered).slice().reverse().slice(-6), [filtered])
@@ -118,22 +125,19 @@ export default function Reports() {
       (acc, row) => ({
         qty: acc.qty + row.qty,
         revenue: acc.revenue + row.revenue,
-        tax: acc.tax + row.tax,
         discount: acc.discount + row.discount,
         profit: acc.profit + row.profit,
       }),
-      { qty: 0, revenue: 0, tax: 0, discount: 0, profit: 0 },
+      { qty: 0, revenue: 0, discount: 0, profit: 0 },
     )
     return { ...sum, items: byProduct.length, margin: sum.revenue ? Math.round((sum.profit / sum.revenue) * 1000) / 10 : 0 }
   }, [byProduct])
-  const gst = useMemo(() => gstSummary(filtered), [filtered])
   const payments = useMemo(() => paymentBreakdown(filtered).filter((p) => p.amount > 0), [filtered])
 
-  // Refunds are not subtracted from billed revenue (GST reports need the gross
-  // figure), but the net number is what the counter actually kept.
+  // Refunds are tracked separately, but the net number is what the counter actually kept.
   const rangeReturns = useMemo(
-    () => storeReturns.filter((r) => inRange(r.date, from, to)),
-    [storeReturns, from, to],
+    () => companyReturns.filter((r) => inRange(r.date, from, to)),
+    [companyReturns, from, to],
   )
   const refunds = useMemo(() => rangeReturns.reduce((sum, r) => sum + r.refund, 0), [rangeReturns])
 
@@ -162,8 +166,6 @@ export default function Reports() {
             { metric: 'Period', value: `${from || 'start'} to ${to || 'today'}` },
             { metric: 'Bills', value: summary.bills },
             { metric: 'Revenue (₹)', value: toRupees(summary.revenue) },
-            { metric: 'Taxable value (₹)', value: toRupees(summary.taxable) },
-            { metric: 'GST (₹)', value: toRupees(summary.tax) },
             { metric: 'Discounts (₹)', value: toRupees(summary.discount) },
             { metric: 'Gross profit (₹)', value: toRupees(summary.profit) },
             { metric: 'Average bill (₹)', value: toRupees(summary.avgBill) },
@@ -171,42 +173,36 @@ export default function Reports() {
         },
         {
           name: 'Daily sales',
-          header: ['date', 'bills', 'units', 'revenue', 'tax', 'discount'],
+          header: ['date', 'bills', 'units', 'revenue', 'discount'],
           rows: daily.map((d) => ({
             date: d.date,
             bills: d.bills,
             units: d.units,
             revenue: toRupees(d.revenue),
-            tax: toRupees(d.tax),
             discount: toRupees(d.discount),
           })),
         },
         {
           name: 'By category',
-          header: ['category', 'units', 'revenue', 'tax'],
-          rows: byCategory.map((c) => ({ category: c.category, units: c.qty, revenue: toRupees(c.revenue), tax: toRupees(c.tax) })),
+          header: ['category', 'units', 'revenue'],
+          rows: byCategory.map((c) => ({ category: c.category, units: c.qty, revenue: toRupees(c.revenue) })),
         },
         {
           name: 'By product',
           header: ['product', 'sku', 'units', 'revenue', 'profit', 'margin'],
           rows: byProduct.map((p) => ({ product: p.name, sku: p.sku, units: p.qty, revenue: toRupees(p.revenue), profit: toRupees(p.profit), margin: p.margin })),
         },
-        {
-          name: 'GST summary',
-          header: ['rate', 'taxable', 'tax', 'gross'],
-          rows: gst.map((g) => ({ rate: g.rate, taxable: toRupees(g.taxable), tax: toRupees(g.tax), gross: toRupees(g.gross) })),
-        },
       ],
       `sales-report-${from || 'all'}-to-${to || 'today'}.xlsx`,
     )
-    toast.success('Report exported', 'Five sheets written to Excel.')
+    toast.success('Report exported', 'Four sheets written to Excel.')
   }
 
   return (
     <div>
       <PageHeader
         title={t("Reports")}
-        description={t("Sales, GST, margin and category performance for any date range — all computed from the bills stored in this browser.")}
+        description={t("Sales, margin and category performance for any date range — all computed from the bills stored in this browser.")}
         actions={
           <>
             <Button variant="secondary" size="sm" icon={Download} onClick={() => { exportSales(filtered, customers); toast.success('Sales exported', `${filtered.length} bills downloaded.`) }}>{t("Sales Excel")}</Button>
@@ -237,6 +233,33 @@ export default function Reports() {
             {t(item.label)}
           </button>
         ))}
+      </div>
+
+      <div className="card mb-4 flex flex-wrap items-end gap-3 p-3">
+        <div className="flex flex-wrap gap-1.5">
+          {PRESETS.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => applyPreset(p.key)}
+              className={cx(
+                'rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors',
+                preset === p.key ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-slate-600 hover:bg-slate-50',
+              )}
+            >
+              {t(p.label)}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <label className="text-[11px] font-medium text-slate-500" htmlFor="report-from">{t("From")}</label>
+          <input id="report-from" type="date" className="input input-sm w-auto" value={from} onChange={(e) => { setFrom(e.target.value); setPreset('custom') }} />
+          <label className="text-[11px] font-medium text-slate-500" htmlFor="report-to">{t("To")}</label>
+          <input id="report-to" type="date" className="input input-sm w-auto" value={to} onChange={(e) => { setTo(e.target.value); setPreset('custom') }} />
+          <span className="rounded-md bg-slate-100 px-2 py-1 text-[10.5px] font-medium text-slate-500">
+            {summary.bills}{' '}{t("bills")}{rangeReturns.length ? t(` · ${rangeReturns.length} returns`) : ''}
+          </span>
+        </div>
       </div>
 
       {tab === 'items' ? (
@@ -277,7 +300,6 @@ export default function Reports() {
                       <th className="text-center">{t("Bills")}</th>
                       <th className="text-center">{t("Units")}</th>
                       <th className="text-right">{t("Discount")}</th>
-                      <th className="text-right">{t("Tax")}</th>
                       <th className="text-right">{t("Revenue")}</th>
                       <th className="text-right">{t("Profit")}</th>
                       <th className="text-right">{t("Margin")}</th>
@@ -294,7 +316,6 @@ export default function Reports() {
                         <td className="num text-center text-[11.5px] text-slate-500">{row.bills}</td>
                         <td className="num text-center text-[11.5px]">{fmtQty(row.qty)}</td>
                         <td className="num text-right text-[11.5px] text-slate-600">{row.discount ? `−${fmtINR(row.discount)}` : '—'}</td>
-                        <td className="num text-right text-[11.5px] text-slate-500">{fmtINR(row.tax)}</td>
                         <td className="num text-right text-[12px] font-semibold">{fmtINR(row.revenue)}</td>
                         <td className={cx('num text-right text-[11.5px]', row.profit >= 0 ? 'text-brand-700' : 'text-rose-600')}>{fmtINR(row.profit)}</td>
                         <td className="text-right text-[11px] text-slate-500">{row.margin}%</td>
@@ -310,7 +331,6 @@ export default function Reports() {
                       <td className="text-center text-[11.5px]">{summary.bills}</td>
                       <td className="num text-center text-[11.5px]">{fmtQty(itemTotals.qty)}</td>
                       <td className="num text-right text-[11.5px]">{itemTotals.discount ? `−${fmtINR(itemTotals.discount)}` : '—'}</td>
-                      <td className="num text-right text-[11.5px]">{fmtINR(itemTotals.tax)}</td>
                       <td className="num text-right text-[12px]">{fmtINR(itemTotals.revenue)}</td>
                       <td className="num text-right text-[11.5px]">{fmtINR(itemTotals.profit)}</td>
                       <td className="text-right text-[11px]">{itemTotals.margin}%</td>
@@ -324,42 +344,14 @@ export default function Reports() {
         </div>
       ) : (
         <>
-      <div className="card mb-4 flex flex-wrap items-end gap-3 p-3">
-        <div className="flex flex-wrap gap-1.5">
-          {PRESETS.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              onClick={() => applyPreset(p.key)}
-              className={cx(
-                'rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors',
-                preset === p.key ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-slate-600 hover:bg-slate-50',
-              )}
-            >
-              {t(p.label)}
-            </button>
-          ))}
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <label className="text-[11px] font-medium text-slate-500" htmlFor="report-from">{t("From")}</label>
-          <input id="report-from" type="date" className="input input-sm w-auto" value={from} onChange={(e) => { setFrom(e.target.value); setPreset('custom') }} />
-          <label className="text-[11px] font-medium text-slate-500" htmlFor="report-to">{t("To")}</label>
-          <input id="report-to" type="date" className="input input-sm w-auto" value={to} onChange={(e) => { setTo(e.target.value); setPreset('custom') }} />
-          <span className="rounded-md bg-slate-100 px-2 py-1 text-[10.5px] font-medium text-slate-500">
-            {summary.bills}{' '}{t("bills")}{rangeReturns.length ? t(` · ${rangeReturns.length} returns`) : ''}
-          </span>
-        </div>
-      </div>
-
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <StatCard
           label={t("Revenue")}
           value={fmtINRCompact(summary.revenue)}
           icon={IndianRupee}
-          hint={refunds ? `${fmtINR(summary.revenue)} billed · net ${fmtINR(summary.revenue - refunds)}` : `${fmtINR(summary.revenue)} incl. GST`}
+          hint={refunds ? `${fmtINR(summary.revenue)} billed · net ${fmtINR(summary.revenue - refunds)}` : `${fmtINR(summary.revenue)}`}
         />
         <StatCard label={t("Bills")} value={fmtQty(summary.bills)} icon={ReceiptText} accent="blue" hint={`Avg ${fmtINR(summary.avgBill)}`} />
-        <StatCard label={t("Taxable value")} value={fmtINRCompact(summary.taxable)} icon={Wallet} accent="slate" hint={`GST ${fmtINR(summary.tax)}`} />
         <StatCard label={t("Discounts")} value={fmtINRCompact(summary.discount)} icon={Percent} accent="gold" hint={t("Item + bill level")} />
         <StatCard label={t("Gross profit")} value={fmtINRCompact(summary.profit)} icon={TrendingUp} accent="brand" hint={`${summary.margin}% margin`} />
         <StatCard
@@ -539,43 +531,6 @@ export default function Reports() {
             </div>
           </div>
 
-          <div className="card overflow-hidden">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <div>
-                <h3 className="text-[14px] font-semibold text-slate-900">{t("GST summary")}</h3>
-                <p className="text-[11.5px] text-slate-500">{t("Tax collected by rate — useful for GSTR-1 prep")}</p>
-              </div>
-              <span className="num text-[13px] font-semibold text-slate-900">{fmtINR(summary.tax)}</span>
-            </div>
-            <div className="overflow-auto">
-              <table className="table-shell">
-                <thead>
-                  <tr>
-                    <th>{t("GST rate")}</th>
-                    <th className="text-right">{t("Taxable value")}</th>
-                    <th className="text-right">{t("CGST (half)")}</th>
-                    <th className="text-right">{t("SGST (half)")}</th>
-                    <th className="text-right">{t("Total tax")}</th>
-                    <th className="text-right">{t("Gross")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {gst.map((g) => (
-                    <tr key={g.rate}>
-                      <td className="font-medium">{g.rate}%</td>
-                      <td className="num text-right">{fmtINR(g.taxable)}</td>
-                      <td className="num text-right text-slate-600">{fmtINR(Math.round(g.tax / 2))}</td>
-                      <td className="num text-right text-slate-600">{fmtINR(g.tax - Math.round(g.tax / 2))}</td>
-                      <td className="num text-right font-semibold">{fmtINR(g.tax)}</td>
-                      <td className="num text-right">{fmtINR(g.gross)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="border-t border-line bg-slate-50/60 px-4 py-2 text-[11px] text-slate-500">{t("Displayed as CGST + SGST because the store sells intra-state. Period")}{' '}{from ? formatDate(from) : 'start'} – {to ? formatDate(to) : 'today'}.
-            </div>
-          </div>
         </div>
       )}
         </>

@@ -1,7 +1,6 @@
 import { fmtINR, fmtQty } from '../../utils/currency.js'
 import { formatDate, formatDateTime } from '../../utils/date.js'
 import { paymentLabel } from '../../utils/invoice.js'
-import { gstBreakdown } from '../../utils/gst.js'
 import { cx } from '../../utils/cx.js'
 import { t } from '../../utils/language.js'
 
@@ -12,13 +11,6 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
   // Optional sections let the counter choose what goes into a shared PDF.
   const show = (key) => options[key] !== false
   const language = sale.document_language === 'ta' ? 'ta' : 'en'
-  const rates = gstBreakdown(
-    sale.items.map((it) => ({
-      gstRate: it.gst_rate,
-      finalTaxable: it.taxable,
-      finalTax: it.tax,
-    })),
-  )
   const totalQty = sale.items.reduce((s, it) => s + it.qty, 0)
   // The printed bill shows every reduction as a percentage, however it was
   // keyed at the counter. Gross is derivable from the stored line prices.
@@ -68,12 +60,11 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
             <p className={cx('mt-2 text-slate-600', receipt ? 'text-[9px]' : 'text-[11px]')}>{settings.address}</p>
             <p className={cx('text-slate-600', receipt ? 'text-[9px]' : 'text-[11px]')}>
               Ph: {settings.phone}
-              {settings.gstin ? ` · GSTIN: ${settings.gstin}` : ''}
             </p>
           </div>
           <div className={cx('text-right', receipt && 'w-full text-center')}>
             <p className={cx('font-semibold uppercase tracking-[0.22em] text-slate-500', receipt ? 'text-[10px]' : 'text-[12px]')}>
-              {t(sale.status === 'returned' ? 'Credit note' : 'Tax invoice', language)}
+              {t('Tax invoice', language)}
             </p>
             <p className={cx('mt-1 font-semibold', receipt ? 'text-[12px]' : 'text-[15px]')}>{sale.invoice_no}</p>
             <p className={cx('text-slate-500', receipt ? 'text-[9px]' : 'text-[11px]')}>{formatDateTime(sale.date)}</p>
@@ -89,7 +80,6 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
               <p className="text-slate-500">{t('Billed to', language)}</p>
               <p className="font-semibold text-slate-900">{customer?.name || t('Customer not recorded', language)}</p>
               {customer?.phone ? <p className="text-slate-500">{customer.phone}</p> : null}
-              {customer?.gstin ? <p className="text-slate-500">GSTIN: {customer.gstin}</p> : null}
             </div>
           ) : (
             <span />
@@ -115,7 +105,7 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                 {show('prices') ? (
                   <>
                     <th className="w-16 py-1.5 text-right font-semibold">{t('Rate', language)}</th>
-                    <th className="w-12 py-1.5 text-right font-semibold">{t('Tax', language)}</th>
+                    <th className="w-16 py-1.5 text-right font-semibold">{t('MRP', language)}</th>
                     <th className="w-20 py-1.5 text-right font-semibold">{t('Amount', language)}</th>
                   </>
                 ) : null}
@@ -127,7 +117,7 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                   <td className="py-1.5 pr-1">
                     <p className="font-medium text-slate-900">{language === 'ta' && it.name_ta ? it.name_ta : it.name}</p>
                     <p className="text-[9.5px] text-slate-500">
-                      {[it.barcode, lineDiscountPct(it) > 0 ? `${lineDiscountPct(it)}% off` : '', `GST ${it.gst_rate}%`].filter(Boolean).join(' · ')}
+                      {[it.barcode, lineDiscountPct(it) > 0 ? `${lineDiscountPct(it)}% off` : ''].filter(Boolean).join(' · ')}
                     </p>
                   </td>
                   <td className="py-1.5 text-center text-tabnum">
@@ -136,7 +126,7 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                   {show('prices') ? (
                     <>
                       <td className="py-1.5 text-right text-tabnum">{fmtINR(it.price)}</td>
-                      <td className="py-1.5 text-right text-tabnum">{fmtINR(it.tax)}</td>
+                      <td className="py-1.5 text-right text-tabnum">{fmtINR(it.mrp || it.price)}</td>
                       <td className="py-1.5 text-right font-medium text-tabnum">{fmtINR(it.line_total)}</td>
                     </>
                   ) : null}
@@ -149,36 +139,6 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
         {/* totals */}
         {show('prices') ? (
           <div className={cx('mt-3 flex gap-4', receipt ? 'flex-col' : 'justify-end')}>
-            {!receipt && show('gst') ? (
-              <div className="flex-1 self-start">
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500">{t('GST summary', language)}</p>
-                <table className="w-full border border-line text-[10.5px]">
-                  <thead className="bg-slate-50 text-slate-500">
-                    <tr>
-                      <th className="px-2 py-1 text-left font-semibold">{t('Rate', language)}</th>
-                      <th className="px-2 py-1 text-right font-semibold">{t('Taxable', language)}</th>
-                      <th className="px-2 py-1 text-right font-semibold">CGST</th>
-                      <th className="px-2 py-1 text-right font-semibold">SGST</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rates.map((r) => {
-                      const half = Math.round(r.tax / 2)
-                      return (
-                        <tr key={r.rate} className="border-t border-line/60">
-                          <td className="px-2 py-1">{r.rate}%</td>
-                          <td className="px-2 py-1 text-right text-tabnum">{fmtINR(r.taxable)}</td>
-                          <td className="px-2 py-1 text-right text-tabnum">{fmtINR(half)}</td>
-                          <td className="px-2 py-1 text-right text-tabnum">{fmtINR(r.tax - half)}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-                <p className="mt-1 text-[9.5px] text-slate-400">Intra-state supply — CGST and SGST shown separately.</p>
-              </div>
-            ) : null}
-
             <div className={cx('w-full text-[11px]', receipt ? '' : 'max-w-[260px]')}>
               <div className="flex justify-between py-0.5">
                 <span className="text-slate-500">{t('Subtotal', language)}</span>
@@ -204,14 +164,6 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                   <span className="text-tabnum">−{fmtINR(sale.bill_discount)}</span>
                 </div>
               ) : null}
-              <div className="flex justify-between py-0.5">
-                <span className="text-slate-500">{t('Taxable value', language)}</span>
-                <span className="text-tabnum">{fmtINR(sale.taxable)}</span>
-              </div>
-              <div className="flex justify-between py-0.5">
-                <span className="text-slate-500">{t('GST', language)}</span>
-                <span className="text-tabnum">{fmtINR(sale.tax)}</span>
-              </div>
               {sale.round_off ? (
                 <div className="flex justify-between py-0.5">
                   <span className="text-slate-500">{t('Round off', language)}</span>
@@ -225,44 +177,43 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                 <span className="text-[12px] font-semibold">{t('Grand total', language)}</span>
                 <span className={cx('font-semibold text-tabnum', receipt ? 'text-[13px]' : 'text-[15px]')}>{fmtINR(sale.total)}</span>
               </div>
-            ) : null}
-            {show('payment') && sale.payment?.method === 'split' ? (
-              <div className="mt-1 text-[9.5px] text-slate-500">
-                {sale.payment.splits.map((sp) => `${paymentLabel(sp.method)} ${fmtINR(sp.amount)}`).join(' + ')}
-              </div>
-            ) : null}
-            {show('payment') && sale.payment?.method === 'cash' ? (
-              <>
-                <div className="flex justify-between py-0.5 text-[10.5px]">
-                  <span className="text-slate-500">{t('Cash received', language)}</span>
-                  <span className="text-tabnum">{fmtINR(sale.payment.received)}</span>
+              {show('payment') && sale.payment?.method === 'split' ? (
+                <div className="mt-1 text-[9.5px] text-slate-500">
+                  {sale.payment.splits.map((sp) => `${paymentLabel(sp.method)} ${fmtINR(sp.amount)}`).join(' + ')}
                 </div>
-                <div className="flex justify-between py-0.5 text-[10.5px]">
-                  <span className="text-slate-500">{t('Change due', language)}</span>
-                  <span className="text-tabnum">{fmtINR(sale.payment.change)}</span>
-                </div>
-              </>
-            ) : null}
-            {show('payment') && sale.payment?.method === 'debt' ? (
-              <>
-                <div className="flex justify-between py-0.5 text-[10.5px]">
-                  <span className="text-slate-500">{t('Paid now', language)}</span>
-                  <span className="text-tabnum">{fmtINR(sale.amount_paid)}</span>
-                </div>
-                <div className="flex justify-between py-0.5 text-[10.5px] font-semibold text-rose-700">
-                  <span>{t('Balance due', language)}</span>
-                  <span className="text-tabnum">{fmtINR(sale.balance_due)}</span>
-                </div>
-                {sale.due_date ? (
+              ) : null}
+              {show('payment') && sale.payment?.method === 'cash' ? (
+                <>
                   <div className="flex justify-between py-0.5 text-[10.5px]">
-                    <span className="text-slate-500">{t('Due by', language)}</span>
-                    <span className="text-tabnum">{formatDate(sale.due_date)}</span>
+                    <span className="text-slate-500">{t('Cash received', language)}</span>
+                    <span className="text-tabnum">{fmtINR(sale.payment.received)}</span>
                   </div>
-                ) : null}
-              </>
-            ) : null}
+                  <div className="flex justify-between py-0.5 text-[10.5px]">
+                    <span className="text-slate-500">{t('Change due', language)}</span>
+                    <span className="text-tabnum">{fmtINR(sale.payment.change)}</span>
+                  </div>
+                </>
+              ) : null}
+              {show('payment') && sale.payment?.method === 'debt' ? (
+                <>
+                  <div className="flex justify-between py-0.5 text-[10.5px]">
+                    <span className="text-slate-500">{t('Paid now', language)}</span>
+                    <span className="text-tabnum">{fmtINR(sale.amount_paid)}</span>
+                  </div>
+                  <div className="flex justify-between py-0.5 text-[10.5px] font-semibold text-rose-700">
+                    <span>{t('Balance due', language)}</span>
+                    <span className="text-tabnum">{fmtINR(sale.balance_due)}</span>
+                  </div>
+                  {sale.due_date ? (
+                    <div className="flex justify-between py-0.5 text-[10.5px]">
+                      <span className="text-slate-500">{t('Due by', language)}</span>
+                      <span className="text-tabnum">{formatDate(sale.due_date)}</span>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
           </div>
-        </div>
         ) : null}
 
         {show('footer') ? (

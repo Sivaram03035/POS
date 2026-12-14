@@ -982,6 +982,8 @@ export const useAppStore = create((set, get) => ({
       tax: totals.tax,
       total: totals.total,
       notes: String(payload.notes || '').trim(),
+      from: String(payload.from || '').trim(),
+      to: String(payload.to || '').trim(),
       status: 'open',
       created_at: nowISO(),
     }

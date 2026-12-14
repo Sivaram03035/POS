@@ -194,7 +194,6 @@ export default function Purchases() {
         </div>
 
   },
-  { key: 'tax', header: 'GST', align: 'right', cell: (p) => <span className="num text-[12px] text-slate-600">{fmtINR(p.tax)}</span> },
   { key: 'total', header: 'Total', align: 'right', cell: (p) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(p.total)}</span> },
   {
     key: 'status',
@@ -238,7 +237,7 @@ export default function Purchases() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard label={t("Purchase orders")} value={fmtQty(purchases.length)} icon={ShoppingBag} hint={t("All recorded orders")} />
-        <StatCard label={t("Total purchased")} value={fmtINR(totalSpend)} icon={PackagePlus} accent="brand" hint={t("Including GST")} />
+        <StatCard label={t("Total purchased")} value={fmtINR(totalSpend)} icon={PackagePlus} accent="brand" hint={t("All recorded orders")} />
         <StatCard label={t("Units received")} value={fmtQty(totalUnits)} icon={Truck} accent="blue" hint={t("Added to inventory")} />
         <StatCard label={t("Suppliers")} value={fmtQty(suppliers.length)} icon={CalendarDays} accent="gold" hint={t("Vendors on file")} />
       </div>
@@ -327,7 +326,7 @@ export default function Purchases() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12px] font-semibold text-slate-800">{l.name}</p>
                       <p className="text-[10px] text-slate-400">
-                        {l.barcode}{' '}{t("· GST")}{' '}{l.gstRate}{t("% · current stock")}{' '}{fmtQty(products.find((p) => p.id === l.productId)?.stock ?? 0)}
+                        {l.barcode}{' '}{t("· current stock")}{' '}{fmtQty(products.find((p) => p.id === l.productId)?.stock ?? 0)}
                       </p>
                     </div>
                     <div className="w-20">
@@ -370,10 +369,6 @@ export default function Purchases() {
             }
 
             <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1 border-t border-line bg-slate-50/70 px-3 py-2 text-[12px]">
-              <span className="text-slate-500">{t("Taxable")}{' '}<span className="num font-semibold text-slate-800">{fmtINR(totals.taxable)}</span>
-              </span>
-              <span className="text-slate-500">{t("GST")}{' '}<span className="num font-semibold text-slate-800">{fmtINR(totals.tax)}</span>
-              </span>
               <span className="text-[13px] font-semibold text-slate-900">{t("Total")}{' '}<span className="num text-brand-800">{fmtINR(totals.total)}</span>
               </span>
             </div>
@@ -437,7 +432,6 @@ export default function Purchases() {
                     {pdfInclude.prices !== false && (
                       <>
                         <th className="text-right">{t("Cost")}</th>
-                        <th className="text-center">{t("GST")}</th>
                         <th className="text-right">{t("Line total")}</th>
                       </>
                     )}
@@ -454,7 +448,6 @@ export default function Purchases() {
                       {pdfInclude.prices !== false && (
                         <>
                           <td className="num text-right text-[12px]">{fmtINR(it.purchase_price)}</td>
-                          <td className="text-center text-[11px] text-slate-600">{it.gst_rate}%</td>
                           <td className="num text-right text-[12px] font-semibold">{fmtINR(it.line_total)}</td>
                         </>
                       )}
@@ -464,8 +457,6 @@ export default function Purchases() {
                 {pdfInclude.prices !== false && (
                   <tfoot>
                     <tr>
-                      <td colSpan={4} className="text-right text-[11.5px] font-medium text-slate-500">{t("Taxable")}{' '}{fmtINR(detail.subtotal)}{' '}{t("· GST")}{' '}{fmtINR(detail.tax)}
-                      </td>
                       <td className="num text-right text-[13px] font-semibold text-slate-900">{fmtINR(detail.total)}</td>
                     </tr>
                   </tfoot>

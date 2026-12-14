@@ -66,7 +66,6 @@ export default function SalesHistory() {
   const [pdfInclude, setPdfInclude] = useState({
     customer: true,
     items: true,
-    gst: true,
     payment: true,
     footer: true,
     prices: true
@@ -77,8 +76,16 @@ export default function SalesHistory() {
   const custById = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers])
 
   const filtered = useMemo(
-    () => filterSales(sales, { from, to, payment, status, search }),
-    [sales, from, to, payment, status, search],
+    () =>
+      filterSales(sales, {
+        from,
+        to,
+        payment,
+        status,
+        search,
+        customerNameOf: (id) => custById.get(id)?.name || '',
+      }),
+    [sales, from, to, payment, status, search, custById],
   )
   const sorted = useMemo(
     () => filtered.slice().sort((a, b) => new Date(b.date) - new Date(a.date)),
@@ -170,12 +177,6 @@ export default function SalesHistory() {
       cell: (s) => <span className="num text-[12px] text-slate-600">{fmtINR((s.item_discount || 0) + (s.bill_discount || 0))}</span>,
     },
     {
-      key: 'tax',
-      header: 'GST',
-      align: 'right',
-      cell: (s) => <span className="num text-[12px] text-slate-600">{fmtINR(s.tax)}</span>,
-    },
-    {
       key: 'total',
       header: 'Total',
       align: 'right',
@@ -227,7 +228,7 @@ export default function SalesHistory() {
     <div>
       <PageHeader
         title={t("Sales history")}
-        description={t("Every bill recorded on this counter, with GST, discounts, payment mode and return status.")}
+        description={t("Every bill recorded on this counter, with discounts, payment mode and return status.")}
         actions={
           <>
             <Button variant="secondary" size="sm" icon={Download} onClick={onExport}>{t("Export")}</Button>
@@ -238,7 +239,7 @@ export default function SalesHistory() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard label={t("Bills in range")} value={fmtQty(summary.bills)} icon={ReceiptText} hint={`${fmtQty(sorted.reduce((n, s) => n + s.items.length, 0))} lines`} />
-        <StatCard label={t("Revenue")} value={fmtINR(summary.revenue)} icon={Wallet} accent="brand" hint={t("Including GST")} />
+        <StatCard label={t("Revenue")} value={fmtINR(summary.revenue)} icon={Wallet} accent="brand" hint={t("Total amount collected")} />
         <StatCard label={t("Average bill")} value={fmtINR(summary.avgBill)} icon={CalendarRange} accent="blue" hint={`${summary.margin}% gross margin`} />
         <StatCard label={t("Discounts given")} value={fmtINR(summary.discount)} icon={Download} accent="gold" hint={t("Item + bill discounts")} />
       </div>

@@ -80,6 +80,8 @@ export default function Documents({ type = 'estimate' }) {
   const [query, setQuery] = useState('');
   const [modal, setModal] = useState(false);
   const [partyId, setPartyId] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [date, setDate] = useState(dateKey(new Date()));
   const [notes, setNotes] = useState('');
   const [lines, setLines] = useState([]);
@@ -100,17 +102,23 @@ export default function Documents({ type = 'estimate' }) {
   const [shareModalOpen, setShareModalOpen] = useState(false)
   const [shareModalData, setShareModalData] = useState(null)
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  const typeRows = useMemo(() => {
     return documents.
     filter((doc) => doc.type === type && inCompany(doc, activeCompanyId)).
-    filter((doc) => !q || `${doc.doc_no} ${doc.party_name} ${doc.notes || ''}`.toLowerCase().includes(q)).
     sort((a, b) => new Date(b.date) - new Date(a.date));
-  }, [documents, type, activeCompanyId, query]);
+  }, [documents, type, activeCompanyId]);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return typeRows.filter(
+      (doc) => !q || `${doc.doc_no} ${doc.party_name} ${doc.notes || ''}`.toLowerCase().includes(q),
+    );
+  }, [typeRows, query]);
 
   const page = usePagination(rows, 10);
-  const openValue = rows.filter((doc) => doc.status === 'open').reduce((sum, doc) => sum + (Number(doc.total) || 0), 0);
-  const totalValue = rows.reduce((sum, doc) => sum + (Number(doc.total) || 0), 0);
+  // Headline totals cover the register, not just the current search.
+  const openValue = typeRows.filter((doc) => doc.status === 'open').reduce((sum, doc) => sum + (Number(doc.total) || 0), 0);
+  const totalValue = typeRows.reduce((sum, doc) => sum + (Number(doc.total) || 0), 0);
 
   const lineTotals = useMemo(
     () =>
@@ -128,6 +136,8 @@ export default function Documents({ type = 'estimate' }) {
 
   const openCreate = () => {
     setPartyId(parties[0]?.id || '');
+    setFrom('');
+    setTo('');
     setDate(dateKey(new Date()));
     setNotes('');
     setLines([]);
@@ -159,9 +169,15 @@ export default function Documents({ type = 'estimate' }) {
       setError('Every line needs a quantity above zero.');
       return;
     }
+    if (!date) {
+      setError('Choose a document date.');
+      return;
+    }
     const result = createDocument({
       type,
       partyId,
+      from,
+      to,
       date: new Date(`${date}T12:00:00`),
       notes,
       items: lines.map((line) => ({
@@ -190,8 +206,7 @@ export default function Documents({ type = 'estimate' }) {
   const print = (doc) => {
     setDetail(null);
     setPrintOptions(pdfInclude);
-    printDocument('a4', settings.receiptWidth);
-    // The PrintSheet handles the actual rendering via the printing state
+    // Render the document into #print-root first, then open the dialog once.
     setPrinting(doc);
   };
 
@@ -199,14 +214,13 @@ export default function Documents({ type = 'estimate' }) {
     if (!printing) return undefined;
     const timer = setTimeout(() => {
       try {
-        window.print();
+        printDocument('a4', settings.receiptWidth);
       } catch {
 
         /* jsdom / unsupported */}
-      setPrinting(null);
-    }, 60);
+    }, 120);
     return () => clearTimeout(timer);
-  }, [printing]);
+  }, [printing, settings.receiptWidth]);
 
   return (
     <div>
@@ -351,6 +365,12 @@ export default function Documents({ type = 'estimate' }) {
                 </option>
               )}
             </Select>
+            {type === 'challan' ? (
+            <div className="flex gap-3 sm:grid-cols-2">
+              <Input label={t("From")} value={from} onChange={(e) => setFrom(e.target.value)} placeholder={t("Dispatch from…")} />
+              <Input label={t("To")} value={to} onChange={(e) => setTo(e.target.value)} placeholder={t("Deliver to…")} />
+            </div>
+            ) : null}
             <Input label={t("Date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             <Select
               label={t("Add item")}
@@ -570,6 +590,18 @@ export default function Documents({ type = 'estimate' }) {
                 <span className="font-semibold">{t(config.party === 'customer' ? 'Customer' : 'Supplier')}:</span>{' '}
                 {printing.party_name}
               </p>
+            )}
+            {type === 'challan' && (
+              <div className="mt-3 flex justify-between text-[12px]">
+                <div>
+                  <span className="font-semibold text-slate-600">{t("From")}:</span>{' '}
+                  {printing.from || '—'}
+                </div>
+                <div>
+                  <span className="font-semibold text-slate-600">{t("To")}:</span>{' '}
+                  {printing.to || '—'}
+                </div>
+              </div>
             )}
             {printOptions.items !== false && (
               <table className="mt-3 w-full text-[11.5px]">

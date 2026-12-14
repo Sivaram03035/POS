@@ -134,9 +134,15 @@ export function normalizeDate(value) {
   if (!s) return ''
   const dmy = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/)
   if (dmy) {
+    const day = Number(dmy[1])
+    const month = Number(dmy[2])
     const year = dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3]
-    const d = new Date(Number(year), Number(dmy[2]) - 1, Number(dmy[1]))
-    if (!Number.isNaN(d.getTime())) return dateKey(d)
+    const d = new Date(Number(year), month - 1, day)
+    // Reject impossible dates instead of letting Date roll 31/02 into March.
+    if (month >= 1 && month <= 12 && d.getFullYear() === Number(year) && d.getMonth() === month - 1 && d.getDate() === day) {
+      return dateKey(d)
+    }
+    return ''
   }
   const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/)
   if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`
@@ -309,7 +315,8 @@ export function validateProductForm(form, products = [], editingId = null) {
   if (!productId) errors.product_id = 'Product ID / SKU is required'
   if (selling === null || selling < 0) errors.selling_price = 'Enter a valid selling price'
   if (purchase === null || purchase < 0) errors.purchase_price = 'Enter a valid purchase price'
-  if (mrp === null || mrp < 0) errors.mrp = 'Enter a valid MRP'
+  // MRP is optional in the form; ProductFormModal falls back to the selling price.
+  if (mrp !== null && mrp < 0) errors.mrp = 'MRP cannot be negative'
   if (gst === null || gst < 0 || gst > 100) errors.gst_percentage = 'GST must be 0–100'
   if (stock === null || stock < 0) errors.stock = 'Stock cannot be negative'
   if (minStock === null || minStock < 0) errors.min_stock = 'Minimum stock cannot be negative'

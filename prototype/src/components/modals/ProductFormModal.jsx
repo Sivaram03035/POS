@@ -20,7 +20,6 @@ const blank = {
   purchase_price: '',
   selling_price: '',
   mrp: '',
-  gst_percentage: '18',
   stock: '0',
   min_stock: '5',
   expiry_date: '',
@@ -82,7 +81,6 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
         purchase_price: rupeesInput(product.purchase_price),
         selling_price: rupeesInput(product.selling_price),
         mrp: rupeesInput(product.mrp),
-        gst_percentage: String(product.gst_percentage ?? 0),
         stock: String(product.stock ?? 0),
         min_stock: String(product.min_stock ?? 0),
         expiry_date: product.expiry_date || '',
@@ -94,10 +92,10 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
       });
     } else {
       setProductIdEdited(false);
-      setForm({ ...blank, category: initialCategory || 'Uncategorised', gst_percentage: String(settings.defaultGst ?? 18) });
+      setForm({ ...blank, category: initialCategory || 'Uncategorised' });
     }
     setErrors({});
-  }, [open, product, initialCategory, settings.defaultGst]);
+  }, [open, product, initialCategory]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -126,7 +124,6 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
       purchase_price: toPaise(form.purchase_price),
       selling_price: toPaise(form.selling_price),
       mrp: toPaise(form.mrp || form.selling_price),
-      gst_percentage: Number(form.gst_percentage) || 0,
       stock: Number(form.stock) || 0,
       min_stock: Number(form.min_stock) || 0,
       expiry_date: form.expiry_date || '',
@@ -247,7 +244,6 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
               </option>
             )}
           </Select>
-          <Input label={t("GST %")} type="number" min="0" max="100" step="0.01" value={form.gst_percentage} onChange={set('gst_percentage')} error={errors.gst_percentage} />
         </div>
 
         <div className="rounded-lg border border-line bg-slate-50/60 p-3">
@@ -255,7 +251,7 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
           <div className="grid gap-3 sm:grid-cols-3">
             <Input label={t("Purchase price")} required type="number" min="0" step="0.01" value={form.purchase_price} onChange={set('purchase_price')} error={errors.purchase_price} />
             <Input label={t("Selling price")} required type="number" min="0" step="0.01" value={form.selling_price} onChange={set('selling_price')} error={errors.selling_price} />
-            <Input label={t("MRP")} type="number" min="0" step="0.01" value={form.mrp} onChange={set('mrp')} error={errors.mrp} />
+            <Input label={t("MRP")} type="number" min="0" step="0.01" value={form.mrp} onChange={set('mrp')} error={errors.mrp} hint={t("Optional — defaults to the selling price")} />
           </div>
           <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
             <Sparkles className="h-3 w-3 text-gold-500" />{t("Margin")}{' '}{margin}% · {fmtINR(Math.max(0, selling - purchase))}{' '}{t("profit per unit")}</p>

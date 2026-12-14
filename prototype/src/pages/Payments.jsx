@@ -59,17 +59,23 @@ export default function Payments({ direction = 'in' }) {
     setForm(blank(parties[0]?.id || '', paymentTypes[0]?.id || ''));
   }, [direction]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  const directionRows = useMemo(() => {
     return payments.
     filter((payment) => payment.direction === direction && inCompany(payment, activeCompanyId)).
-    filter((payment) => !q || `${payment.voucher_no} ${payment.party_name} ${payment.reference || ''}`.toLowerCase().includes(q)).
     sort((a, b) => new Date(b.date) - new Date(a.date));
-  }, [payments, direction, activeCompanyId, query]);
+  }, [payments, direction, activeCompanyId]);
 
-  const month = monthTotal(rows, 'date', new Date(), 'amount');
-  const allTime = rows.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-  const cashShare = rows.
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return directionRows.filter(
+      (payment) => !q || `${payment.voucher_no} ${payment.party_name} ${payment.reference || ''}`.toLowerCase().includes(q),
+    );
+  }, [directionRows, query]);
+
+  // Headline totals describe the whole book, not the search result.
+  const month = monthTotal(directionRows, 'date', new Date(), 'amount');
+  const allTime = directionRows.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  const cashShare = directionRows.
   filter((payment) => (payment.account || 'cash') === 'cash').
   reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
   const page = usePagination(rows, 10);
@@ -89,6 +95,10 @@ export default function Payments({ direction = 'in' }) {
     const amount = parseMoneyToPaise(form.amount);
     if (!(amount > 0)) {
       setError('Enter an amount greater than zero.');
+      return;
+    }
+    if (!form.date) {
+      setError('Choose a payment date.');
       return;
     }
     const result = recordPayment({
@@ -130,7 +140,7 @@ export default function Payments({ direction = 'in' }) {
         }
         actions={
         <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" onClick={() => navigate(isIn ? '/sale/payment-out' : '/sale/payment-in')}>
+            <Button variant="secondary" size="sm" onClick={() => navigate(isIn ? '/purchase/payment-out' : '/sale/payment-in')}>
               {t(isIn ? 'Go to Payment-Out' : 'Go to Payment-In')}
             </Button>
             <Button variant="primary" size="sm" icon={Plus} onClick={open}>
@@ -221,7 +231,6 @@ export default function Payments({ direction = 'in' }) {
                     pdfIncludeOptions: {
                       customer: true,
                       items: true,
-                      gst: true,
                       payment: true,
                       footer: true,
                       prices: true,

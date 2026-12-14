@@ -86,7 +86,6 @@ export default function Billing() {
   const [pdfInclude, setPdfInclude] = useState({
     customer: true,
     items: true,
-    gst: true,
     payment: true,
     footer: true,
     prices: true
@@ -434,7 +433,7 @@ export default function Billing() {
                           {out ? t("Out") : `${fmtQty(p.stock)} ${t(p.unit)}`}
                         </span>
                       </div>
-                      <p className="mt-1 text-[9.5px] font-medium uppercase tracking-[0.05em] text-slate-400">{t("GST")}{' '}{p.gst_percentage}% · {p.brand}
+                      <p className="mt-1 text-[9.5px] font-medium uppercase tracking-[0.05em] text-slate-400">{p.brand}
                       </p>
                     </button>);
 
@@ -456,7 +455,7 @@ export default function Billing() {
             <div className="flex items-center gap-2">
               <ShoppingCart className="h-4 w-4 text-brand-700" />
               <h2 className="text-[14px] font-semibold text-slate-900">{t("Current bill")}</h2>
-              <Badge tone="neutral">{lines.length}{' '}{t("items")}</Badge>
+              <Badge tone="neutral">{lines.length}{' '}{t(lines.length === 1 ? "item" : "items")}</Badge>
             </div>
             {lines.length ?
             <div className="flex items-center gap-1.5">
@@ -516,7 +515,7 @@ export default function Billing() {
                             {settings.language === 'ta' && l.product.name_ta ? l.product.name_ta : l.product.name}
                           </p>
                           <p className="text-[10px] text-slate-400">
-                            {l.product.barcode} · {t(l.product.unit)}{' '}{t("· GST")}{' '}{l.product.gst_percentage}%
+                            {l.product.barcode} · {t(l.product.unit)}
                           </p>
                         </div>
                         <button
@@ -624,14 +623,6 @@ export default function Billing() {
                   />
                 </div>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>{t("Taxable value")}</span>
-                <span className="num">{fmtINR(totals.taxable)}</span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>{t("GST")}</span>
-                <span className="num">{fmtINR(totals.tax)}</span>
-              </div>
               {totals.roundOff ?
               <div className="flex justify-between text-slate-600">
                   <span>{t("Round off")}</span>
@@ -684,7 +675,7 @@ export default function Billing() {
 
       <PaymentModal
         open={payOpen}
-        total={totals.taxable + totals.tax}
+        total={totals.total}
         initialRoundOffMode={settings.enableRoundOff ? 'nearest' : 'none'}
         onClose={() => setPayOpen(false)}
         onConfirm={completeSale}
@@ -777,6 +768,7 @@ export default function Billing() {
           settings={settings}
           customer={customers.find((c) => c.id === invoiceSale.customer_id)}
           mode={printMode}
+          options={pdfInclude}
         />
         </PrintSheet> :
       null}
@@ -842,10 +834,13 @@ export default function Billing() {
                 }
                     <span className="text-slate-300">·</span>
                     <span className="num">{fmtINR(
-                    parked.items.reduce((sum, item) => {
-                      const product = products.find((p) => p.id === item.productId);
-                      return sum + (product?.selling_price || 0) * item.qty;
-                    }, 0)
+                    cartTotals(
+                      parked.items
+                        .map((item) => ({ ...item, product: products.find((p) => p.id === item.productId) }))
+                        .filter((item) => item.product),
+                      settings,
+                      parked.billDiscount,
+                    ).total
                   )}</span>
                     <span className="text-slate-300">·</span>
                     <span className="text-[10px]">{new Date(parked.createdAt).toLocaleString()}</span>

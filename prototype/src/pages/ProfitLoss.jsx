@@ -28,12 +28,12 @@ export default function ProfitLoss() {
     const selectedReturns = returns.filter((record) => inCompany(record, activeCompanyId) && inRange(record.date, from, to))
     const selectedExpenses = expenses.filter((record) => inCompany(record, activeCompanyId) && inRange(record.date, from, to))
     const selectedIncomes = incomes.filter((record) => inCompany(record, activeCompanyId) && inRange(record.date, from, to))
-    const salesRevenue = selectedSales.reduce((sum, sale) => sum + (Number(sale.taxable) || 0), 0)
+    const salesRevenue = selectedSales.reduce((sum, sale) => sum + (Number(sale.total) || 0), 0)
     const cogs = selectedSales.reduce(
       (sum, sale) => sum + (sale.items || []).reduce((row, item) => row + Math.round((Number(item.cost_price) || 0) * (Number(item.qty) || 0)), 0),
       0,
     )
-    const returnedRevenue = selectedReturns.reduce((sum, record) => sum + (Number(record.taxable) || 0), 0)
+    const returnedRevenue = selectedReturns.reduce((sum, record) => sum + (Number(record.refund) || 0), 0)
     const returnedCost = selectedReturns.reduce((sum, record) => {
       const source = selectedSales.find((sale) => sale.id === record.sale_id) || sales.find((sale) => sale.id === record.sale_id)
       return sum + (record.items || []).reduce((itemSum, returned) => {
@@ -61,7 +61,7 @@ export default function ProfitLoss() {
   const exportReport = () => {
     const rows = [
       ['Period', `${from} to ${to}`],
-      ['Net sales revenue (excl. GST)', toRupees(result.netRevenue)],
+      ['Net sales revenue', toRupees(result.netRevenue)],
       ['Cost of goods sold', toRupees(result.netCogs)],
       ['Gross profit', toRupees(result.grossProfit)],
       ['Operating expenses', toRupees(result.operatingExpenses)],
@@ -76,7 +76,7 @@ export default function ProfitLoss() {
   }
 
   const rows = [
-    [t('Revenue', language), result.netRevenue, 'Net sales revenue excluding GST, after returns'],
+    [t('Revenue', language), result.netRevenue, 'Net sales revenue, after returns'],
     [t('Cost of goods sold', language), -result.netCogs, 'Product purchase cost for quantities sold'],
     [t('Gross profit', language), result.grossProfit, 'Revenue less cost of goods sold'],
     [t('Operating expenses', language), -result.operatingExpenses, 'Expenses recorded in the selected period'],
@@ -125,7 +125,7 @@ export default function ProfitLoss() {
           </div>
         </div>
       </div>
-      <p className="mt-3 text-[10.5px] text-slate-400">{t("Amounts exclude GST on sales. Returned items reduce revenue and their original product cost is removed from cost of goods sold.")}</p>
+      <p className="mt-3 text-[10.5px] text-slate-400">{t("Returned items reduce revenue and their original product cost is removed from cost of goods sold.")}</p>
     </div>
   )
 }

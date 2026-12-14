@@ -175,7 +175,7 @@ export default function Suppliers() {
     <div>
       <PageHeader
         title={t("Suppliers")}
-        description={t("Vendors you buy stock from, with purchase history and GST details.")}
+        description={t("Vendors you buy stock from, with purchase history.")}
         actions={
         <>
             <Button
@@ -195,7 +195,7 @@ export default function Suppliers() {
       <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard label={t("Suppliers")} value={fmtQty(suppliers.length)} icon={Truck} hint={t("Active vendor accounts")} />
         <StatCard label={t("Purchase orders")} value={fmtQty(purchases.length)} icon={ShoppingBag} accent="blue" hint={t("Recorded in this store")} />
-        <StatCard label={t("Total purchased")} value={fmtINR(totalSpend)} icon={IndianRupee} accent="brand" hint={t("Including GST")} />
+        <StatCard label={t("Total purchased")} value={fmtINR(totalSpend)} icon={IndianRupee} accent="brand" hint={t("Total paid to suppliers")} />
         <StatCard label={t("Units received")} value={fmtQty(purchases.reduce((n, p) => n + p.items.reduce((x, i) => x + i.qty, 0), 0))} icon={PackagePlus} accent="gold" hint={t("Across all orders")} />
       </div>
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { parseMoneyToPaise, toRupees } from '../../utils/currency.js'
 import { cx } from '../../utils/cx.js'
 import { t } from '../../utils/language.js'
@@ -24,6 +24,12 @@ export default function DiscountInput({
   const [text, setText] = useState(() => format(mode, value))
   const [isFocused, setIsFocused] = useState(false)
 
+  // The cart can change underneath us (bill cleared, parked bill restored);
+  // re-seed the box unless the cashier is mid-typing.
+  useEffect(() => {
+    if (!isFocused) setText(format(mode, value))
+  }, [mode, value, isFocused])
+
   const commit = (raw) => {
     setText(raw)
     onChange?.(mode, isAmount ? parseMoneyToPaise(raw) : Math.max(0, Math.min(100, Number(raw) || 0)))
@@ -38,6 +44,7 @@ export default function DiscountInput({
         ? Math.round((current / Number(basis)) * 10000) / 100
         : 0
     onChange?.(nextMode, nextValue)
+    setText(format(nextMode, nextValue))
   }
 
   return (

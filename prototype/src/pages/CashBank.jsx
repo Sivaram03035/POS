@@ -106,7 +106,7 @@ export default function CashBank() {
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
           <BookOpen className="h-4 w-4 text-slate-400" />
           <p className="text-[12.5px] font-semibold text-slate-700">{t("Cash book")}</p>
-          <span className="text-[11px] text-slate-400">{rows.length}{' '}{t("entries")}</span>
+          <span className="text-[11px] text-slate-400">{rows.length}{' '}{t(rows.length === 1 ? "entry" : "entries")}</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Select
               className="!w-auto !py-1.5 text-[12.5px]"

@@ -112,8 +112,9 @@ export default function Inventory() {
   }
 
   const submitAdjust = () => {
-    if (!adjustForm.qty || Number(adjustForm.qty) <= 0) {
-      setAdjustError(adjustForm.mode === 'set' ? 'Enter the counted quantity' : 'Enter a quantity above zero')
+    const counted = adjustForm.mode === 'set'
+    if (adjustForm.qty === '' || (counted ? !(Number(adjustForm.qty) >= 0) : !(Number(adjustForm.qty) > 0))) {
+      setAdjustError(counted ? 'Enter the counted quantity' : 'Enter a quantity above zero')
       return
     }
     const res = adjustStock({

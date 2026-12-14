@@ -114,6 +114,7 @@ export function buildSale({
       unit: p.unit,
       qty: Number(l.qty),
       price: p.selling_price,
+      mrp: p.mrp,
       cost_price: p.purchase_price,
       discount_mode: discountMode,
       discount_value: discountValue,

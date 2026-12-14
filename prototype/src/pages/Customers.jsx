@@ -185,7 +185,7 @@ export default function Customers() {
     <div>
       <PageHeader
         title={t("Customers")}
-        description={t("Customer accounts used for billing, GST invoices and lifetime spend tracking.")}
+        description={t("Customer accounts used for billing and lifetime spend tracking.")}
         actions={
         <>
             <Button

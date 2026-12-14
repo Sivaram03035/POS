@@ -3,14 +3,13 @@ import { cx } from '../../utils/cx.js'
 
 /**
  * Reusable component for selecting which sections to include in PDF/print/share.
- * `options` is an object like { customer: true, items: true, gst: true, payment: true, footer: true, prices: true }
+ * `options` is an object like { customer: true, items: true, payment: true, footer: true, prices: true }
  * `onChange` receives the updated options object.
  */
 export default function PdfIncludeOptions({ options, onChange, className = '', title = 'PDF includes', showPrices = true }) {
   const baseOptions = [
     { key: 'customer', label: 'Customer details' },
     { key: 'items', label: 'Item lines' },
-    { key: 'gst', label: 'GST summary' },
     { key: 'payment', label: 'Payment details' },
     { key: 'footer', label: t('Thank-you & terms') },
   ]

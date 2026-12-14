@@ -941,41 +941,45 @@ await test('a new expense voucher is saved with computed totals and a number', a
   const firstCategory = category.options[1]
   assert.ok(firstCategory, 'the demo seed should provide expense categories')
   setSelect(category, firstCategory.value)
-  setInput(findInput('item 1 name'), 'Printer paper')
-  setInput(findInput('item 1 rate'), '250')
+  setInput(findInput('Amount (₹)'), '250')
   click(byText('button', 'Save', { exact: true }), 'Save')
   await settle(3)
   const after = useAppStore.getState()
   assert.equal(after.expenses.length, before + 1, 'the voucher should be in the expense book')
-  const voucher = after.expenses.find((expense) => expense.items.some((item) => item.name === 'Printer paper'))
-  assert.ok(voucher, 'the saved voucher should keep its line item')
+  const voucher = after.expenses[0]
+  assert.ok(voucher, 'the saved voucher should exist')
   assert.match(voucher.voucher_no, /^EXP-\d{4}-\d{4}$/)
-  assert.equal(voucher.total, 25_000, 'one line at ₹250 should total ₹250 in paise')
+  assert.equal(voucher.total, 25_000, '₹250 should total ₹250 in paise')
 })
 
 await test('editing an expense voucher recalculates the total', async () => {
-  const voucher = useAppStore.getState().expenses.find((expense) =>
-    expense.items.some((item) => item.name === 'Printer paper'),
-  )
+  const voucher = useAppStore.getState().expenses[useAppStore.getState().expenses.length - 1]
   await go(`#/expenses/${voucher.id}/edit`)
-  setInput(findInput('item 1 rate'), '300')
+  await settle(2)
+  setInput(findInput('Amount (₹)'), '300')
   click(byText('button', 'Save', { exact: true }), 'Save')
   await settle(3)
   const updated = useAppStore.getState().expenses.find((expense) => expense.id === voucher.id)
-  assert.equal(updated.total, 30_000, 'the edited rate should flow into the total')
+  assert.equal(updated.total, 30_000, 'the edited amount should flow into the total')
 })
 
 await test('deleting an expense voucher removes it from the book', async () => {
-  const voucher = useAppStore.getState().expenses.find((expense) =>
-    expense.items.some((item) => item.name === 'Printer paper'),
-  )
+  // First create an expense to delete
+  await go('#/expenses/new')
+  const category = all('select').find((el) => el.getAttribute('aria-label') === 'Expense category')
+  setSelect(category, category.options[1].value)
+  setInput(findInput('Amount (₹)'), '100')
+  click(byText('button', 'Save', { exact: true }), 'Save')
+  await settle(3)
+
   const before = useAppStore.getState().expenses.length
+  const voucher = useAppStore.getState().expenses[0]
   await go(`#/expenses/${voucher.id}/edit`)
-  click(all('button').find((b) => b.getAttribute('aria-label') === 'More voucher actions'), 'voucher menu')
-  click(byText('button', 'Delete voucher'), 'Delete voucher')
+  await settle(2)
+  click(byText('button', 'Delete', { exact: true }), 'Delete')
   const dialog = all('[role="dialog"]').pop()
   assert.ok(dialog, 'a confirmation dialog should appear')
-  click(Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Delete voucher'), 'confirm delete')
+  click(Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Delete expense'), 'confirm delete')
   await settle(3)
   assert.equal(useAppStore.getState().expenses.length, before - 1, 'the voucher should be deleted')
 })

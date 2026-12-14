@@ -157,7 +157,7 @@ export default function Expenses() {
     <div className="pb-4">
       <PageHeader
         title={t("Expenses")}
-        description={t("Every business cost, filed by category with voucher numbers, GST and split payments.")}
+        description={t("Every business cost, filed by category with voucher numbers and split payments.")}
         actions={
           <>
             <Button variant="secondary" size="sm" icon={Layers} onClick={() => setCategoryModal(true)}>{t("Add category")}</Button>
@@ -237,7 +237,7 @@ export default function Expenses() {
                 <button
                   key={category.id}
                   type="button"
-                  onClick={() => setCategoryFilter((current) => (current === category.id ? '' : category.id))}
+                  onClick={() => navigate(`/expenses/new?category=${category.id}`)}
                   className={cx(
                     'flex items-center gap-2.5 rounded-lg border bg-white px-3 py-2.5 text-left transition-all hover:shadow-card',
                     categoryFilter === category.id ? 'border-brand-400 ring-2 ring-brand-500/15' : 'border-line',

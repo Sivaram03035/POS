@@ -11,7 +11,7 @@ export const EXTRA_TA = {
   'This page does not exist': 'இந்தப் பக்கம் இல்லை',
   'Go to dashboard': 'கண்ணோட்டத்திற்குச் செல்',
   'Switch ₹ / %': '₹ / % மாற்று',
-  'Intra-state supply — CGST and SGST shown separately.': 'மாநிலத்திற்குள் விற்பனை — CGST மற்றும் SGST தனித்தனியாகக் காட்டப்படும்.',
+
   'POS System': 'POS அமைப்பு',
   'Billing · Books · Business': 'பில்லிங் · கணக்கு · வணிகம்',
   'Local storage': 'உள்ளூர் சேமிப்பு',
@@ -424,8 +424,7 @@ export const EXTRA_TA = {
   'By revenue in the selected range': 'தேர்ந்த காலத்தின் வருவாய் அடிப்படையில்',
   'Tax collected by rate — useful for GSTR-1 prep': 'விகித வாரியாக வசூலான வரி — GSTR-1 தயாரிப்புக்கு உதவும்',
   'GST rate': 'GST விகிதம்',
-  'CGST (half)': 'CGST (பாதி)',
-  'SGST (half)': 'SGST (பாதி)',
+
   'Total tax': 'மொத்த வரி',
   'Gross': 'மொத்தம்',
   'Units sold': 'விற்ற அலகுகள்',
@@ -564,7 +563,7 @@ export const EXTRA_TA = {
   'Counter:': 'கவுண்டர்:',
   Debt: 'கடன்',
   'Debt / Installment': 'கடன் / தவணை',
-  'Displayed as CGST + SGST because the store sells intra-state. Period': 'கடை மாநிலத்திற்குள் விற்பனை செய்வதால் CGST + SGST ஆகக் காட்டப்படுகிறது. காலம்',
+
   'Excel import': 'Excel இறக்குமதி',
   'Expense voucher': 'செலவுச் சீட்டு',
   'Export (': 'ஏற்றுமதி (',

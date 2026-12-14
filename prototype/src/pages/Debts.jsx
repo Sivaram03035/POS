@@ -95,7 +95,7 @@ export default function Debts() {
       return
     }
     const res = collectDebt(collecting.id, paise, {
-      date: form.date ? new Date(form.date) : new Date(),
+      date: form.date ? new Date(`${form.date}T12:00:00`) : new Date(),
       method: form.method,
     })
     if (!res.ok) {
@@ -261,7 +261,7 @@ export default function Debts() {
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
           <HandCoins className="h-4 w-4 text-slate-400" />
           <p className="text-[12.5px] font-semibold text-slate-700">{t("Credit register")}</p>
-          <span className="text-[11px] text-slate-400">{filtered.length}{' '}{t("bills")}</span>
+          <span className="text-[11px] text-slate-400">{filtered.length}{' '}{t(filtered.length === 1 ? "bill" : "bills")}</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Select
               className="!w-auto !py-1.5 text-[12.5px]"

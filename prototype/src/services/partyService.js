@@ -4,6 +4,7 @@
  * immediately billable and a customer edited in the old screen stays in sync.
  */
 import { inCompany } from './expenseService.js'
+import { saleBalance } from './debtService.js'
 
 export function partyLabel(kind, balance) {
   if (balance > 0) return kind === 'supplier' ? "You'll Give" : "You'll Get"
@@ -63,13 +64,22 @@ export function partyRows({
     )
   })
 
+  // Unpaid credit bills are the customer's real receivable; the old balance
+  // only counted the opening balance and refunds, so debtors showed as settled.
+  const dueByCustomer = new Map()
+  sales.forEach((sale) => {
+    if (!sale.customer_id) return
+    const due = saleBalance(sale)
+    if (due > 0) dueByCustomer.set(sale.customer_id, (dueByCustomer.get(sale.customer_id) || 0) + due)
+  })
+
   const customerRows = customers
     .filter((party) => inCompany(party, companyId))
     .map((party) => {
-      const balance = Math.max(
-        0,
-        (Number(party.opening_balance) || 0) - (returnedByCustomer.get(party.id) || 0),
-      )
+      const balance =
+        (Number(party.opening_balance) || 0) +
+        (dueByCustomer.get(party.id) || 0) -
+        (returnedByCustomer.get(party.id) || 0)
       return {
         ...party,
         kind: 'customer',

@@ -10,7 +10,7 @@ export function inRange(value, fromKey, toKey) {
   return true
 }
 
-export function filterSales(sales, { from = '', to = '', payment = '', status = '', search = '', customerId = '' } = {}) {
+export function filterSales(sales, { from = '', to = '', payment = '', status = '', search = '', customerId = '', customerNameOf = null } = {}) {
   const q = String(search || '').trim().toLowerCase()
   return (sales || []).filter((s) => {
     if (!inRange(s.date, from, to)) return false
@@ -21,7 +21,8 @@ export function filterSales(sales, { from = '', to = '', payment = '', status = 
     if (status && status !== 'all' && s.status !== status) return false
     if (customerId && s.customer_id !== customerId) return false
     if (q) {
-      const hay = `${s.invoice_no} ${s.customer_name || ''}`.toLowerCase()
+      const customerName = s.customer_name || (typeof customerNameOf === 'function' ? customerNameOf(s.customer_id) : '')
+      const hay = `${s.invoice_no} ${customerName}`.toLowerCase()
       if (!hay.includes(q)) return false
     }
     return true

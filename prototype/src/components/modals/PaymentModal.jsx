@@ -174,7 +174,7 @@ export default function PaymentModal({
         <div className="rounded-lg border border-brand-100 bg-brand-50/60 px-4 py-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-700/70">{t("Amount payable")}</p>
           <p className="num mt-0.5 text-[26px] font-semibold text-brand-800">{fmtINR(payableTotal)}</p>
-          <p className="mt-0.5 text-[11.5px] text-brand-700/60">{t("GST and discounts included")}</p>
+
           <div className="mt-2 flex items-center justify-between gap-3 border-t border-brand-100 pt-2">
             <label htmlFor="payment-round-off" className="text-[11.5px] font-medium text-brand-800">{t("Round off")}</label>
             <select

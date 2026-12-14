@@ -42,8 +42,15 @@ export default function Modal({
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const initialFocus = panelRef.current?.querySelector('[data-modal-autofocus]') || panelRef.current
-    initialFocus?.focus()
+    // Focus the auto-focus element if present, otherwise the panel itself,
+    // but never steal focus from an element that already has it.
+    const panel = panelRef.current
+    const autoFocusEl = panel?.querySelector('[autoFocus]') || panel?.querySelector('[data-modal-autofocus]')
+    if (autoFocusEl) {
+      autoFocusEl.focus()
+    } else if (panel && !panel.contains(document.activeElement)) {
+      panel.focus()
+    }
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev

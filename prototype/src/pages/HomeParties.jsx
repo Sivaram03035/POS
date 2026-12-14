@@ -681,10 +681,14 @@ export default function HomeParties() {
               <button
                 key={entry.key}
                 type="button"
+                disabled={Boolean(editing)}
+                title={editing ? t("Party type cannot be changed after creation.") : undefined}
+                aria-disabled={Boolean(editing)}
                 onClick={() => setForm({ ...form, kind: entry.key })}
                 className={cx(
                   'flex-1 rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
-                  form.kind === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500'
+                  form.kind === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500',
+                  editing && 'cursor-not-allowed',
                 )}
               >
                   {t(entry.label)}

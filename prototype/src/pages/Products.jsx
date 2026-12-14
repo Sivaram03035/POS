@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowDownUp,
   Boxes,
@@ -43,7 +43,8 @@ export default function Products() {
   const deleteProduct = useAppStore((s) => s.deleteProduct)
 
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('All')
+  const [searchParams] = useSearchParams()
+  const [category, setCategory] = useState(() => searchParams.get('category') || 'All')
   const [brand, setBrand] = useState('All')
   const [stockFilter, setStockFilter] = useState('all')
   const [sort, setSort] = useState('name')
@@ -127,7 +128,6 @@ export default function Products() {
         </div>
       ),
     },
-    { key: 'gst', header: 'GST', align: 'center', cell: (p) => <span className="text-[11.5px] text-slate-600">{p.gst_percentage}%</span> },
     {
       key: 'stock',
       header: 'Stock',
@@ -176,7 +176,7 @@ export default function Products() {
     <div>
       <PageHeader
         title={t("Products")}
-        description={t("The full catalogue — pricing, GST, stock levels and barcodes. Changes apply immediately to billing.")}
+        description={t("The full catalogue — pricing, stock levels and barcodes. Changes apply immediately to billing.")}
         actions={
           <>
             <Button variant="secondary" size="sm" icon={FileSpreadsheet} onClick={() => navigate('/excel')}>{t("Import")}</Button>
@@ -269,7 +269,7 @@ export default function Products() {
               description={products.length ? 'Adjust the search or filters to see more products.' : 'Add a product manually or import a whole catalogue from Excel.'}
               action={
                 <div className="flex gap-2">
-                  <Button variant="secondary" size="sm" onClick={() => setFormOpen(true)}>{t("Add product")}</Button>
+                  <Button variant="secondary" size="sm" onClick={() => { setEditing(null); setFormOpen(true) }}>{t("Add product")}</Button>
                   <Button variant="primary" size="sm" onClick={() => navigate('/excel')}>{t("Import Excel")}</Button>
                 </div>
               }
@@ -281,7 +281,7 @@ export default function Products() {
 
       <ProductFormModal
         open={formOpen}
-        onClose={() => setFormOpen(false)}
+        onClose={() => { setFormOpen(false); setEditing(null) }}
         product={editing}
         onSaved={() => setEditing(null)}
       />
@@ -313,7 +313,7 @@ export default function Products() {
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-slate-400">{t("Selling price")}</p>
                 <p className="num text-[20px] font-semibold text-slate-900">{fmtINR(detail.selling_price)}</p>
-                <p className="text-[10.5px] text-slate-500">{t("MRP")}{' '}{fmtINR(detail.mrp)}{' '}{t("· GST")}{' '}{detail.gst_percentage}%</p>
+                <p className="text-[10.5px] text-slate-500">{t("MRP")}{' '}{fmtINR(detail.mrp)}</p>
               </div>
               {detail.barcode ? <Barcode value={detail.barcode} height={30} /> : <span className="text-[11px] text-slate-400">{t("No barcode assigned")}</span>}
             </div>

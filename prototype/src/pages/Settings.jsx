@@ -26,7 +26,7 @@ import {
   readJSONFile,
   storageInfo,
 } from '../services/storageService.js'
-import { GST_VALUES, UNITS, validateSettings } from '../utils/validation.js'
+import { UNITS, validateSettings } from '../utils/validation.js'
 import { buildInvoiceNo } from '../utils/invoice.js'
 import { fmtQty } from '../utils/currency.js'
 import { formatDateTime } from '../utils/date.js'
@@ -45,15 +45,12 @@ function toForm(settings) {
     tagline: settings.tagline || '',
     address: settings.address || '',
     phone: settings.phone || '',
-    gstin: settings.gstin || '',
     cashier: settings.cashier || '',
     thankYouMessage: settings.thankYouMessage || '',
     terms: settings.terms || '',
     invoicePrefix: settings.invoicePrefix || 'INV',
     nextInvoiceNumber: String(settings.nextInvoiceNumber ?? 1),
     receiptWidth: String(settings.receiptWidth || '80'),
-    defaultGst: String(settings.defaultGst ?? 18),
-    priceIncludesTax: Boolean(settings.priceIncludesTax),
     enableRoundOff: Boolean(settings.enableRoundOff),
     lowStockThreshold: String(settings.lowStockThreshold ?? 5),
   }
@@ -156,10 +153,8 @@ export default function Settings() {
     updateSettings({
       ...form,
       storeName: form.storeName.trim(),
-      gstin: form.gstin.trim().toUpperCase(),
       invoicePrefix: (form.invoicePrefix || 'INV').trim().toUpperCase(),
       nextInvoiceNumber: Math.max(1, Math.floor(Number(form.nextInvoiceNumber) || 1)),
-      defaultGst: Number(form.defaultGst) || 0,
       lowStockThreshold: Math.max(0, Math.floor(Number(form.lowStockThreshold) || 0)),
       receiptWidth: String(form.receiptWidth),
     })
@@ -263,14 +258,6 @@ export default function Settings() {
                 error={errors.phone}
                 placeholder="044-2528 4410"
               />
-              <Input
-                label={t("GSTIN")}
-                value={form.gstin}
-                onChange={(e) => set('gstin', e.target.value.toUpperCase())}
-                error={errors.gstin}
-                placeholder={t("33AAECA3456F1Z7")}
-                className="font-mono"
-              />
               <Textarea
                 label={t("Address")}
                 rows={2}
@@ -319,8 +306,8 @@ export default function Settings() {
                 <ReceiptText className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">{t("Invoice & tax")}</h2>
-                <p className="text-[11.5px] text-slate-500">{t("Numbering, GST defaults and how prices are stored.")}</p>
+                <h2 className="text-[14px] font-semibold text-slate-900">{t("Invoice")}</h2>
+                <p className="text-[11.5px] text-slate-500">{t("Invoice numbering and receipt format.")}</p>
               </div>
             </div>
             <div className="space-y-3 px-4 py-4">
@@ -342,13 +329,6 @@ export default function Settings() {
                   error={errors.nextInvoiceNumber}
                   className="num"
                 />
-                <Select label={t("Default GST %")} value={form.defaultGst} onChange={(e) => set('defaultGst', e.target.value)}>
-                  {GST_VALUES.map((v) => (
-                    <option key={v} value={String(v)}>
-                      {v}%
-                    </option>
-                  ))}
-                </Select>
               </div>
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-line bg-slate-50/60 px-3 py-2 text-[11.5px] text-slate-500">
                 <Printer className="h-3.5 w-3.5 text-slate-400" />{t("Next bill will be numbered")}<span className="font-mono text-[12px] font-semibold text-slate-800">{previewNo}</span>
@@ -356,12 +336,6 @@ export default function Settings() {
                 <span>{form.receiptWidth}{t("mm receipt")}</span>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <Toggle
-                  checked={form.priceIncludesTax}
-                  onChange={(v) => set('priceIncludesTax', v)}
-                  label={t("Prices include GST")}
-                  description={t("Selling prices are tax-inclusive; GST is back-calculated from the line total.")}
-                />
                 <Toggle
                   checked={form.enableRoundOff}
                   onChange={(v) => set('enableRoundOff', v)}

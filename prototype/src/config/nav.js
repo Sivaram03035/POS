@@ -59,7 +59,7 @@ export const NAV_GROUPS = [
           { to: '/sale/estimate', label: 'Estimate / Quotation', quickAdd: '/sale/estimate' },
           { to: '/sale/proforma', label: 'Proforma Invoice', quickAdd: '/sale/proforma' },
           { to: '/sale/order', label: 'Sale Order', quickAdd: '/sale/order' },
-          { to: '/sale/challan', label: 'Delivery Challan', quickAdd: '/sale/challan' },
+          { to: '/sale/challan', label: 'Delivery Order', quickAdd: '/sale/challan' },
         ],
       },
     ],
@@ -113,8 +113,21 @@ export const PAGE_TITLES = NAV_GROUPS.flatMap((group) => flatten(group.items)).r
   return acc
 }, {})
 
+/** Legacy URLs kept alive in App.jsx still need the right top-bar title. */
+const LEGACY_TITLES = {
+  '/products': 'Items',
+  '/purchases': 'Purchase Bills',
+  '/suppliers': 'Suppliers',
+  '/customers': 'Customers',
+  '/sales': 'Sales history',
+  '/returns': 'Sales returns',
+}
+
 export function pageTitle(pathname) {
+  // The invoice register is titled "Sales history" on screen.
+  if (pathname === '/sale/invoice') return 'Sales history'
   if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname]
+  if (LEGACY_TITLES[pathname]) return LEGACY_TITLES[pathname]
   if (pathname === '/expenses/new') return 'New Expense'
   if (/^\/expenses\/[^/]+\/edit$/.test(pathname)) return 'Edit Expense'
   if (pathname === '/incomes/new') return 'New Other Income'
@@ -123,7 +136,7 @@ export function pageTitle(pathname) {
   }
   if (pathname.startsWith('/products/')) return 'Product detail'
   if (pathname === '/' || pathname.startsWith('/billing')) return 'Billing / POS'
-  return 'Business Dashboard'
+  return 'Page not found'
 }
 
 /** Every concrete destination, handy for command palettes and tests. */

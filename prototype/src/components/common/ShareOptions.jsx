@@ -64,14 +64,6 @@ function filterMessageByOptions(message, options) {
       continue
     }
 
-    // GST/Tax section
-    if (lower.startsWith('gst') || lower.startsWith('tax') || lower.startsWith('cgst') || lower.startsWith('sgst') ||
-        lower.includes('taxable') || lower.includes('cgst') || lower.includes('sgst')) {
-      inSection = 'gst'
-      if (options.gst !== false) filtered.push(originalLine)
-      continue
-    }
-
     // Payment section
     if (lower.startsWith('payment:') || lower.startsWith('mode:') || lower.startsWith('cash received:') || 
         lower.startsWith('change due:') || lower.startsWith('paid now:') || lower.startsWith('balance due:') ||
@@ -135,16 +127,17 @@ export default function ShareOptionsModal({
   title = 'Share via WhatsApp',
 }) {
   const [format, setFormat] = useState('pdf')
+  const [pdfOptions, setPdfOptions] = useState(pdfIncludeOptions || {})
   const [editableMessage, setEditableMessage] = useState(defaultMessage || '')
   const [isEditing, setIsEditing] = useState(false)
 
-  // Filter message for text format based on pdfIncludeOptions
+  // Filter message for text format based on pdfOptions
   const filteredMessage = useMemo(() => {
-    if (format === 'text' && pdfIncludeOptions) {
-      return filterMessageByOptions(defaultMessage || '', pdfIncludeOptions)
+    if (format === 'text' && pdfOptions) {
+      return filterMessageByOptions(defaultMessage || '', pdfOptions)
     }
     return defaultMessage || ''
-  }, [format, defaultMessage, pdfIncludeOptions])
+  }, [format, defaultMessage, pdfOptions])
 
   // Reset state when modal opens
   useEffect(() => {
@@ -152,6 +145,7 @@ export default function ShareOptionsModal({
       setEditableMessage(filteredMessage)
       setIsEditing(false)
       setFormat('pdf') // Reset to PDF format by default
+      setPdfOptions(pdfIncludeOptions || {}) // Reset PDF options from props
     }
   }, [isOpen])
 
@@ -182,7 +176,8 @@ export default function ShareOptionsModal({
     onShare({
       format,
       content: editableMessage,
-      pdfOptions: format === 'pdf' ? pdfIncludeOptions : undefined,
+      element: elementRef || undefined,
+      pdfOptions: format === 'pdf' ? pdfOptions : undefined,
     })
     onClose()
   }
@@ -288,8 +283,8 @@ export default function ShareOptionsModal({
           {showPdfOptions && format === 'pdf' && pdfIncludeOptions && (
             <div className="border-t border-line pt-4">
               <PdfIncludeOptions
-                options={pdfIncludeOptions}
-                onChange={(updater) => {}}
+                options={pdfOptions}
+                onChange={(updater) => setPdfOptions((prev) => updater(prev))}
                 title="PDF includes"
                 showPrices
               />

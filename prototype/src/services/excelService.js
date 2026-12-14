@@ -58,7 +58,7 @@ export function readWorkbookFile(file) {
           })
           return out
         })
-        const missing = ['product_name', 'barcode', 'selling_price'].filter(
+        const missing = ['product_id', 'product_name', 'barcode', 'selling_price', 'stock_quantity'].filter(
           (k) => !Object.values(map).includes(k),
         )
         resolve({
@@ -93,7 +93,6 @@ export function productRows(products) {
     purchase_price: toRupees(p.purchase_price),
     selling_price: toRupees(p.selling_price),
     mrp: toRupees(p.mrp),
-    gst_percentage: p.gst_percentage,
     stock_quantity: p.stock,
     minimum_stock: p.min_stock,
     expiry_date: p.expiry_date || '',
@@ -276,7 +275,6 @@ export function buildTemplateWorkbook() {
       purchase_price: 23,
       selling_price: 27,
       mrp: 30,
-      gst_percentage: 18,
       stock_quantity: 100,
       minimum_stock: 10,
       expiry_date: '',
@@ -291,7 +289,6 @@ export function buildTemplateWorkbook() {
       purchase_price: 135,
       selling_price: 160,
       mrp: 170,
-      gst_percentage: 0,
       stock_quantity: 40,
       minimum_stock: 8,
       expiry_date: '2027-03-31',
@@ -306,7 +303,6 @@ export function buildTemplateWorkbook() {
       purchase_price: 62,
       selling_price: 68,
       mrp: 70,
-      gst_percentage: 0,
       stock_quantity: 60,
       minimum_stock: 12,
       expiry_date: '2026-12-25',
@@ -327,7 +323,6 @@ export function buildTemplateWorkbook() {
     [''],
     ['Special rules'],
     ['• Prices are in rupees (not paise).'],
-    ['• gst_percentage accepts 0, 5, 12, 18 or 28.'],
     ['• expiry_date accepts YYYY-MM-DD, DD-MM-YYYY or an Excel date cell.'],
     ['• unit is free text: Piece, Packet, Roll, Bundle, Box, Bottle, Kilo, Litre…'],
   ]

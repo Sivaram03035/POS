@@ -1,7 +1,7 @@
 /**
  * Non-posting trade documents (estimates, orders, challans, debit notes).
  *
- * These are quotation / fulfilment documents: they carry prices and GST but
+ * These are quotation / fulfilment documents: they carry prices but
  * never move stock or touch the sales and purchase ledgers. Every type shares
  * the same register + form, only the label, prefix and party side differ.
  */
@@ -32,8 +32,8 @@ export const DOC_TYPES = {
   },
   challan: {
     key: 'challan',
-    label: 'Delivery Challan',
-    short: 'Challan',
+    label: 'Delivery Order',
+    short: 'Delivery order',
     prefix: 'DC',
     party: 'customer',
     description: 'Goods dispatched against an order. Stock is adjusted only when the invoice is raised.',

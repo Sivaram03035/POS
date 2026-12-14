@@ -38,7 +38,8 @@ export default function MobilePos() {
   )
 
   const totals = useMemo(() => cartTotals(lines, settings), [lines, settings])
-  const paid = method === 'cash' ? parseMoneyToPaise(received) || totals.total : totals.total
+  // Blank cash field means "exact amount"; anything typed must actually cover the bill.
+  const paid = method === 'cash' ? (received.trim() === '' ? totals.total : parseMoneyToPaise(received)) : totals.total
 
   const add = (product) => {
     if (product.stock <= 0) {
@@ -115,7 +116,7 @@ export default function MobilePos() {
     <div>
       <PageHeader
         title={t("Mobile POS")}
-        description={t("A touch-friendly till for phones and tablets. Same stock, GST and invoice numbers as the desktop counter.")}
+        description={t("A touch-friendly till for phones and tablets. Same stock and invoice numbers as the desktop counter.")}
         actions={<Badge tone="green">{t("Counter mode")}</Badge>}
       />
 
@@ -160,7 +161,7 @@ export default function MobilePos() {
               <Smartphone className="h-4 w-4 text-slate-400" />
               <p className="text-[12.5px] font-semibold text-slate-700">{t("Current bill")}</p>
             </div>
-            <span className="text-[11px] text-slate-400">{lines.length}{' '}{t("items")}</span>
+            <span className="text-[11px] text-slate-400">{lines.length}{' '}{t(lines.length === 1 ? "item" : "items")}</span>
           </div>
 
           <div className="flex-1 overflow-y-auto p-3">
@@ -204,10 +205,6 @@ export default function MobilePos() {
             <div className="flex items-center justify-between text-[12px] text-slate-600">
               <span>{t("Subtotal")}</span>
               <span className="num">{fmtINR(totals.subtotal)}</span>
-            </div>
-            <div className="flex items-center justify-between text-[12px] text-slate-600">
-              <span>{t("GST")}</span>
-              <span className="num">{fmtINR(totals.tax)}</span>
             </div>
             {totals.roundOff !== 0 ? (
               <div className="flex items-center justify-between text-[12px] text-slate-600">
