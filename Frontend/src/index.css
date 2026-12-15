@@ -1,0 +1,788 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─────────────────────────────────────────────────────────────
+   Design tokens (POS prompt spec)
+   Light theme values live in :root; dark theme overrides live
+   under [data-theme="dark"]. Components use Tailwind classes that
+   map to these tokens, plus `dark:` variants where a token has no
+   direct Tailwind equivalent.
+   ───────────────────────────────────────────────────────────── */
+
+@layer base {
+  :root {
+    /* Light theme */
+    --pos-bg-rgb: 247 248 250;
+    --pos-surface-rgb: 255 255 255;
+    --pos-surface-elevated-rgb: 249 250 251;
+    --pos-primary-rgb: 37 99 235;
+    --pos-primary-hover-rgb: 29 78 216;
+    --pos-primary-light-rgb: 239 246 255;
+    --pos-text-main-rgb: 17 24 39;
+    --pos-text-secondary-rgb: 107 114 128;
+    --pos-text-muted-rgb: 156 163 175;
+    --pos-border-rgb: 229 231 235;
+    --pos-border-hover-rgb: 209 213 219;
+    --pos-success-rgb: 22 163 74;
+    --pos-success-bg-rgb: 240 253 244;
+    --pos-warning-rgb: 217 119 6;
+    --pos-warning-bg-rgb: 255 251 235;
+    --pos-danger-rgb: 220 38 38;
+    --pos-danger-bg-rgb: 254 242 242;
+
+    /* Non-tokenised helpers (kept in sync with the Tailwind palette) */
+    --pos-bg: #F7F8FA;
+    --pos-surface: #FFFFFF;
+    --pos-surface-elevated: #F9FAFB;
+    --pos-primary: #2563EB;
+    --pos-primary-hover: #1D4ED8;
+    --pos-primary-light: #EFF6FF;
+    --pos-text-main: #111827;
+    --pos-text-secondary: #6B7280;
+    --pos-text-muted: #9CA3AF;
+    --pos-border: #E5E7EB;
+    --pos-border-hover: #D1D5DB;
+    --pos-success: #16A34A;
+    --pos-success-bg: #F0FDF4;
+    --pos-warning: #D97706;
+    --pos-warning-bg: #FFFBEB;
+    --pos-danger: #DC2626;
+    --pos-danger-bg: #FEF2F2;
+  }
+
+  [data-theme='dark'],
+  .dark {
+    /* Dark theme */
+    --pos-bg-rgb: 16 17 20;
+    --pos-surface-rgb: 25 27 32;
+    --pos-surface-elevated-rgb: 34 37 44;
+    --pos-primary-rgb: 79 140 255;
+    --pos-primary-hover-rgb: 59 123 255;
+    --pos-primary-light-rgb: 30 41 59;
+    --pos-text-main-rgb: 249 250 251;
+    --pos-text-secondary-rgb: 156 163 175;
+    --pos-text-muted-rgb: 107 114 128;
+    --pos-border-rgb: 48 52 60;
+    --pos-border-hover-rgb: 68 74 86;
+    --pos-success-rgb: 74 222 128;
+    --pos-success-bg-rgb: 6 78 43;
+    --pos-warning-rgb: 251 191 36;
+    --pos-warning-bg-rgb: 69 46 0;
+    --pos-danger-rgb: 248 113 113;
+    --pos-danger-bg-rgb: 69 19 19;
+
+    --pos-bg: #101114;
+    --pos-surface: #191B20;
+    --pos-surface-elevated: #22252C;
+    --pos-primary: #4F8CFF;
+    --pos-primary-hover: #3B7BFF;
+    --pos-primary-light: #1E293B;
+    --pos-text-main: #F9FAFB;
+    --pos-text-secondary: #9CA3AF;
+    --pos-text-muted: #6B7280;
+    --pos-border: #30343C;
+    --pos-border-hover: #444A56;
+    --pos-success: #4ADE80;
+    --pos-success-bg: #064E2B;
+    --pos-warning: #FBBF24;
+    --pos-warning-bg: #452E00;
+    --pos-danger: #F87171;
+    --pos-danger-bg: #451313;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-pos-bg text-pos-text-main antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'tnum';
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #c9d3cf transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #c9d3cf;
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  [data-theme='dark'] *::-webkit-scrollbar-thumb {
+    background: #444A56;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: #a9b8b3;
+    background-clip: content-box;
+  }
+
+  ::selection {
+    background: var(--pos-primary);
+    color: #ffffff;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-pos-text-main;
+    letter-spacing: -0.015em;
+  }
+
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+
+  /* Focus ring for keyboard navigation */
+  :focus-visible {
+    outline: 2px solid var(--pos-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Components
+   ───────────────────────────────────────────────────────────── */
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-pos-border bg-pos-surface shadow-pos-sm;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .card-pad {
+    @apply p-5;
+  }
+
+  .card-title {
+    @apply text-[13px] font-semibold uppercase tracking-[0.08em] text-pos-text-secondary;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent
+      px-3.5 py-2 text-sm font-semibold transition-colors duration-150
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-pos-primary/20 focus-visible:ring-offset-1
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-pos-primary text-white shadow-pos-sm hover:bg-pos-primary-hover active:bg-pos-primary-hover;
+  }
+
+  .btn-secondary {
+    @apply btn border-pos-border bg-pos-surface text-pos-text-main shadow-pos-sm hover:bg-pos-primary-light hover:text-pos-primary;
+  }
+
+  .btn-ghost {
+    @apply btn text-pos-text-secondary hover:bg-pos-primary-light hover:text-pos-primary;
+  }
+
+  .btn-danger {
+    @apply btn bg-pos-danger text-white shadow-sm hover:bg-pos-danger opacity-100 transition-colors;
+  }
+
+  .btn-gold {
+    @apply btn bg-gold-500 text-ink-900 shadow-sm hover:bg-gold-400;
+  }
+
+  .btn-sm {
+    @apply rounded-md px-2.5 py-1.5 text-[13px];
+  }
+
+  .btn-icon {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg border border-pos-border bg-pos-surface text-pos-text-secondary
+      transition-colors hover:bg-pos-primary-light hover:text-pos-primary focus:outline-none
+      focus-visible:ring-2 focus-visible:ring-pos-primary/20 disabled:opacity-40;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-pos-border bg-pos-surface px-3 py-2 text-sm text-pos-text-main
+      placeholder-pos-text-muted shadow-[inset_0_1px_1px_rgba(0,0,0,0.03)]
+      transition-shadow focus:border-pos-primary focus:outline-none focus:ring-2 focus:ring-pos-primary/15
+      disabled:bg-pos-surface-elevated disabled:text-pos-text-muted;
+  }
+
+  .input-sm {
+    @apply rounded-md px-2 py-1.5 text-[13px];
+  }
+
+  .input-error {
+    @apply border-pos-danger focus:border-pos-danger focus:ring-pos-danger/15;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[12.5px] font-medium text-pos-text-secondary;
+  }
+
+  .label-req::after {
+    content: '*';
+    @apply ml-0.5 text-pos-danger;
+  }
+
+  .select {
+    @apply input appearance-none bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  [data-theme='dark'] .select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239CA3AF' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] font-semibold leading-5;
+  }
+
+  .badge-neutral {
+    @apply badge bg-pos-surface-elevated text-pos-text-secondary;
+  }
+
+  .badge-green {
+    @apply badge bg-pos-success-bg text-pos-success;
+  }
+
+  .badge-gold {
+    @apply badge bg-pos-warning-bg text-pos-warning;
+  }
+  [data-theme='dark'] .badge-gold {
+    @apply badge bg-gold-900/20 text-gold-400;
+  }
+
+  .badge-red {
+    @apply badge bg-pos-danger-bg text-pos-danger;
+  }
+
+  .badge-blue {
+    @apply badge bg-pos-primary-light text-pos-primary;
+  }
+
+  .table-shell {
+    @apply w-full border-collapse text-sm;
+  }
+
+  .table-shell thead th {
+    @apply sticky top-0 z-[1] border-b border-pos-border bg-pos-surface/95 px-3 py-2.5 text-left
+      text-[11.5px] font-semibold uppercase tracking-[0.06em] text-pos-text-secondary backdrop-blur;
+  }
+
+  .table-shell tbody td {
+    @apply border-b border-pos-border/70 px-3 py-2.5 align-middle text-pos-text-secondary;
+  }
+
+  .table-shell tbody tr {
+    @apply transition-colors hover:bg-pos-primary-light/40;
+  }
+
+  .table-shell tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .num {
+    @apply font-mono tabular-nums;
+  }
+
+  .divider {
+    @apply border-t border-pos-border;
+  }
+
+  .border-pos-border-dashed {
+    @apply border-pos-border border-dashed;
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden rounded-md bg-pos-surface-elevated;
+  }
+
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full animate-shimmer;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  }
+
+  [data-theme='dark'] .skeleton::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  }
+
+  .nav-link {
+    @apply relative flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13.5px] font-medium text-pos-text-secondary
+      transition-colors hover:bg-pos-surface hover:text-pos-text-main;
+  }
+
+  .nav-link-active {
+    @apply bg-pos-primary/10 text-pos-primary;
+  }
+
+  .nav-link-active::before {
+    content: '';
+    @apply absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-pos-primary;
+  }
+
+  .field-error {
+    @apply mt-1 text-[11.5px] font-medium text-pos-danger;
+  }
+
+  /* Printable documents (invoices, receipts, vouchers) always render as
+     white paper with dark ink — even when the app is in dark mode. The
+     local custom-property overrides cascade to every descendant token. */
+  .sheet {
+    --pos-surface-rgb: 255 255 255;
+    --pos-surface-elevated-rgb: 249 250 251;
+    --pos-text-main-rgb: 17 24 39;
+    --pos-text-secondary-rgb: 75 85 99;
+    --pos-text-muted-rgb: 107 114 128;
+    --pos-border-rgb: 229 231 235;
+    --pos-border-hover-rgb: 209 213 219;
+    --pos-primary-rgb: 29 78 216;
+    --pos-primary-hover-rgb: 29 78 216;
+    --pos-primary-light-rgb: 239 246 255;
+    --pos-danger-rgb: 220 38 38;
+    --pos-warning-rgb: 180 83 9;
+    --pos-success-rgb: 22 163 74;
+    background-color: rgb(var(--pos-surface-rgb));
+    color: rgb(var(--pos-text-main-rgb));
+  }
+
+  .kbd {
+    @apply inline-flex h-[18px] min-w-[18px] items-center justify-center rounded border border-pos-border
+      bg-pos-surface px-1 font-mono text-[10px] font-semibold text-pos-text-secondary;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Utilities
+   ───────────────────────────────────────────────────────────── */
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .text-tabnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  :where(*, *::before, *::after) {
+    animation-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Print
+   ───────────────────────────────────────────────────────────── */
+
+#print-root {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    height: auto !important;
+  }
+
+  body > :not(#print-root) {
+    display: none !important;
+  }
+
+  body > #root {
+    display: none !important;
+  }
+
+  #print-root {
+    display: block !important;
+  }
+
+  #print-root .sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+
+  #print-root .no-print {
+    display: none !important;
+  }
+
+  .print-page {
+    page-break-inside: avoid;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@page receipt {
+  size: 80mm auto;
+  margin: 2mm;
+}
+
+html[data-print='receipt'] #print-root .sheet {
+  width: 76mm;
+  page: receipt;
+  font-size: 10.5px;
+}
+
+html[data-print='receipt'] #print-root .sheet .sheet-body {
+  padding: 0 !important;
+}
+
+html[data-print='a4'] #print-root .sheet {
+  width: 186mm;
+  page: auto;
+  padding: 2mm 4mm;
+}
+
+@media print {
+  html[data-print='receipt'] #print-root .sheet {
+    width: 74mm;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   58 mm product stickers (Inventory -> Print sticker)
+   Label/page dimensions come from inline CSS variables so any sheet size
+   produces the same physical grid on screen and on paper.
+   ------------------------------------------------------------------------- */
+
+.sticker-sheet {
+  color-scheme: light;
+  background: #fff !important;
+  color: #111827;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.sticker-page {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  box-sizing: border-box;
+  width: var(--ss-sheet-width, 210mm);
+  height: var(--ss-sheet-height, 297mm);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  break-after: page;
+  page-break-after: always;
+}
+
+.sticker-page:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
+.sticker-label {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  width: var(--ss-label-width, 58mm);
+  height: var(--ss-label-height, 30mm);
+  padding: 1.1mm 1.4mm;
+  overflow: hidden;
+  border: 0.12mm dashed #9ca3af;
+  background: #fff;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.sticker-brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1mm;
+  height: 6mm;
+  min-width: 0;
+  border-bottom: 0.12mm solid #f3f4f6;
+}
+
+.sticker-mark,
+.sticker-mark-fallback {
+  flex: 0 0 auto;
+  width: 6mm;
+  height: 6mm;
+  border-radius: 1mm;
+  object-fit: contain;
+}
+
+.sticker-mark-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1d4ed8;
+  color: #fff;
+  font-size: 2.1mm;
+  font-weight: 800;
+  letter-spacing: 0.02mm;
+}
+
+.sticker-store-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #111827;
+  font-size: 2.25mm;
+  font-weight: 800;
+  letter-spacing: 0.02mm;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sticker-product-name {
+  display: -webkit-box;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 0.8mm;
+  overflow: hidden;
+  color: #111827;
+  font-size: 2.5mm;
+  font-weight: 700;
+  line-height: 1.1;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sticker-prices {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  gap: 1mm;
+  margin-top: auto;
+  padding-top: 0.6mm;
+  border-top: 0.12mm solid #e5e7eb;
+}
+
+.sticker-price {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1;
+}
+
+.sticker-price-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 1.55mm;
+  font-weight: 700;
+  letter-spacing: 0.01mm;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sticker-price-value {
+  display: block;
+  min-width: 0;
+  margin-top: 0.8mm;
+  overflow: hidden;
+  color: #111827;
+  font-size: 2.45mm;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sticker-price-selling {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.sticker-price-selling .sticker-price-value {
+  color: #1d4ed8;
+}
+
+.sticker-barcode {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25mm;
+  margin-top: 0.7mm;
+}
+
+.sticker-barcode-bars {
+  display: block;
+  width: 100%;
+  height: 6mm;
+  background: #fff;
+}
+
+.sticker-barcode-value {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: #111827;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.5mm;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12mm;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sticker-label-wide {
+  padding: 1.3mm 2mm;
+}
+
+.sticker-label-wide .sticker-brand {
+  gap: 1.5mm;
+  height: 7mm;
+}
+
+.sticker-label-wide .sticker-mark,
+.sticker-label-wide .sticker-mark-fallback {
+  width: 7mm;
+  height: 7mm;
+}
+
+.sticker-label-wide .sticker-store-name {
+  font-size: 2.6mm;
+}
+
+.sticker-label-wide .sticker-product-name {
+  font-size: 2.8mm;
+}
+
+.sticker-label-wide .sticker-price-label {
+  font-size: 1.7mm;
+}
+
+.sticker-label-wide .sticker-price-value {
+  font-size: 2.8mm;
+}
+
+.sticker-label-wide .sticker-barcode-bars {
+  height: 7mm;
+}
+
+.sticker-label-wide .sticker-barcode-value {
+  font-size: 1.7mm;
+}
+
+.sticker-label-compact {
+  padding: 0.8mm 1.1mm;
+}
+
+.sticker-label-compact .sticker-brand {
+  height: 5mm;
+}
+
+.sticker-label-compact .sticker-mark,
+.sticker-label-compact .sticker-mark-fallback {
+  width: 4.8mm;
+  height: 4.8mm;
+}
+
+.sticker-label-compact .sticker-store-name {
+  font-size: 1.9mm;
+}
+
+.sticker-label-compact .sticker-product-name {
+  margin-top: 0.5mm;
+  font-size: 2.05mm;
+  -webkit-line-clamp: 1;
+}
+
+.sticker-label-compact .sticker-prices {
+  padding-top: 0.4mm;
+}
+
+.sticker-label-compact .sticker-price-label {
+  font-size: 1.35mm;
+}
+
+.sticker-label-compact .sticker-price-value {
+  margin-top: 0.5mm;
+  font-size: 2.05mm;
+}
+
+.sticker-label-compact .sticker-barcode {
+  gap: 0.15mm;
+  margin-top: 0.4mm;
+}
+
+.sticker-label-compact .sticker-barcode-bars {
+  height: 4.6mm;
+}
+
+.sticker-label-compact .sticker-barcode-value {
+  font-size: 1.25mm;
+  letter-spacing: 0.08mm;
+}
+
+.sticker-preview-frame {
+  overflow: hidden;
+  border: 1px solid rgb(var(--pos-border-rgb));
+  border-radius: 8px;
+  background: #e5e7eb;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+@media print {
+  html[data-print='sticker'],
+  html[data-print='sticker'] body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  html[data-print='sticker'] #print-root {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  html[data-print='sticker'] #print-root .sticker-page {
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-print='sticker'] #print-root .sticker-label {
+    border-color: #9ca3af !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
