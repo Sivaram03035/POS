@@ -18,6 +18,7 @@ export const ThemeContext = createContext(null)
 
 export function ThemeProvider({ children }) {
   // Resolve the initial theme without touching the DOM during SSR.
+  // Default to light; a stored user choice (if any) wins.
   const [theme, setTheme] = useState(() => {
     if (typeof window === 'undefined') return 'light'
     try {
@@ -26,7 +27,7 @@ export function ThemeProvider({ children }) {
     } catch {
       /* localStorage unavailable */
     }
-    return window.matchMedia(SYSTEM_DARK).matches ? 'dark' : 'light'
+    return 'light'
   })
 
   const applyTheme = useCallback((next) => {

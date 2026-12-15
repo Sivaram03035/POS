@@ -59,28 +59,30 @@ export default function Topbar({ onMenu, theme, toggleTheme }) {
           <Menu className="h-4 w-4" />
         </button>
 
+        <div className="flex shrink-0 items-center pr-1">
+          {settings.storeLogo ? (
+            <img
+              src={settings.storeLogo}
+              alt={`${storeName} logo`}
+              className="h-9 w-9 rounded-xl border border-pos-border bg-pos-surface object-contain shadow-pos-sm"
+            />
+          ) : (
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-pos-border bg-pos-primary-light text-pos-primary">
+              <Store className="h-4 w-4" />
+            </div>
+          )}
+        </div>
+
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-2">
-            {settings.storeLogo ? (
-              <img
-                src={settings.storeLogo}
-                alt={`${storeName} logo`}
-                className="h-8 w-8 shrink-0 rounded-lg border border-pos-border bg-pos-surface object-contain"
-              />
-            ) : (
-              <Store className="h-4 w-4 shrink-0 text-pos-primary" />
-            )}
-            <p className="truncate text-[18px] font-bold leading-tight text-pos-text-main sm:text-[20px]">
-              {storeName}
-            </p>
-          </div>
+          <p className="truncate text-[18px] font-bold leading-tight text-pos-text-main sm:text-[20px]">
+            {storeName}
+          </p>
           <div className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] leading-tight text-pos-text-secondary">
             <h2 className="truncate font-medium">{t(pageTitle(location.pathname), language)}</h2>
-            <span className="text-pos-text-muted">·</span>
+            <span className="text-pos-text-muted">•</span>
             <span className="hidden sm:inline">{formatDate(now, { weekday: true })}</span>
           </div>
         </div>
-
         <div className="hidden items-center gap-4 text-right md:flex">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-pos-text-muted">
