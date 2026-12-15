@@ -24,6 +24,7 @@ export default function MobilePos() {
   const [query, setQuery] = useState('')
   const [lines, setLines] = useState([])
   const [customerId, setCustomerId] = useState('')
+  const [walkIn, setWalkIn] = useState(false)
   const [method, setMethod] = useState('cash')
   const [received, setReceived] = useState('')
   const [saving, setSaving] = useState(false)
@@ -130,7 +131,29 @@ export default function MobilePos() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-pos-text-muted">{t("Customer")}</p>
           <p className="mt-0.5 text-[12px] text-pos-text-secondary">{t("Select an existing customer or add a new one before checkout.")}</p>
         </div>
-        <CustomerPicker customers={customers} selectedCustomerId={customerId} onSelect={setCustomerId} compact />
+        <div className="flex items-center gap-2 mb-3">
+          <input
+            type="checkbox"
+            checked={walkIn}
+            onChange={(e) => {
+              setWalkIn(e.target.checked)
+              if (e.target.checked) setCustomerId('')
+            }}
+            className="h-4 w-4 shrink-0 text-pos-primary rounded border-pos-border"
+          />
+          <label className="text-[12px] font-medium text-pos-text-main cursor-pointer select-none">{t("Walk-in customer")}</label>
+        </div>
+        {!walkIn && (
+          <CustomerPicker
+            customers={customers}
+            selectedCustomerId={customerId}
+            onSelect={(id) => {
+              setWalkIn(false)
+              setCustomerId(id)
+            }}
+            compact
+          />
+        )}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">

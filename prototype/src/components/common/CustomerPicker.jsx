@@ -3,15 +3,22 @@ import { Check, Plus, UserRound } from 'lucide-react'
 import { validateCustomerForm } from '../../utils/validation.js'
 import { useAppStore } from '../../store/useAppStore.js'
 import { useToast } from '../../context/ToastContext.jsx'
-import { Input } from './Field.jsx'
+import { Input, Select } from './Field.jsx'
 import Button from './Button.jsx'
 import { t } from '../../utils/language.js'
+
+/** Return the customer display name in the current language when a Tamil name exists. */
+function customerName(customer, language) {
+  if (!customer) return ''
+  const tamil = String(customer.name_ta || '').trim()
+  return language === 'ta' && tamil ? tamil : String(customer.name || '')
+}
 
 export default function CustomerPicker({ customers, selectedCustomerId, onSelect, compact = false }) {
   const language = useAppStore((s) => s.settings.language || 'en')
   const addCustomer = useAppStore((s) => s.addCustomer)
   const toast = useToast()
-  const [form, setForm] = useState({ name: '', phone: '', area: '', preferred_language: 'en' })
+  const [form, setForm] = useState({ name: '', name_ta: '', phone: '', area: '', preferred_language: 'en' })
   const [errors, setErrors] = useState({})
   const [editing, setEditing] = useState(!selectedCustomerId)
   const selected = customers.find((customer) => customer.id === selectedCustomerId)
@@ -52,7 +59,7 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
     }
     const customer = addCustomer(form)
     onSelect(customer.id)
-    setForm({ name: '', phone: '', area: '', preferred_language: 'en' })
+    setForm({ name: '', name_ta: '', phone: '', area: '', preferred_language: 'en' })
     setErrors({})
     setEditing(false)
     toast.success(t('Customer added', language), `${customer.name} · ${customer.phone}`)
@@ -63,7 +70,7 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
       <div className="flex items-center gap-2 rounded-lg border border-pos-primary/20 bg-pos-primary-light/60 px-2.5 py-2">
         <UserRound className="h-4 w-4 shrink-0 text-pos-primary" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[12px] font-semibold text-pos-text-main">{selected.name}</p>
+          <p className="truncate text-[12px] font-semibold text-pos-text-main">{customerName(selected, language)}</p>
           <p className="truncate text-[10.5px] text-pos-text-secondary">{selected.phone} · {selected.area || selected.address || t('Area not set', language)}</p>
         </div>
         <Check className="h-4 w-4 text-pos-primary" />
@@ -92,6 +99,15 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
           placeholder={t('Customer name', language)}
         />
         <Input
+          label={t('Tamil name', language)}
+          value={form.name_ta}
+          onChange={(event) => {
+            setForm((value) => ({ ...value, name_ta: event.target.value }))
+            setErrors((value) => ({ ...value, name_ta: '' }))
+          }}
+          placeholder={t('Customer name in Tamil', language)}
+        />
+        <Input
           label={t('Phone', language)}
           required
           value={form.phone}
@@ -113,6 +129,26 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
           error={errors.area}
           placeholder={t('Neighbourhood / area', language)}
         />
+        <Select
+          label={t('Select customer', language)}
+          value={selectedCustomerId || ''}
+          onChange={(event) => {
+            const id = event.target.value || null
+            if (id) {
+              onSelect(id)
+              setEditing(false)
+              setForm({ name: '', name_ta: '', phone: '', area: '', preferred_language: 'en' })
+              setErrors({})
+            }
+          }}
+        >
+          <option value="">{t('Choose a customer', language)}</option>
+          {customers.map((customer) => (
+            <option key={customer.id} value={customer.id}>
+              {customerName(customer, language)} · {customer.phone}
+            </option>
+          ))}
+        </Select>
       </div>
       <label className="flex items-center gap-2 text-[11px] font-medium text-pos-text-secondary">
         <span>{t('Preferred bill language', language)}</span>
@@ -135,13 +171,13 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
               onClick={() => {
                 onSelect(customer.id)
                 setEditing(false)
-                setForm({ name: '', phone: '', area: '' })
+                setForm({ name: '', name_ta: '', phone: '', area: '' })
                 setErrors({})
               }}
               className="flex w-full items-center justify-between border-t border-pos-border px-2.5 py-2 text-left hover:bg-pos-primary-light"
             >
               <span>
-                <span className="block text-[12px] font-semibold text-pos-text-main">{customer.name}</span>
+                <span className="block text-[12px] font-semibold text-pos-text-main">{customerName(customer, language)}</span>
                 <span className="block text-[10.5px] text-pos-text-secondary">{customer.phone} · {customer.area || customer.address || t('Area not set', language)}</span>
               </span>
               <span className="text-[10px] font-semibold text-pos-primary">{t('Select', language)}</span>

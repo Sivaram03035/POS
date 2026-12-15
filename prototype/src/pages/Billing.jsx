@@ -81,6 +81,7 @@ export default function Billing() {
   const items = useCartStore((s) => s.items);
   const customerId = useCartStore((s) => s.customerId);
   const clientId = useCartStore((s) => s.clientId);
+  const [walkIn, setWalkIn] = useState(false);
   const billDiscount = useCartStore((s) => s.billDiscount || { mode: 'pct', value: 0 });
   const setCustomer = useCartStore((s) => s.setCustomer);
   const setBillDiscount = useCartStore((s) => s.setBillDiscount);
@@ -306,6 +307,10 @@ export default function Billing() {
   useEffect(() => {
     setBillLanguage(activeCustomer?.preferred_language || 'en');
   }, [activeCustomer?.id, activeCustomer?.preferred_language]);
+
+  useEffect(() => {
+    if (walkIn) setCustomer(null);
+  }, [walkIn, setCustomer]);
   const activeDebt = useMemo(
     () => customerDebt(sales.filter((sale) => inCompany(sale, activeCompanyId)), customerId),
     [sales, customerId, activeCompanyId],
@@ -346,11 +351,25 @@ export default function Billing() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-pos-text-muted">{t("Customer")}</p>
           <p className="mt-0.5 text-[12px] text-pos-text-secondary">{t("Select an existing customer or add a new one before checkout.")}</p>
         </div>
-        <CustomerPicker
-          customers={customers}
-          selectedCustomerId={customerId}
-          onSelect={setCustomer}
-        />
+        <div className="flex items-center gap-2 mb-3">
+          <input
+            type="checkbox"
+            checked={walkIn}
+            onChange={(e) => setWalkIn(e.target.checked)}
+            className="h-4 w-4 shrink-0 text-pos-primary rounded border-pos-border"
+          />
+          <label className="text-[12px] font-medium text-pos-text-main cursor-pointer select-none">{t("Walk-in customer")}</label>
+        </div>
+        {!walkIn && (
+          <CustomerPicker
+            customers={customers}
+            selectedCustomerId={customerId}
+            onSelect={(id) => {
+              setWalkIn(false);
+              setCustomer(id);
+            }}
+          />
+        )}
       </div>
 
       {/* Two-panel billing layout */}

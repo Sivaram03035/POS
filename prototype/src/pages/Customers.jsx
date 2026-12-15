@@ -36,7 +36,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { cx } from '../utils/cx.js';
 import { t } from '../utils/language.js';
 
-const blank = { name: '', phone: '', area: '', email: '', address: '', preferred_language: 'en' };
+const blank = { name: '', name_ta: '', phone: '', area: '', email: '', address: '', preferred_language: 'en' };
 
 export default function Customers() {
   const navigate = useNavigate();
@@ -46,6 +46,7 @@ export default function Customers() {
   const addCustomer = useAppStore((s) => s.addCustomer);
   const updateCustomer = useAppStore((s) => s.updateCustomer);
   const deleteCustomer = useAppStore((s) => s.deleteCustomer);
+  const language = useAppStore((s) => s.settings.language || 'en');
 
   const [query, setQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -95,6 +96,7 @@ export default function Customers() {
     setEditing(c);
     setForm({
       name: c.name,
+      name_ta: c.name_ta || '',
       phone: c.phone,
       area: c.area || '',
       email: c.email || '',
@@ -246,6 +248,7 @@ export default function Customers() {
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <Input label={t("Name")} required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} error={errors.name} autoFocus wrapperClassName="sm:col-span-2" />
+          <Input label={t("Tamil name")} value={form.name_ta} onChange={(e) => setForm((f) => ({ ...f, name_ta: e.target.value }))} error={errors.name_ta} placeholder={t("Customer name in Tamil")} />
           <Input label={t("Phone")} required value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} error={errors.phone} placeholder="98400 12345" />
           <Input label={t("Area")} required value={form.area} onChange={(e) => setForm((f) => ({ ...f, area: e.target.value }))} error={errors.area} placeholder={t("Neighbourhood / area")} />
           <Select
@@ -265,7 +268,7 @@ export default function Customers() {
       <Modal
         open={Boolean(detail)}
         onClose={() => setDetail(null)}
-        title={detail?.name}
+        title={language === 'ta' && detail?.name_ta ? detail.name_ta : detail?.name}
         description={detail ? `${detail.code} · joined ${formatDate(detail.created_at)}` : ''}
         size="lg"
         footer={
@@ -309,7 +312,7 @@ export default function Customers() {
               <p className="flex items-center gap-2 text-pos-text-secondary">
                 <Mail className="h-3.5 w-3.5 text-pos-text-muted" /> {detail.email || '—'}
               </p>
-              <p className="flex items-start gap-2 text-pos-text-secondary sm:col-span-2">
+              <p className="flex items-start gap-2 text-pos-text-secondary sm:col-span-2 whitespace-pre-line">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-pos-text-muted" /> {detail.address || 'No address on file'}
               </p>
 

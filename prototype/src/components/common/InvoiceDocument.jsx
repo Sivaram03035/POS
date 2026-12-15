@@ -72,7 +72,7 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                 <p className={cx('text-pos-text-secondary', receipt ? 'text-[9px]' : 'text-[11px]')}>{settings.tagline}</p>
               </div>
             </div>
-            <p className={cx('mt-2 text-pos-text-secondary', receipt ? 'text-[9px]' : 'text-[11px]')}>{settings.address}</p>
+            <p className={cx('mt-2 text-pos-text-secondary whitespace-pre-line', receipt ? 'text-[9px]' : 'text-[11px]')}>{settings.address}</p>
             <p className={cx('text-pos-text-secondary', receipt ? 'text-[9px]' : 'text-[11px]')}>
               Ph: {settings.phone}
             </p>

@@ -5,6 +5,7 @@
 import { create } from 'zustand'
 import { useCartStore } from './useCartStore.js'
 import { buildDemoDataset, DEFAULT_SETTINGS } from '../data/demoData.js'
+import { LEGACY_BUNDLED_LOGO } from '../data/logo.js'
 import {
   defaultCompanies,
   DEFAULT_EXPENSE_CATEGORIES,
@@ -56,11 +57,15 @@ const LEGACY_PLACEHOLDER_LOGO =
 export function normalizeState(raw) {
   const source = raw && typeof raw === 'object' ? raw : {}
   const settings = { ...DEFAULT_SETTINGS, ...(source.settings || {}) }
-  // The first demo build seeded a generated placeholder logo. Swap it for the
-  // bundled Aaliya Traders logo, but never overwrite a logo the store uploaded
-  // or a logo the store deliberately removed.
-  if (typeof settings.storeLogo === 'string' && settings.storeLogo.startsWith(LEGACY_PLACEHOLDER_LOGO)) {
-    settings.storeLogo = DEFAULT_SETTINGS.storeLogo
+  // Refresh bundled sample logos as their assets improve, but never overwrite
+  // a logo the store uploaded or a logo the store deliberately removed.
+  if (typeof settings.storeLogo === 'string') {
+    if (
+      settings.storeLogo.startsWith(LEGACY_PLACEHOLDER_LOGO) ||
+      settings.storeLogo === LEGACY_BUNDLED_LOGO
+    ) {
+      settings.storeLogo = DEFAULT_SETTINGS.storeLogo
+    }
   }
   const companies = (
     Array.isArray(source.companies) && source.companies.length
@@ -502,6 +507,7 @@ export const useAppStore = create((set, get) => ({
       id: uid('c'),
       code: `CUST-${String(state.customers.length + 1).padStart(3, '0')}`,
       name: String(payload.name || '').trim(),
+      name_ta: String(payload.name_ta || '').trim(),
       phone: String(payload.phone || '').trim(),
       area: String(payload.area || '').trim(),
       preferred_language: payload.preferred_language === 'ta' ? 'ta' : 'en',

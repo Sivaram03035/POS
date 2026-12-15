@@ -471,3 +471,318 @@ html[data-print='a4'] #print-root .sheet {
     width: 74mm;
   }
 }
+
+/* -------------------------------------------------------------------------
+   58 mm product stickers (Inventory -> Print sticker)
+   Label/page dimensions come from inline CSS variables so any sheet size
+   produces the same physical grid on screen and on paper.
+   ------------------------------------------------------------------------- */
+
+.sticker-sheet {
+  color-scheme: light;
+  background: #fff !important;
+  color: #111827;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.sticker-page {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  box-sizing: border-box;
+  width: var(--ss-sheet-width, 210mm);
+  height: var(--ss-sheet-height, 297mm);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  break-after: page;
+  page-break-after: always;
+}
+
+.sticker-page:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
+.sticker-label {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  width: var(--ss-label-width, 58mm);
+  height: var(--ss-label-height, 30mm);
+  padding: 1.1mm 1.4mm;
+  overflow: hidden;
+  border: 0.12mm dashed #9ca3af;
+  background: #fff;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.sticker-brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1mm;
+  height: 6mm;
+  min-width: 0;
+  border-bottom: 0.12mm solid #f3f4f6;
+}
+
+.sticker-mark,
+.sticker-mark-fallback {
+  flex: 0 0 auto;
+  width: 6mm;
+  height: 6mm;
+  border-radius: 1mm;
+  object-fit: contain;
+}
+
+.sticker-mark-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1d4ed8;
+  color: #fff;
+  font-size: 2.1mm;
+  font-weight: 800;
+  letter-spacing: 0.02mm;
+}
+
+.sticker-store-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #111827;
+  font-size: 2.25mm;
+  font-weight: 800;
+  letter-spacing: 0.02mm;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sticker-product-name {
+  display: -webkit-box;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 0.8mm;
+  overflow: hidden;
+  color: #111827;
+  font-size: 2.5mm;
+  font-weight: 700;
+  line-height: 1.1;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sticker-prices {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  gap: 1mm;
+  margin-top: auto;
+  padding-top: 0.6mm;
+  border-top: 0.12mm solid #e5e7eb;
+}
+
+.sticker-price {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1;
+}
+
+.sticker-price-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 1.55mm;
+  font-weight: 700;
+  letter-spacing: 0.01mm;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sticker-price-value {
+  display: block;
+  min-width: 0;
+  margin-top: 0.8mm;
+  overflow: hidden;
+  color: #111827;
+  font-size: 2.45mm;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sticker-price-selling {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.sticker-price-selling .sticker-price-value {
+  color: #1d4ed8;
+}
+
+.sticker-barcode {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25mm;
+  margin-top: 0.7mm;
+}
+
+.sticker-barcode-bars {
+  display: block;
+  width: 100%;
+  height: 6mm;
+  background: #fff;
+}
+
+.sticker-barcode-value {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: #111827;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.5mm;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12mm;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sticker-label-wide {
+  padding: 1.3mm 2mm;
+}
+
+.sticker-label-wide .sticker-brand {
+  gap: 1.5mm;
+  height: 7mm;
+}
+
+.sticker-label-wide .sticker-mark,
+.sticker-label-wide .sticker-mark-fallback {
+  width: 7mm;
+  height: 7mm;
+}
+
+.sticker-label-wide .sticker-store-name {
+  font-size: 2.6mm;
+}
+
+.sticker-label-wide .sticker-product-name {
+  font-size: 2.8mm;
+}
+
+.sticker-label-wide .sticker-price-label {
+  font-size: 1.7mm;
+}
+
+.sticker-label-wide .sticker-price-value {
+  font-size: 2.8mm;
+}
+
+.sticker-label-wide .sticker-barcode-bars {
+  height: 7mm;
+}
+
+.sticker-label-wide .sticker-barcode-value {
+  font-size: 1.7mm;
+}
+
+.sticker-label-compact {
+  padding: 0.8mm 1.1mm;
+}
+
+.sticker-label-compact .sticker-brand {
+  height: 5mm;
+}
+
+.sticker-label-compact .sticker-mark,
+.sticker-label-compact .sticker-mark-fallback {
+  width: 4.8mm;
+  height: 4.8mm;
+}
+
+.sticker-label-compact .sticker-store-name {
+  font-size: 1.9mm;
+}
+
+.sticker-label-compact .sticker-product-name {
+  margin-top: 0.5mm;
+  font-size: 2.05mm;
+  -webkit-line-clamp: 1;
+}
+
+.sticker-label-compact .sticker-prices {
+  padding-top: 0.4mm;
+}
+
+.sticker-label-compact .sticker-price-label {
+  font-size: 1.35mm;
+}
+
+.sticker-label-compact .sticker-price-value {
+  margin-top: 0.5mm;
+  font-size: 2.05mm;
+}
+
+.sticker-label-compact .sticker-barcode {
+  gap: 0.15mm;
+  margin-top: 0.4mm;
+}
+
+.sticker-label-compact .sticker-barcode-bars {
+  height: 4.6mm;
+}
+
+.sticker-label-compact .sticker-barcode-value {
+  font-size: 1.25mm;
+  letter-spacing: 0.08mm;
+}
+
+.sticker-preview-frame {
+  overflow: hidden;
+  border: 1px solid rgb(var(--pos-border-rgb));
+  border-radius: 8px;
+  background: #e5e7eb;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+@media print {
+  html[data-print='sticker'],
+  html[data-print='sticker'] body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  html[data-print='sticker'] #print-root {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  html[data-print='sticker'] #print-root .sticker-page {
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-print='sticker'] #print-root .sticker-label {
+    border-color: #9ca3af !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

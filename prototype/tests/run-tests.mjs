@@ -71,6 +71,8 @@ import { DOC_TYPES, DOC_TYPE_OPTIONS } from '../src/config/docTypes.js'
 import { INCOME_CATEGORIES, PRIMARY_COMPANY_ID } from '../src/data/businessData.js'
 import { buildDemoDataset, DEFAULT_SETTINGS } from '../src/data/demoData.js'
 import { normalizeState } from '../src/store/useAppStore.js'
+import { computeStickerLayout } from '../src/utils/stickerLayout.js'
+import { encodeCode128 } from '../src/utils/code128.js'
 
 let passed = 0
 let failed = 0
@@ -700,6 +702,76 @@ test('stock status and valuation respect per-product minimums', () => {
   const summary = inventorySummary([productA, productB], settings)
   assert.equal(summary.skus, 2)
   assert.equal(summary.costValue, 10 * 7000 + 4 * 4000)
+})
+
+test('sticker layout fits a 58 mm grid to any sheet without placeholder cells', () => {
+  const a4 = computeStickerLayout({ sheetWidthMm: 210, sheetHeightMm: 297, stickerHeightMm: 30, count: 60 })
+  assert.equal(a4.columns, 3)
+  assert.equal(a4.rows, 9)
+  assert.equal(a4.perSheet, 27)
+  assert.equal(a4.sheets, 3)
+  assert.deepEqual(a4.pageCounts, [27, 27, 6])
+  assert.equal(a4.lastSheetCount, 6)
+  assert.equal(a4.pageCounts.reduce((sum, n) => sum + n, 0), 60)
+
+  const custom = computeStickerLayout({ sheetWidthMm: 100, sheetHeightMm: 150, stickerHeightMm: 40, count: 5 })
+  assert.equal(custom.perSheet, 3)
+  assert.deepEqual(custom.pageCounts, [3, 2])
+  assert.equal(custom.unusedWidthMm, 42)
+  assert.equal(custom.unusedHeightMm, 30)
+})
+
+test('80 mm bill-roll stickers pack as full-width labels', () => {
+  const roll = computeStickerLayout({
+    sheetWidthMm: 80,
+    sheetHeightMm: 100,
+    stickerWidthMm: 80,
+    stickerHeightMm: 30,
+    count: 7,
+  })
+  assert.equal(roll.columns, 1)
+  assert.equal(roll.rows, 3)
+  assert.equal(roll.perSheet, 3)
+  assert.equal(roll.sheets, 3)
+  assert.deepEqual(roll.pageCounts, [3, 3, 1])
+  assert.equal(roll.unusedWidthMm, 0)
+
+  const a4 = computeStickerLayout({
+    sheetWidthMm: 210,
+    sheetHeightMm: 297,
+    stickerWidthMm: 80,
+    stickerHeightMm: 30,
+    count: 18,
+  })
+  assert.equal(a4.columns, 2)
+  assert.equal(a4.rows, 9)
+  assert.equal(a4.perSheet, 18)
+  assert.equal(a4.unusedWidthMm, 50)
+})
+
+test('sticker barcode is a valid Code 128 symbol with quiet zones', () => {
+  const barcode = encodeCode128('1234')
+  assert.equal(barcode.value, '1234')
+  assert.equal(barcode.start, 105)
+  assert.equal(barcode.checksum, 82)
+  assert.equal(barcode.quietZoneModules, 10)
+  assert.equal(barcode.bars[0].x, 10)
+  const last = barcode.bars[barcode.bars.length - 1]
+  assert.equal(last.x + last.width, barcode.modules - 10)
+  assert.ok(barcode.bars.every((bar) => bar.width >= 1 && bar.width <= 4))
+})
+
+test('sticker layout rejects sheets too small for one label', () => {
+  const narrow = computeStickerLayout({ sheetWidthMm: 57, sheetHeightMm: 100, stickerHeightMm: 30, count: 10 })
+  assert.equal(narrow.fits, false)
+  assert.equal(narrow.sheets, 0)
+  assert.deepEqual(narrow.pageCounts, [])
+
+  const exact = computeStickerLayout({ sheetWidthMm: 174, sheetHeightMm: 90, stickerHeightMm: 30, count: 6 })
+  assert.equal(exact.fits, true)
+  assert.equal(exact.unusedWidthMm, 0)
+  assert.equal(exact.unusedHeightMm, 0)
+  assert.deepEqual(exact.pageCounts, [6])
 })
 
 /* -------------------------------------------------------------- reports */

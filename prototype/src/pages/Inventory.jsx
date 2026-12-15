@@ -5,10 +5,13 @@ import {
   ArrowUpFromLine,
   Boxes,
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   Download,
   History,
   PackageSearch,
   Pencil,
+  Printer,
   Scale,
   SlidersHorizontal,
   TriangleAlert,
@@ -37,9 +40,19 @@ import EmptyState from '../components/common/EmptyState.jsx'
 import Modal from '../components/common/Modal.jsx'
 import { Field, Input, Select } from '../components/common/Field.jsx'
 import StatCard from '../components/common/StatCard.jsx'
+import PrintSheet from '../components/common/PrintSheet.jsx'
+import StickerSheet, { StickerSheetPreview } from '../components/common/StickerSheet.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
 import { t, productName } from '../utils/language.js'
+import { printStickerSheet } from '../utils/print.js'
+import {
+  computeStickerLayout,
+  SHEET_PRESETS,
+  STICKER_HEIGHT_PRESETS,
+  STICKER_WIDTH_MM,
+  STICKER_WIDTH_PRESETS,
+} from '../utils/stickerLayout.js'
 
 const TABS = [
   { key: 'stock', label: 'Stock list', icon: Warehouse },
@@ -63,6 +76,16 @@ export default function Inventory() {
   const [editing, setEditing] = useState(null)
   const [adjustForm, setAdjustForm] = useState({ mode: 'in', qty: '', note: '' })
   const [adjustError, setAdjustError] = useState('')
+  const [stickerTargetId, setStickerTargetId] = useState(null)
+  const [stickerForm, setStickerForm] = useState({
+    preset: 'a4',
+    sheetWidthMm: 210,
+    sheetHeightMm: 297,
+    stickerWidthMm: STICKER_WIDTH_MM,
+    stickerHeightMm: 30,
+    count: 27,
+  })
+  const [stickerPreviewPage, setStickerPreviewPage] = useState(0)
   const language = settings.language || 'en'
 
   const summary = useMemo(() => inventorySummary(products, settings), [products, settings])
@@ -130,6 +153,86 @@ export default function Inventory() {
     }
     toast.success('Stock updated', `${adjusting.name} is now ${fmtQty(res.product.stock)} ${adjusting.unit}.`)
     setAdjusting(null)
+  }
+
+  const openSticker = (product) => {
+    if (!product) return
+    setStickerTargetId(product.id)
+    setStickerForm({
+      preset: 'a4',
+      sheetWidthMm: 210,
+      sheetHeightMm: 297,
+      stickerWidthMm: STICKER_WIDTH_MM,
+      stickerHeightMm: 30,
+      count: 27,
+    })
+    setStickerPreviewPage(0)
+  }
+
+  const updateStickerForm = (patch) => {
+    setStickerForm((form) => ({ ...form, ...patch }))
+    setStickerPreviewPage(0)
+  }
+
+  const applySheetPreset = (presetId) => {
+    const preset = SHEET_PRESETS.find((item) => item.id === presetId)
+    if (!preset) {
+      updateStickerForm({ preset: 'custom' })
+      return
+    }
+    const rollWidth = STICKER_WIDTH_PRESETS.find((item) => item.widthMm === preset.widthMm)
+    updateStickerForm({
+      preset: preset.id,
+      sheetWidthMm: preset.widthMm,
+      sheetHeightMm: preset.heightMm,
+      ...(rollWidth ? { stickerWidthMm: rollWidth.widthMm } : {}),
+    })
+  }
+
+  const applyStickerWidth = (widthMm) => {
+    const patch = { stickerWidthMm: widthMm }
+    const currentPreset = SHEET_PRESETS.find((item) => item.id === stickerForm.preset)
+    const currentIsRoll = currentPreset && STICKER_WIDTH_PRESETS.some((item) => item.widthMm === currentPreset.widthMm)
+
+    if ((currentIsRoll && currentPreset.widthMm !== widthMm) || stickerForm.sheetWidthMm < widthMm) {
+      const matchingRoll = SHEET_PRESETS.find(
+        (preset) => preset.widthMm === widthMm && preset.heightMm === stickerForm.sheetHeightMm,
+      )
+      if (matchingRoll) {
+        patch.preset = matchingRoll.id
+        patch.sheetWidthMm = matchingRoll.widthMm
+        patch.sheetHeightMm = matchingRoll.heightMm
+      } else {
+        patch.preset = 'a4'
+        patch.sheetWidthMm = 210
+        patch.sheetHeightMm = 297
+      }
+    }
+    updateStickerForm(patch)
+  }
+
+  const stickerProduct = products.find((p) => p.id === stickerTargetId) || null
+  const stickerLayout = useMemo(
+    () =>
+      computeStickerLayout({
+        sheetWidthMm: stickerForm.sheetWidthMm,
+        sheetHeightMm: stickerForm.sheetHeightMm,
+        stickerWidthMm: stickerForm.stickerWidthMm,
+        stickerHeightMm: stickerForm.stickerHeightMm,
+        count: stickerForm.count,
+      }),
+    [stickerForm],
+  )
+  const stickerCountValid = Number(stickerForm.count) >= 1
+  const stickerError = !stickerCountValid
+    ? t('Enter a sticker count of at least 1')
+    : !stickerLayout.fits
+      ? t(`Sheet must be at least ${stickerForm.stickerWidthMm} mm wide and ${stickerForm.stickerHeightMm} mm high`)
+      : ''
+  const previewPage = Math.max(0, Math.min(stickerPreviewPage, stickerLayout.sheets - 1))
+  const stickerSheet = {
+    widthMm: Number(stickerForm.sheetWidthMm),
+    heightMm: Number(stickerForm.sheetHeightMm),
   }
 
   const expiryCount = products.filter((p) => ['expired', 'soon'].includes(expiryStatus(p).status)).length
@@ -208,6 +311,15 @@ export default function Inventory() {
       align: 'right',
       cell: (p) => (
         <div className="flex justify-end gap-1">
+          <button
+            type="button"
+            className="btn-icon h-7 w-7"
+            title={t('Print 58 mm sticker')}
+            aria-label={t(`Print sticker for ${p.name}`)}
+            onClick={() => openSticker(p)}
+          >
+            <Printer className="h-3.5 w-3.5" />
+          </button>
           <button type="button" className="btn-icon h-7 w-7" title={t("Edit product & discount")} onClick={() => setEditing(p)}>
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -257,6 +369,7 @@ export default function Inventory() {
         actions={
           <>
             <Button variant="secondary" size="sm" icon={Download} onClick={() => { exportInventory(products, settings); toast.success('Inventory exported', 'Excel file downloaded.') }}>{t("Export")}</Button>
+            <Button variant="secondary" size="sm" icon={Printer} onClick={() => openSticker(products[0])} disabled={!products.length}>{t("Print sticker")}</Button>
             <Button variant="primary" size="sm" icon={SlidersHorizontal} onClick={() => openAdjust(products[0], 'in')} disabled={!products.length}>{t("Adjust stock")}</Button>
           </>
         }
@@ -406,6 +519,201 @@ export default function Inventory() {
           </div>
         ) : null}
       </Modal>
+
+      <Modal
+        open={Boolean(stickerProduct)}
+        onClose={() => setStickerTargetId(null)}
+        title={t('Print product sticker')}
+        description={t(`${stickerForm.stickerWidthMm} mm wide labels with store logo, store name, product name, MRP, selling price and a scannable barcode`)}
+        size="xl"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setStickerTargetId(null)}>{t('Close')}</Button>
+            <Button
+              variant="primary"
+              icon={Printer}
+              disabled={Boolean(stickerError)}
+              onClick={() => printStickerSheet({ sheetWidthMm: stickerSheet.widthMm, sheetHeightMm: stickerSheet.heightMm })}
+            >
+              {t('Print stickers')}
+            </Button>
+          </>
+        }
+      >
+        {stickerProduct ? (
+          <div className="space-y-4" data-sticker-modal="">
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
+              <Select
+                label={t('Product')}
+                value={stickerTargetId || ''}
+                onChange={(e) => {
+                  setStickerTargetId(e.target.value)
+                  setStickerPreviewPage(0)
+                }}
+              >
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {productName(p, language)} · {p.product_id}
+                  </option>
+                ))}
+              </Select>
+
+              <Select
+                label={t('Sheet size')}
+                value={stickerForm.preset}
+                onChange={(e) => applySheetPreset(e.target.value)}
+              >
+                {SHEET_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>{preset.label}</option>
+                ))}
+                <option value="custom">{t('Custom size')}</option>
+              </Select>
+
+              <Select
+                label={t('Sticker width')}
+                value={stickerForm.stickerWidthMm}
+                onChange={(e) => applyStickerWidth(Number(e.target.value))}
+              >
+                {STICKER_WIDTH_PRESETS.map((preset) => (
+                  <option key={preset.widthMm} value={preset.widthMm}>{preset.label}</option>
+                ))}
+              </Select>
+
+              <Select
+                label={t('Sticker size')}
+                value={stickerForm.stickerHeightMm}
+                onChange={(e) => updateStickerForm({ stickerHeightMm: Number(e.target.value) })}
+              >
+                {STICKER_HEIGHT_PRESETS.map((preset) => (
+                  <option key={preset.heightMm} value={preset.heightMm}>{`${stickerForm.stickerWidthMm} × ${preset.heightMm} mm`}</option>
+                ))}
+              </Select>
+
+              <Input
+                label={t('Number of stickers')}
+                type="number"
+                min="1"
+                max="2000"
+                step="1"
+                value={stickerForm.count}
+                onChange={(e) => updateStickerForm({ count: Number(e.target.value) })}
+                error={stickerCountValid ? '' : stickerError}
+              />
+            </div>
+
+            {stickerForm.preset === 'custom' ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input
+                  label={t('Sheet width (mm)')}
+                  type="number"
+                  min={stickerForm.stickerWidthMm}
+                  step="0.1"
+                  value={stickerForm.sheetWidthMm}
+                  onChange={(e) => updateStickerForm({ preset: 'custom', sheetWidthMm: Number(e.target.value) })}
+                />
+                <Input
+                  label={t('Sheet height (mm)')}
+                  type="number"
+                  min={stickerForm.stickerHeightMm}
+                  step="0.1"
+                  value={stickerForm.sheetHeightMm}
+                  onChange={(e) => updateStickerForm({ preset: 'custom', sheetHeightMm: Number(e.target.value) })}
+                />
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              {[
+                [t('Stickers per sheet'), stickerLayout.perSheet],
+                [t('Grid'), `${stickerLayout.columns} × ${stickerLayout.rows}`],
+                [t('Sheets needed'), stickerLayout.sheets],
+                [t('Last sheet'), stickerLayout.lastSheetCount],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-lg border border-pos-border bg-pos-surface-elevated px-3 py-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-pos-text-muted">{label}</p>
+                  <p className="num mt-0.5 text-[14px] font-semibold text-pos-text-main">{value}</p>
+                </div>
+              ))}
+            </div>
+
+            {stickerError ? <p className="field-error">{stickerError}</p> : null}
+
+            <div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-[12px] font-semibold text-pos-text-main">{t('Page preview')}</p>
+                  <p className="text-[10.5px] text-pos-text-secondary">
+                    {t(`Sheet ${previewPage + 1} of ${stickerLayout.sheets || 0}`)} · {stickerForm.sheetWidthMm} × {stickerForm.sheetHeightMm} mm
+                  </p>
+                </div>
+                {stickerLayout.sheets > 1 ? (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      className="btn-icon h-7 w-7"
+                      disabled={previewPage === 0}
+                      onClick={() => setStickerPreviewPage((page) => Math.max(0, page - 1))}
+                      aria-label={t('Previous sheet')}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-icon h-7 w-7"
+                      disabled={previewPage >= stickerLayout.sheets - 1}
+                      onClick={() => setStickerPreviewPage((page) => Math.min(stickerLayout.sheets - 1, page + 1))}
+                      aria-label={t('Next sheet')}
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="flex max-h-[42vh] justify-center overflow-auto rounded-lg border border-pos-border bg-pos-surface-elevated p-3">
+                {stickerLayout.fits ? (
+                  <StickerSheetPreview
+                    product={stickerProduct}
+                    settings={settings}
+                    sheet={stickerSheet}
+                    stickerWidthMm={stickerForm.stickerWidthMm}
+                    stickerHeightMm={stickerForm.stickerHeightMm}
+                    count={stickerForm.count}
+                    previewPage={previewPage}
+                    maxWidthPx={560}
+                  />
+                ) : (
+                  <EmptyState
+                    icon={PackageSearch}
+                    title={t('Sheet is too small')}
+                    description={t(`Use a sheet at least ${stickerForm.stickerWidthMm} mm wide and ${stickerForm.stickerHeightMm} mm high.`)}
+                    compact
+                  />
+                )}
+              </div>
+
+              <p className="mt-2 text-[10.5px] text-pos-text-secondary">
+                {stickerLayout.unusedWidthMm > 0 || stickerLayout.unusedHeightMm > 0
+                  ? t(`Unusable strip: ${stickerLayout.unusedWidthMm} mm right, ${stickerLayout.unusedHeightMm} mm bottom. Only full ${stickerForm.stickerWidthMm} mm labels are printed.`)
+                  : t(`Full-grid sheet: no strip is wasted. ${stickerLayout.wastePct}% of the printed area is unused because the requested count is not a whole sheet.`)}
+              </p>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      <PrintSheet active={Boolean(stickerProduct) && !stickerError}>
+        {stickerProduct ? (
+          <StickerSheet
+            product={stickerProduct}
+            settings={settings}
+            sheet={stickerSheet}
+            stickerWidthMm={stickerForm.stickerWidthMm}
+            stickerHeightMm={stickerForm.stickerHeightMm}
+            count={stickerForm.count}
+          />
+        ) : null}
+      </PrintSheet>
 
       <ProductFormModal
         open={Boolean(editing)}

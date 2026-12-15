@@ -1,4 +1,4 @@
-/** Print helpers. A4 invoice vs 80mm/58mm thermal receipt use different CSS pages. */
+/** Print helpers. A4 invoice, thermal receipt and label sheets use CSS pages. */
 export function printDocument(mode = 'a4', receiptWidth = '80') {
   const root = document.documentElement
   root.dataset.print = mode === 'receipt' ? 'receipt' : 'a4'
@@ -30,6 +30,45 @@ export function printDocument(mode = 'a4', receiptWidth = '80') {
   window.addEventListener('afterprint', cleanup)
   // Chrome resolves window.print() immediately; afterprint fires when the dialog
   // closes. The timeout is only a safety net for browsers that never fire it.
+  setTimeout(() => window.print(), 80)
+  setTimeout(cleanup, 60000)
+}
+
+/**
+ * Print a sheet of 58 mm stickers. The browser page is set to the exact sheet
+ * dimensions with no margin, so CSS millimetres map 1:1 to physical paper and
+ * the grid is not scaled or padded by the print dialog.
+ */
+export function printStickerSheet({ sheetWidthMm, sheetHeightMm } = {}) {
+  const root = document.documentElement
+  const width = Number(sheetWidthMm)
+  const height = Number(sheetHeightMm)
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return
+  root.dataset.print = 'sticker'
+
+  const styleId = 'print-sticker-size'
+  let styleEl = document.getElementById(styleId)
+  if (!styleEl) {
+    styleEl = document.createElement('style')
+    styleEl.id = styleId
+    document.head.appendChild(styleEl)
+  }
+  styleEl.textContent = `
+    @page {
+      size: ${width}mm ${height}mm;
+      margin: 0;
+    }
+  `
+
+  let cleaned = false
+  const cleanup = () => {
+    if (cleaned) return
+    cleaned = true
+    delete root.dataset.print
+    styleEl.remove()
+    window.removeEventListener('afterprint', cleanup)
+  }
+  window.addEventListener('afterprint', cleanup)
   setTimeout(() => window.print(), 80)
   setTimeout(cleanup, 60000)
 }

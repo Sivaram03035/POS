@@ -142,18 +142,37 @@ try {
   const variants = []
   try {
     const InvoiceDocument = (await server.ssrLoadModule('/src/components/common/InvoiceDocument.jsx')).default
+    const StickerSheet = (await server.ssrLoadModule('/src/components/common/StickerSheet.jsx')).default
     const { useAppStore } = await server.ssrLoadModule('/src/store/useAppStore.js')
     const state = useAppStore.getState()
     const sampleSale = state.sales[0]
+    const sampleProduct = state.products[0]
 
     variants.push(['invoice-a4', React.createElement(InvoiceDocument, { sale: sampleSale, settings: state.settings, mode: 'a4' })])
     variants.push(['invoice-receipt', React.createElement(InvoiceDocument, { sale: sampleSale, settings: state.settings, mode: 'receipt' })])
+    variants.push(['sticker-sheet', React.createElement(StickerSheet, {
+      product: sampleProduct,
+      settings: state.settings,
+      sheet: { widthMm: 210, heightMm: 297 },
+      stickerWidthMm: 58,
+      stickerHeightMm: 30,
+      count: 3,
+    })])
+    variants.push(['sticker-sheet-80mm', React.createElement(StickerSheet, {
+      product: sampleProduct,
+      settings: state.settings,
+      sheet: { widthMm: 80, heightMm: 100 },
+      stickerWidthMm: 80,
+      stickerHeightMm: 30,
+      count: 3,
+    })])
 
     for (const path of [
       '/src/components/modals/PaymentModal.jsx',
       '/src/components/modals/ProductFormModal.jsx',
       '/src/components/common/ConfirmDialog.jsx',
       '/src/components/common/PrintSheet.jsx',
+      '/src/components/common/StickerSheet.jsx',
     ]) {
       const mod = await server.ssrLoadModule(path)
       if (typeof mod.default !== 'function') throw new Error(`${path} has no default export`)
