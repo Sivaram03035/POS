@@ -125,17 +125,27 @@ export default function MobilePos() {
         actions={<Badge tone="green">{t("Counter mode")}</Badge>}
       />
 
+      <div className="card mb-4 p-4">
+        <div className="mb-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-pos-text-muted">{t("Customer")}</p>
+          <p className="mt-0.5 text-[12px] text-pos-text-secondary">{t("Select an existing customer or add a new one before checkout.")}</p>
+        </div>
+        <CustomerPicker customers={customers} selectedCustomerId={customerId} onSelect={setCustomerId} compact />
+      </div>
+
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="card overflow-hidden">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
-            <SearchInput
-              value={query}
-              onChange={setQuery}
-              placeholder={t("Scan barcode or search products…")}
-              className="w-full flex-1 sm:w-auto"
-              autoFocus
-            />
-            <Button variant="secondary" size="sm" icon={ScanBarcode} onClick={() => setQuery('')}>{t("Clear")}</Button>
+          <div className="border-b border-pos-border p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder={t("Scan barcode or search products…")}
+                className="w-full flex-1 sm:w-auto"
+                autoFocus
+              />
+              <Button variant="secondary" size="sm" icon={ScanBarcode} onClick={() => setQuery('')}>{t("Clear")}</Button>
+            </div>
           </div>
           {visible.length === 0 ? (
             <EmptyState icon={ShoppingBag} title={t("No products match")} description={t("Try a different name or barcode.")} compact />
@@ -161,12 +171,12 @@ export default function MobilePos() {
         </div>
 
         <div className="card flex max-h-[calc(100vh-190px)] flex-col overflow-hidden">
-          <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
+          <div className="flex items-center justify-between border-b border-pos-border px-3 py-2.5">
             <div className="flex items-center gap-2">
-              <Smartphone className="h-4 w-4 text-slate-400" />
-              <p className="text-[12.5px] font-semibold text-slate-700">{t("Current bill")}</p>
+              <Smartphone className="h-4 w-4 text-pos-text-muted" />
+              <p className="text-[12.5px] font-semibold text-pos-text-secondary">{t("Current bill")}</p>
             </div>
-            <span className="text-[11px] text-slate-400">{lines.length}{' '}{t(lines.length === 1 ? "item" : "items")}</span>
+            <span className="text-[11px] text-pos-text-muted">{lines.length}{' '}{t(lines.length === 1 ? "item" : "items")}</span>
           </div>
 
           <div className="flex-1 overflow-y-auto p-3">
@@ -175,10 +185,10 @@ export default function MobilePos() {
             ) : (
               <div className="space-y-2">
                 {lines.map((line) => (
-                  <div key={line.product.id} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-2">
+                  <div key={line.product.id} className="flex items-center gap-2 rounded-lg border border-pos-border px-2.5 py-2">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-semibold text-slate-800">{productName(line.product, language)}</p>
-                      <p className="num text-[10.5px] text-slate-400">
+                      <p className="truncate text-[12px] font-semibold text-pos-text-main">{productName(line.product, language)}</p>
+                      <p className="num text-[10.5px] text-pos-text-muted">
                         {fmtINR(line.product.selling_price)} × {line.qty}
                       </p>
                     </div>
@@ -194,7 +204,7 @@ export default function MobilePos() {
                     <button
                       type="button"
                       onClick={() => setLines((current) => current.filter((row) => row.product.id !== line.product.id))}
-                      className="btn-icon h-6 w-6 hover:!bg-rose-50 hover:!text-rose-600"
+                      className="btn-icon h-6 w-6 hover:!bg-pos-danger-bg hover:!text-pos-danger"
                       aria-label={t(`Remove ${productName(line.product, language)}`)}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -205,21 +215,20 @@ export default function MobilePos() {
             )}
           </div>
 
-          <div className="space-y-2.5 border-t border-line bg-slate-50/70 p-3">
-            <CustomerPicker customers={customers} selectedCustomerId={customerId} onSelect={setCustomerId} compact />
-            <div className="flex items-center justify-between text-[12px] text-slate-600">
+          <div className="space-y-2.5 border-t border-pos-border bg-pos-surface-elevated/70 p-3">
+            <div className="flex items-center justify-between text-[12px] text-pos-text-secondary">
               <span>{t("Subtotal")}</span>
               <span className="num">{fmtINR(totals.subtotal)}</span>
             </div>
             {totals.roundOff !== 0 ? (
-              <div className="flex items-center justify-between text-[12px] text-slate-600">
+              <div className="flex items-center justify-between text-[12px] text-pos-text-secondary">
                 <span>{t("Round off")}</span>
                 <span className="num">{fmtINR(totals.roundOff)}</span>
               </div>
             ) : null}
-            <div className="flex items-center justify-between border-t border-line pt-2">
-              <span className="text-[12px] font-semibold uppercase tracking-wide text-slate-600">{t("Total")}</span>
-              <span className="num text-[20px] font-semibold text-slate-900">{fmtINR(totals.total)}</span>
+            <div className="flex items-center justify-between border-t border-pos-border pt-2">
+              <span className="text-[12px] font-semibold uppercase tracking-wide text-pos-text-secondary">{t("Total")}</span>
+              <span className="num text-[20px] font-semibold text-pos-text-main">{fmtINR(totals.total)}</span>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5">
@@ -231,8 +240,8 @@ export default function MobilePos() {
                   className={cx(
                     'rounded-lg border px-2 py-1.5 text-[12px] font-semibold uppercase tracking-wide transition-colors',
                     method === option
-                      ? 'border-brand-700 bg-brand-700 text-white'
-                      : 'border-line bg-white text-slate-600 hover:text-slate-900',
+                      ? 'border-pos-primary bg-pos-primary text-white'
+                      : 'border-pos-border bg-pos-surface text-pos-text-secondary hover:text-pos-text-main',
                   )}
                 >
                   {option}

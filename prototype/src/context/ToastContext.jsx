@@ -14,10 +14,10 @@ const ICONS = {
 }
 
 const TONES = {
-  success: 'border-brand-200 bg-white text-brand-700',
-  error: 'border-rose-200 bg-white text-rose-600',
-  warning: 'border-amber-200 bg-white text-amber-600',
-  info: 'border-sky-200 bg-white text-sky-600',
+  success: 'border-pos-primary/20 bg-pos-surface text-pos-primary',
+  error: 'border-pos-danger bg-pos-surface text-pos-danger',
+  warning: 'border-pos-warning bg-pos-surface text-pos-warning',
+  info: 'border-pos-primary/30 bg-pos-surface text-pos-primary',
 }
 
 let seq = 0
@@ -76,13 +76,13 @@ export function ToastProvider({ children }) {
             >
               <Icon className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold text-slate-900">{t(item.title, language)}</p>
-                {item.message ? <p className="mt-0.5 text-[12px] leading-snug text-slate-600">{t(item.message, language)}</p> : null}
+                <p className="text-[13px] font-semibold text-pos-text-main">{t(item.title, language)}</p>
+                {item.message ? <p className="mt-0.5 text-[12px] leading-snug text-pos-text-secondary">{t(item.message, language)}</p> : null}
               </div>
               <button
                 type="button"
                 onClick={() => dismiss(item.id)}
-                className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded p-0.5 text-pos-text-muted hover:bg-pos-surface-elevated hover:text-pos-text-secondary"
                 aria-label={t("Dismiss notification")}
               >
                 <X className="h-3.5 w-3.5" />

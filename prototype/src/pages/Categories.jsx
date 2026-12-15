@@ -97,32 +97,32 @@ export default function Categories() {
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <div className="card flex items-center gap-3 px-4 py-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-pos-primary-light text-pos-primary">
             <Tags className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-500">{t("Categories")}</p>
-            <p className="num text-[16px] font-semibold text-slate-900">{categories.length}</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-pos-text-secondary">{t("Categories")}</p>
+            <p className="num text-[16px] font-semibold text-pos-text-main">{categories.length}</p>
           </div>
         </div>
         <div className="card flex items-center gap-3 px-4 py-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-pos-primary-light text-pos-primary">
             <Layers className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-500">{t("Products grouped")}</p>
-            <p className="num text-[16px] font-semibold text-slate-900">
-              {fmtQty(products.length)} <span className="text-[11px] font-normal text-slate-400">{t("in")}{' '}{new Set(products.map((p) => p.category)).size}{' '}{t("categories")}</span>
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-pos-text-secondary">{t("Products grouped")}</p>
+            <p className="num text-[16px] font-semibold text-pos-text-main">
+              {fmtQty(products.length)} <span className="text-[11px] font-normal text-pos-text-muted">{t("in")}{' '}{new Set(products.map((p) => p.category)).size}{' '}{t("categories")}</span>
             </p>
           </div>
         </div>
         <div className="card flex items-center gap-3 px-4 py-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gold-500/10 text-gold-600">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-pos-warning-bg text-pos-warning">
             <TrendingUp className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-500">{t("Category revenue")}</p>
-            <p className="num text-[16px] font-semibold text-slate-900">{fmtINR(totalRevenue)}</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-pos-text-secondary">{t("Category revenue")}</p>
+            <p className="num text-[16px] font-semibold text-pos-text-main">{fmtINR(totalRevenue)}</p>
           </div>
         </div>
       </div>
@@ -141,45 +141,45 @@ export default function Categories() {
                     {c.name.slice(0, 2)}
                   </span>
                   <div>
-                    <p className="text-[13.5px] font-semibold text-slate-900">{t(c.name)}</p>
-                    <p className="text-[10.5px] text-slate-400">{t(c.description || 'No description')}</p>
+                    <p className="text-[13.5px] font-semibold text-pos-text-main">{t(c.name)}</p>
+                    <p className="text-[10.5px] text-pos-text-muted">{t(c.description || 'No description')}</p>
                   </div>
                 </div>
                 <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                   <button type="button" className="btn-icon h-7 w-7" onClick={() => startEdit(c)} title={t("Edit category")}>
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
-                  <button type="button" className="btn-icon h-7 w-7 hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600" onClick={() => setDeleting(c)} title={t("Delete category")}>
+                  <button type="button" className="btn-icon h-7 w-7 hover:!border-pos-danger hover:!bg-pos-danger-bg hover:!text-pos-danger" onClick={() => setDeleting(c)} title={t("Delete category")}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
-              <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center">
+              <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-pos-border pt-3 text-center">
                 <div>
-                  <dt className="text-[9.5px] uppercase tracking-[0.05em] text-slate-400">{t("Products")}</dt>
-                  <dd className="num text-[13.5px] font-semibold text-slate-800">{c.productCount}</dd>
+                  <dt className="text-[9.5px] uppercase tracking-[0.05em] text-pos-text-muted">{t("Products")}</dt>
+                  <dd className="num text-[13.5px] font-semibold text-pos-text-main">{c.productCount}</dd>
                 </div>
                 <div>
-                  <dt className="text-[9.5px] uppercase tracking-[0.05em] text-slate-400">{t("Units")}</dt>
-                  <dd className="num text-[13.5px] font-semibold text-slate-800">{fmtQty(c.stockUnits)}</dd>
+                  <dt className="text-[9.5px] uppercase tracking-[0.05em] text-pos-text-muted">{t("Units")}</dt>
+                  <dd className="num text-[13.5px] font-semibold text-pos-text-main">{fmtQty(c.stockUnits)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[9.5px] uppercase tracking-[0.05em] text-slate-400">{t("Sold")}</dt>
-                  <dd className="num text-[13.5px] font-semibold text-slate-800">{fmtQty(c.qtySold)}</dd>
+                  <dt className="text-[9.5px] uppercase tracking-[0.05em] text-pos-text-muted">{t("Sold")}</dt>
+                  <dd className="num text-[13.5px] font-semibold text-pos-text-main">{fmtQty(c.qtySold)}</dd>
                 </div>
               </dl>
               <div className="mt-3">
-                <div className="flex items-center justify-between text-[10.5px] text-slate-500">
+                <div className="flex items-center justify-between text-[10.5px] text-pos-text-secondary">
                   <span>{t("Sales share")}</span>
-                  <span className="font-semibold text-slate-800">{fmtINR(c.revenue)}</span>
+                  <span className="font-semibold text-pos-text-main">{fmtINR(c.revenue)}</span>
                 </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                  <div className={cx('h-full rounded-full', c.revenue ? 'bg-brand-600' : 'bg-slate-200')} style={{ width: `${Math.max(2, c.revenue / maxRevenue * 100)}%` }} />
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-pos-surface-elevated">
+                  <div className={cx('h-full rounded-full', c.revenue ? 'bg-pos-primary' : 'bg-pos-border')} style={{ width: `${Math.max(2, c.revenue / maxRevenue * 100)}%` }} />
                 </div>
               </div>
               <div className="mt-3 flex items-center justify-between">
                 <Badge tone={c.productCount ? 'green' : 'neutral'}>{t(c.productCount ? `${c.productCount} SKUs` : 'Empty')}</Badge>
-                <Link to={`/products?category=${encodeURIComponent(c.name)}`} className="text-[11px] font-semibold text-brand-700 hover:underline">{t("View products")}</Link>
+                <Link to={`/products?category=${encodeURIComponent(c.name)}`} className="text-[11px] font-semibold text-pos-primary hover:underline">{t("View products")}</Link>
               </div>
             </div>
         )}
@@ -203,8 +203,8 @@ export default function Categories() {
         <div className="space-y-3">
           <Input label={t("Category name")} required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} error={errors.name} autoFocus placeholder={t("e.g. Frozen Foods")} />
           <Textarea label={t("Description")} rows={2} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} placeholder={t("Optional note shown on the category card")} />
-          {editing ? <p className="text-[11.5px] text-slate-500">{t('Renaming moves every product currently in “{name}” to the new name.').replace('{name}', editing.name)}</p> : null}
-          <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+          {editing ? <p className="text-[11.5px] text-pos-text-secondary">{t('Renaming moves every product currently in “{name}” to the new name.').replace('{name}', editing.name)}</p> : null}
+          <div className="flex items-start gap-2 rounded-lg bg-pos-surface-elevated px-3 py-2 text-[11px] text-pos-text-secondary">
             <Boxes className="mt-0.5 h-3.5 w-3.5 shrink-0" />{t("A category can only be deleted when no products use it.")}</div>
         </div>
       </Modal>

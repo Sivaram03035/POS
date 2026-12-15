@@ -29,7 +29,7 @@ import {
 import { useAppStore } from '../store/useAppStore.js'
 import { dashboardData } from '../services/reportService.js'
 import { fmtINR, fmtINRCompact, fmtInt, fmtQty } from '../utils/currency.js'
-import { formatTime, formatDate } from '../utils/date.js'
+import { formatDate } from '../utils/date.js'
 import { paymentLabel, saleStatusMeta } from '../utils/invoice.js'
 import { stockStatus } from '../services/inventoryService.js'
 import PageHeader from '../components/common/PageHeader.jsx'
@@ -45,10 +45,10 @@ const CHART_COLORS = ['#1f7565', '#c99a3c', '#3b82a0', '#a8556f']
 function ChartTip({ active, payload, label }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border border-line bg-white px-3 py-2 shadow-float">
-      <p className="text-[11px] font-semibold text-slate-500">{label}</p>
+    <div className="rounded-lg border border-pos-border bg-pos-surface p-3 shadow-pos-md">
+      <p className="text-[11px] font-semibold text-pos-text-secondary">{label}</p>
       {payload.map((p) => (
-        <p key={p.dataKey} className="num text-[12.5px] font-semibold text-slate-900">
+        <p key={p.dataKey} className="num text-[12.5px] font-semibold text-pos-text-main">
           {p.name}: ₹{Number(p.value).toLocaleString('en-IN')}
         </p>
       ))}
@@ -79,26 +79,30 @@ export default function Dashboard() {
   const lowStock = data.lowStock.slice().sort((a, b) => a.stock - b.stock).slice(0, 6)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
         title={t("Dashboard")}
         description={t("Live picture of today's trading, stock health and recent bills.")}
         actions={
           <>
-            <Button variant="secondary" size="sm" icon={Package} onClick={() => navigate('/excel')}>{t("Import products")}</Button>
-            <Button variant="primary" size="sm" icon={Plus} onClick={() => navigate('/billing')}>{t("Start a bill")}</Button>
+            <Button variant="secondary" size="sm" icon={Package} onClick={() => navigate('/excel')}>
+              {t("Import products")}
+            </Button>
+            <Button variant="primary" size="sm" icon={Plus} onClick={() => navigate('/billing')}>
+              {t("Start a bill")}
+            </Button>
           </>
         }
-      >
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11.5px] text-slate-500">
-          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 ring-1 ring-line">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-            {formatDate(new Date(), { weekday: true })}
-          </span>
-          <span>{t("Counter:")}{' '}{settings.cashier}</span>
-        </div>
-      </PageHeader>
+      />
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-[11.5px] text-pos-text-muted">
+        <span className="inline-flex items-center gap-1 rounded-md border border-pos-border bg-pos-surface px-2 py-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-pos-primary" />
+          {formatDate(new Date(), { weekday: true })}
+        </span>
+        <span>{t("Counter:")}{' '}{settings.cashier}</span>
+      </div>
 
+      {/* KPI row */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <StatCard
           label={t("Today's sales")}
@@ -151,15 +155,16 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
+        {/* Daily sales */}
         <div className="card xl:col-span-2">
-          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-pos-border px-4 py-3">
             <div>
-              <h3 className="text-[14px] font-semibold text-slate-900">{t("Daily sales")}</h3>
-              <p className="text-[11.5px] text-slate-500">{t("Revenue for the last 14 days")}</p>
+              <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Daily sales")}</h3>
+              <p className="text-[11.5px] text-pos-text-secondary">{t("Revenue for the last 14 days")}</p>
             </div>
             <div className="text-right">
-              <p className="num text-[13px] font-semibold text-slate-900">{fmtINR(data.daily.reduce((s, d) => s + d.revenue, 0))}</p>
-              <p className="text-[10.5px] text-slate-500">{t("14-day total")}</p>
+              <p className="num text-[13px] font-semibold text-pos-text-main">{fmtINR(data.daily.reduce((s, d) => s + d.revenue, 0))}</p>
+              <p className="text-[10.5px] text-pos-text-secondary">{t("14-day total")}</p>
             </div>
           </div>
           <div className="h-[248px] px-2 pb-2 pt-4">
@@ -181,10 +186,11 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Payment methods */}
         <div className="card">
-          <div className="border-b border-line px-4 py-3">
-            <h3 className="text-[14px] font-semibold text-slate-900">{t("Payment methods")}</h3>
-            <p className="text-[11.5px] text-slate-500">{t("All recorded bills")}</p>
+          <div className="border-b border-pos-border px-4 py-3">
+            <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Payment methods")}</h3>
+            <p className="text-[11.5px] text-pos-text-secondary">{t("All recorded bills")}</p>
           </div>
           {paymentData.length ? (
             <div className="flex flex-col items-center gap-2 px-4 py-3">
@@ -204,9 +210,9 @@ export default function Dashboard() {
                 {data.payments.map((p, i) => (
                   <div key={p.key} className="flex items-center gap-2 text-[12px]">
                     <span className="h-2 w-2 rounded-full" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
-                    <span className="flex-1 text-slate-600">{t(p.label)}</span>
-                    <span className="num font-semibold text-slate-900">{fmtINR(p.amount)}</span>
-                    <span className="w-9 text-right text-[10.5px] text-slate-400">{p.pct}%</span>
+                    <span className="flex-1 text-pos-text-secondary">{t(p.label)}</span>
+                    <span className="num font-semibold text-pos-text-main">{fmtINR(p.amount)}</span>
+                    <span className="w-9 text-right text-[10.5px] text-pos-text-muted">{p.pct}%</span>
                   </div>
                 ))}
               </div>
@@ -218,13 +224,14 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
+        {/* Monthly sales */}
         <div className="card">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <div className="flex items-center justify-between border-b border-pos-border px-4 py-3">
             <div>
-              <h3 className="text-[14px] font-semibold text-slate-900">{t("Monthly sales")}</h3>
-              <p className="text-[11.5px] text-slate-500">{t("Last six months")}</p>
+              <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Monthly sales")}</h3>
+              <p className="text-[11.5px] text-pos-text-secondary">{t("Last six months")}</p>
             </div>
-            <TrendingUp className="h-4 w-4 text-brand-600" />
+            <TrendingUp className="h-4 w-4 text-pos-primary" />
           </div>
           <div className="h-[228px] px-2 pb-2 pt-4">
             <ResponsiveContainer width="100%" height="100%">
@@ -239,32 +246,33 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Top selling */}
         <div className="card">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <div className="flex items-center justify-between border-b border-pos-border px-4 py-3">
             <div>
-              <h3 className="text-[14px] font-semibold text-slate-900">{t("Top selling")}</h3>
-              <p className="text-[11.5px] text-slate-500">{t("By revenue, all bills")}</p>
+              <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Top selling")}</h3>
+              <p className="text-[11.5px] text-pos-text-secondary">{t("By revenue, all bills")}</p>
             </div>
-            <Link to="/reports" className="text-[11.5px] font-semibold text-brand-700 hover:underline">{t("Reports")}</Link>
+            <Link to="/reports" className="text-[11.5px] font-semibold text-pos-primary hover:underline">{t("Reports")}</Link>
           </div>
           {data.topProducts.length ? (
-            <ul className="divide-y divide-line/70">
+            <ul className="divide-y divide-pos-border/60">
               {data.topProducts.map((p, i) => {
                 const max = data.topProducts[0].revenue || 1
                 return (
                   <li key={p.productId} className="flex items-center gap-3 px-4 py-2.5">
-                    <span className={cx('flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold', i === 0 ? 'bg-gold-500/15 text-gold-600' : 'bg-slate-100 text-slate-500')}>
+                    <span className={cx('flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold', i === 0 ? 'bg-pos-warning-bg text-pos-warning' : 'bg-pos-surface-elevated text-pos-text-muted')}>
                       {i + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12.5px] font-medium text-slate-800">{productName(p, language)}</p>
-                      <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100">
-                        <div className="h-full rounded-full bg-brand-600/70" style={{ width: `${Math.max(6, (p.revenue / max) * 100)}%` }} />
+                      <p className="truncate text-[12.5px] font-medium text-pos-text-main">{productName(p, language)}</p>
+                      <div className="mt-1 h-1 overflow-hidden rounded-full bg-pos-border">
+                        <div className="h-full rounded-full bg-pos-primary" style={{ width: `${Math.max(6, (p.revenue / max) * 100)}%` }} />
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="num text-[12px] font-semibold text-slate-900">{fmtINR(p.revenue)}</p>
-                      <p className="text-[10px] text-slate-400">{fmtQty(p.qty)}{' '}{t("sold")}</p>
+                      <p className="num text-[12px] font-semibold text-pos-text-main">{fmtINR(p.revenue)}</p>
+                      <p className="text-[10px] text-pos-text-muted">{fmtQty(p.qty)}{' '}{t("sold")}</p>
                     </div>
                   </li>
                 )
@@ -275,26 +283,27 @@ export default function Dashboard() {
           )}
         </div>
 
+        {/* Low stock */}
         <div className="card">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+          <div className="flex items-center justify-between border-b border-pos-border px-4 py-3">
             <div>
-              <h3 className="text-[14px] font-semibold text-slate-900">{t("Low stock")}</h3>
-              <p className="text-[11.5px] text-slate-500">{t("Below minimum threshold")}</p>
+              <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Low stock")}</h3>
+              <p className="text-[11.5px] text-pos-text-secondary">{t("Below minimum threshold")}</p>
             </div>
-            <Link to="/inventory?filter=low" className="text-[11.5px] font-semibold text-brand-700 hover:underline">{t("View all")}</Link>
+            <Link to="/inventory?filter=low" className="text-[11.5px] font-semibold text-pos-primary hover:underline">{t("View all")}</Link>
           </div>
           {lowStock.length ? (
-            <ul className="divide-y divide-line/70">
+            <ul className="divide-y divide-pos-border/60">
               {lowStock.map((p) => {
                 const st = stockStatus(p, settings)
                 return (
                   <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
-                    <div className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', st === 'out' ? 'bg-rose-50 text-rose-600' : 'bg-gold-500/10 text-gold-600')}>
+                    <div className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', st === 'out' ? 'bg-pos-danger-bg text-pos-danger' : 'bg-pos-warning-bg text-pos-warning')}>
                       <AlertTriangle className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12.5px] font-medium text-slate-800">{productName(p, language)}</p>
-                      <p className="text-[10.5px] text-slate-500">
+                      <p className="truncate text-[12.5px] font-medium text-pos-text-main">{productName(p, language)}</p>
+                      <p className="text-[10.5px] text-pos-text-secondary">
                         {t(p.category)}{' '}{t("· min")}{' '}{p.min_stock}
                       </p>
                     </div>
@@ -309,13 +318,14 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Recent transactions */}
       <div className="card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+        <div className="flex items-center justify-between border-b border-pos-border px-4 py-3">
           <div>
-            <h3 className="text-[14px] font-semibold text-slate-900">{t("Recent transactions")}</h3>
-            <p className="text-[11.5px] text-slate-500">{t("Latest bills recorded on this counter")}</p>
+            <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Recent transactions")}</h3>
+            <p className="text-[11.5px] text-pos-text-secondary">{t("Latest bills recorded on this counter")}</p>
           </div>
-          <Link to="/sales" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-brand-700 hover:underline">{t("Sales history")}{' '}<ArrowRight className="h-3.5 w-3.5" />
+          <Link to="/sales" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-pos-primary hover:underline">{t("Sales history")}{' '}<ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
         {data.recent.length ? (
@@ -338,14 +348,14 @@ export default function Dashboard() {
                   const cust = customers.find((c) => c.id === s.customer_id)
                   return (
                     <tr key={s.id} className="cursor-pointer" onClick={() => navigate(`/sales?invoice=${encodeURIComponent(s.invoice_no)}`)}>
-                      <td className="font-mono text-[12px] font-semibold text-slate-900">{s.invoice_no}</td>
-                      <td className="whitespace-nowrap text-[12px] text-slate-600">
-                        {formatDate(s.date)} · {formatTime(s.date)}
+                      <td className="font-mono text-[12px] font-semibold text-pos-text-main">{s.invoice_no}</td>
+                      <td className="whitespace-nowrap text-[12px] text-pos-text-secondary">
+                        {formatDate(s.date)} · {formatDate(s.date)}
                       </td>
                       <td className="max-w-[180px] truncate text-[12px]">{cust?.name || t('Customer not recorded')}</td>
                       <td className="text-center text-[12px]">{s.items.length}</td>
                       <td className="text-[12px] capitalize">{t(paymentLabel(s.payment?.method))}</td>
-                      <td className="num text-right text-[12.5px] font-semibold">{fmtINR(s.total)}</td>
+                      <td className="num text-right text-[12.5px] font-semibold text-pos-text-main">{fmtINR(s.total)}</td>
                       <td>
                         <Badge tone={meta.tone}>{t(meta.label)}</Badge>
                       </td>

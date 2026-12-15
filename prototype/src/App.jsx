@@ -38,8 +38,8 @@ function BootScreen() {
           <Loader2 className="h-5 w-5 animate-spin" />
         </span>
         <div className="text-center">
-          <p className="text-[14px] font-semibold text-slate-800">{t("Opening the store…")}</p>
-          <p className="mt-0.5 text-[11.5px] text-slate-500">{t("Loading products, bills and settings from this browser.")}</p>
+          <p className="text-[14px] font-semibold text-pos-text-main">{t("Opening the store…")}</p>
+          <p className="mt-0.5 text-[11.5px] text-pos-text-secondary">{t("Loading products, bills and settings from this browser.")}</p>
         </div>
       </div>
     </div>
@@ -50,12 +50,12 @@ function NotFound() {
   const location = useLocation()
   return (
     <div className="card mx-auto max-w-lg px-6 py-10 text-center">
-      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-pos-surface-elevated text-pos-text-muted">
         <Compass className="h-5 w-5" />
       </span>
-      <h1 className="mt-3 text-[18px] font-semibold text-slate-900">{t("This page does not exist")}</h1>
-      <p className="mt-1 text-[12.5px] text-slate-500">
-        <span className="font-mono text-[11.5px] text-slate-600">{location.pathname}</span>{' '}{t("is not part of the store.")}</p>
+      <h1 className="mt-3 text-[18px] font-semibold text-pos-text-main">{t("This page does not exist")}</h1>
+      <p className="mt-1 text-[12.5px] text-pos-text-secondary">
+        <span className="font-mono text-[11.5px] text-pos-text-secondary">{location.pathname}</span>{' '}{t("is not part of the store.")}</p>
       <div className="mt-4 flex justify-center gap-2">
         <Button variant="secondary" size="sm" icon={Home} onClick={() => window.location.assign('#/dashboard')}>{t("Go to dashboard")}</Button>
         <Button variant="primary" size="sm" onClick={() => window.location.assign('#/billing')}>{t("Start a bill")}</Button>

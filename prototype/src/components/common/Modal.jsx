@@ -72,16 +72,16 @@ export default function Modal({
         aria-modal="true"
         aria-label={typeof translatedTitle === 'string' ? translatedTitle : t('Dialog', language)}
         className={cx(
-          'relative z-10 w-full animate-slide-up rounded-xl border border-line bg-white shadow-float outline-none',
+          'relative z-10 w-full animate-slide-up rounded-xl border border-pos-border bg-pos-surface shadow-float outline-none',
           SIZES[size] || SIZES.md,
           className,
         )}
       >
         {(title || onClose) && (
-          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+          <div className="flex items-start justify-between gap-4 border-b border-pos-border px-5 py-4">
             <div>
-              {translatedTitle ? <h2 className="text-[15.5px] font-semibold text-slate-900">{translatedTitle}</h2> : null}
-              {translatedDescription ? <p className="mt-0.5 text-[12.5px] text-slate-500">{translatedDescription}</p> : null}
+              {translatedTitle ? <h2 className="text-[15.5px] font-semibold text-pos-text-main">{translatedTitle}</h2> : null}
+              {translatedDescription ? <p className="mt-0.5 text-[12.5px] text-pos-text-secondary">{translatedDescription}</p> : null}
             </div>
             <button
               type="button"
@@ -95,7 +95,7 @@ export default function Modal({
         )}
         <div className={cx('max-h-[72vh] overflow-y-auto px-5 py-4', bodyClassName)}>{children}</div>
         {footer ? (
-          <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t border-line bg-slate-50/70 px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t border-pos-border bg-pos-surface-elevated/70 px-5 py-3.5">
             {footer}
           </div>
         ) : null}

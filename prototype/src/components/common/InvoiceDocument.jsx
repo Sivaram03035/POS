@@ -45,7 +45,7 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
   const logoAlt = `${settings.storeName || 'Store'} logo`
 
   return (
-    <div className={cx('sheet bg-white text-slate-900', className)}>
+    <div className={cx('sheet bg-pos-surface text-pos-text-main', className)}>
       <div className={cx('sheet-body', receipt ? 'px-1 py-1 text-[10px] leading-snug' : 'p-8 text-[12px]')}>
         {/* header */}
         <div className={cx('flex items-start justify-between gap-6', receipt && 'flex-col items-center gap-1 text-center')}>
@@ -56,7 +56,7 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                   src={logo}
                   alt={logoAlt}
                   className={cx(
-                    'shrink-0 rounded border border-line bg-white object-contain',
+                    'shrink-0 rounded border border-pos-border bg-pos-surface object-contain',
                     receipt ? 'h-8 w-8' : 'h-12 w-12',
                   )}
                 />
@@ -69,40 +69,40 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                 <p className={cx('font-semibold uppercase tracking-[0.12em]', receipt ? 'text-[12px]' : 'text-[16px]')}>
                   {settings.storeName}
                 </p>
-                <p className={cx('text-slate-500', receipt ? 'text-[9px]' : 'text-[11px]')}>{settings.tagline}</p>
+                <p className={cx('text-pos-text-secondary', receipt ? 'text-[9px]' : 'text-[11px]')}>{settings.tagline}</p>
               </div>
             </div>
-            <p className={cx('mt-2 text-slate-600', receipt ? 'text-[9px]' : 'text-[11px]')}>{settings.address}</p>
-            <p className={cx('text-slate-600', receipt ? 'text-[9px]' : 'text-[11px]')}>
+            <p className={cx('mt-2 text-pos-text-secondary', receipt ? 'text-[9px]' : 'text-[11px]')}>{settings.address}</p>
+            <p className={cx('text-pos-text-secondary', receipt ? 'text-[9px]' : 'text-[11px]')}>
               Ph: {settings.phone}
             </p>
           </div>
           <div className={cx('text-right', receipt && 'w-full text-center')}>
-            <p className={cx('font-semibold uppercase tracking-[0.22em] text-slate-500', receipt ? 'text-[10px]' : 'text-[12px]')}>
+            <p className={cx('font-semibold uppercase tracking-[0.22em] text-pos-text-secondary', receipt ? 'text-[10px]' : 'text-[12px]')}>
               {t('Tax invoice', language)}
             </p>
             <p className={cx('mt-1 font-semibold', receipt ? 'text-[12px]' : 'text-[15px]')}>{sale.invoice_no}</p>
-            <p className={cx('text-slate-500', receipt ? 'text-[9px]' : 'text-[11px]')}>{formatDateTime(sale.date)}</p>
-            <p className={cx('text-slate-500', receipt ? 'text-[9px]' : 'text-[11px]')}>
+            <p className={cx('text-pos-text-secondary', receipt ? 'text-[9px]' : 'text-[11px]')}>{formatDateTime(sale.date)}</p>
+            <p className={cx('text-pos-text-secondary', receipt ? 'text-[9px]' : 'text-[11px]')}>
               {t('Cashier', language)}: {sale.cashier || settings.cashier}
             </p>
           </div>
         </div>
 
-        <div className={cx('mt-4 flex items-start justify-between gap-4 border-y py-2 text-[11px]', receipt ? 'border-dashed text-[9px]' : 'border-line')}>
+        <div className={cx('mt-4 flex items-start justify-between gap-4 border-y py-2 text-[11px]', receipt ? 'border-dashed text-[9px]' : 'border-pos-border')}>
           {show('customer') ? (
             <div>
-              <p className="text-slate-500">{t('Billed to', language)}</p>
-              <p className="font-semibold text-slate-900">{customer?.name || t('Customer not recorded', language)}</p>
-              {customer?.phone ? <p className="text-slate-500">{customer.phone}</p> : null}
+              <p className="text-pos-text-secondary">{t('Billed to', language)}</p>
+              <p className="font-semibold text-pos-text-main">{customer?.name || t('Customer not recorded', language)}</p>
+              {customer?.phone ? <p className="text-pos-text-secondary">{customer.phone}</p> : null}
             </div>
           ) : (
             <span />
           )}
-          <div className={cx('text-right text-slate-500', receipt && 'text-left')}>
+          <div className={cx('text-right text-pos-text-secondary', receipt && 'text-left')}>
             {show('payment') ? (
               <p>
-                {t('Payment', language)}: <span className="font-semibold text-slate-900">{t(paymentLabel(sale.payment?.method), language)}</span>
+                {t('Payment', language)}: <span className="font-semibold text-pos-text-main">{t(paymentLabel(sale.payment?.method), language)}</span>
               </p>
             ) : null}
             <p>{t('Items', language)}: {sale.items.length}</p>
@@ -114,7 +114,7 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
         {show('items') ? (
           <table className={cx('mt-3 w-full border-collapse', receipt ? 'text-[9px]' : 'text-[11.5px]')}>
             <thead>
-              <tr className={cx('border-b text-left uppercase tracking-[0.04em] text-slate-500', receipt ? 'border-slate-300' : 'border-line')}>
+              <tr className={cx('border-b text-left uppercase tracking-[0.04em] text-pos-text-secondary', receipt ? 'border-pos-border' : 'border-pos-border')}>
                 <th className="py-1.5 pr-1 font-semibold">{t('Item', language)}</th>
                 <th className="w-20 py-1.5 text-center font-semibold">{t('Qty', language)}</th>
                 {show('prices') ? (
@@ -128,10 +128,10 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
             </thead>
             <tbody>
               {sale.items.map((it, i) => (
-                <tr key={`${it.productId}-${i}`} className={cx('border-b', receipt ? 'border-dashed border-slate-200' : 'border-line/60')}>
+                <tr key={`${it.productId}-${i}`} className={cx('border-b', receipt ? 'border-dashed border-pos-border' : 'border-pos-border/60')}>
                   <td className="py-1.5 pr-1">
-                    <p className="font-medium text-slate-900">{language === 'ta' && it.name_ta ? it.name_ta : it.name}</p>
-                    <p className="text-[9.5px] text-slate-500">
+                    <p className="font-medium text-pos-text-main">{language === 'ta' && it.name_ta ? it.name_ta : it.name}</p>
+                    <p className="text-[9.5px] text-pos-text-secondary">
                       {[it.barcode, lineDiscountPct(it) > 0 ? `${lineDiscountPct(it)}% off` : ''].filter(Boolean).join(' · ')}
                     </p>
                   </td>
@@ -156,14 +156,14 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
           <div className={cx('mt-3 flex gap-4', receipt ? 'flex-col' : 'justify-end')}>
             <div className={cx('w-full text-[11px]', receipt ? '' : 'max-w-[260px]')}>
               <div className="flex justify-between py-0.5">
-                <span className="text-slate-500">{t('Subtotal', language)}</span>
+                <span className="text-pos-text-secondary">{t('Subtotal', language)}</span>
                 <span className="text-tabnum">{fmtINR(grossTotal)}</span>
               </div>
               {sale.item_discount ? (
                 <div className="flex justify-between py-0.5">
-                  <span className="text-slate-500">
+                  <span className="text-pos-text-secondary">
                     {t('Item discount', language)}
-                    <span className="ml-1 text-[9.5px] text-slate-400">
+                    <span className="ml-1 text-[9.5px] text-pos-text-muted">
                       ({pctLabel(sale.item_discount, grossTotal)})
                     </span>
                   </span>
@@ -172,39 +172,39 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
               ) : null}
               {sale.bill_discount ? (
                 <div className="flex justify-between py-0.5">
-                  <span className="text-slate-500">
+                  <span className="text-pos-text-secondary">
                     {t('Bill discount', language)}
-                    <span className="ml-1 text-[9.5px] text-slate-400">({billDiscountPct}%)</span>
+                    <span className="ml-1 text-[9.5px] text-pos-text-muted">({billDiscountPct}%)</span>
                   </span>
                   <span className="text-tabnum">−{fmtINR(sale.bill_discount)}</span>
                 </div>
               ) : null}
               {sale.round_off ? (
                 <div className="flex justify-between py-0.5">
-                  <span className="text-slate-500">{t('Round off', language)}</span>
+                  <span className="text-pos-text-secondary">{t('Round off', language)}</span>
                   <span className="text-tabnum">
                     {sale.round_off > 0 ? '+' : '−'}
                     {fmtINR(Math.abs(sale.round_off))}
                   </span>
                 </div>
               ) : null}
-              <div className={cx('mt-1 flex items-baseline justify-between border-t pt-1.5', receipt ? 'border-slate-300' : 'border-slate-900')}>
+              <div className={cx('mt-1 flex items-baseline justify-between border-t pt-1.5', receipt ? 'border-pos-border' : 'border-slate-900')}>
                 <span className="text-[12px] font-semibold">{t('Grand total', language)}</span>
                 <span className={cx('font-semibold text-tabnum', receipt ? 'text-[13px]' : 'text-[15px]')}>{fmtINR(sale.total)}</span>
               </div>
               {show('payment') && sale.payment?.method === 'split' ? (
-                <div className="mt-1 text-[9.5px] text-slate-500">
+                <div className="mt-1 text-[9.5px] text-pos-text-secondary">
                   {sale.payment.splits.map((sp) => `${paymentLabel(sp.method)} ${fmtINR(sp.amount)}`).join(' + ')}
                 </div>
               ) : null}
               {show('payment') && sale.payment?.method === 'cash' ? (
                 <>
                   <div className="flex justify-between py-0.5 text-[10.5px]">
-                    <span className="text-slate-500">{t('Cash received', language)}</span>
+                    <span className="text-pos-text-secondary">{t('Cash received', language)}</span>
                     <span className="text-tabnum">{fmtINR(sale.payment.received)}</span>
                   </div>
                   <div className="flex justify-between py-0.5 text-[10.5px]">
-                    <span className="text-slate-500">{t('Change due', language)}</span>
+                    <span className="text-pos-text-secondary">{t('Change due', language)}</span>
                     <span className="text-tabnum">{fmtINR(sale.payment.change)}</span>
                   </div>
                 </>
@@ -212,16 +212,16 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
               {show('payment') && sale.payment?.method === 'debt' ? (
                 <>
                   <div className="flex justify-between py-0.5 text-[10.5px]">
-                    <span className="text-slate-500">{t('Paid now', language)}</span>
+                    <span className="text-pos-text-secondary">{t('Paid now', language)}</span>
                     <span className="text-tabnum">{fmtINR(sale.amount_paid)}</span>
                   </div>
-                  <div className="flex justify-between py-0.5 text-[10.5px] font-semibold text-rose-700">
+                  <div className="flex justify-between py-0.5 text-[10.5px] font-semibold text-pos-danger">
                     <span>{t('Balance due', language)}</span>
                     <span className="text-tabnum">{fmtINR(sale.balance_due)}</span>
                   </div>
                   {sale.due_date ? (
                     <div className="flex justify-between py-0.5 text-[10.5px]">
-                      <span className="text-slate-500">{t('Due by', language)}</span>
+                      <span className="text-pos-text-secondary">{t('Due by', language)}</span>
                       <span className="text-tabnum">{formatDate(sale.due_date)}</span>
                     </div>
                   ) : null}
@@ -232,10 +232,10 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
         ) : null}
 
         {show('footer') ? (
-          <div className={cx('mt-4 border-t pt-2 text-center', receipt ? 'border-dashed text-[9px]' : 'border-line text-[10.5px]')}>
-            <p className="font-medium text-slate-800">{t(settings.thankYouMessage, language)}</p>
-            {!receipt && settings.terms ? <p className="mt-1 text-slate-500">{t(settings.terms, language)}</p> : null}
-            <p className="mt-1 text-slate-400">{t('Invoice generated by', language)} {settings.storeName} POS</p>
+          <div className={cx('mt-4 border-t pt-2 text-center', receipt ? 'border-dashed text-[9px]' : 'border-pos-border text-[10.5px]')}>
+            <p className="font-medium text-pos-text-main">{t(settings.thankYouMessage, language)}</p>
+            {!receipt && settings.terms ? <p className="mt-1 text-pos-text-secondary">{t(settings.terms, language)}</p> : null}
+            <p className="mt-1 text-pos-text-muted">{t('Invoice generated by', language)} {settings.storeName} POS</p>
           </div>
         ) : null}
       </div>

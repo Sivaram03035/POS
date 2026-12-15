@@ -11,9 +11,10 @@
  * across reloads and machines.
  */
 import { DEFAULT_LOGO } from './logo.js'
-import { computeBillTotals } from '../utils/gst.js'
+import { computeBillTotals } from '../utils/billing.js'
 import { buildInvoiceNo } from '../utils/invoice.js'
 import { nowISO, todayKey, addDays, dateKey, clampToPast } from '../utils/date.js'
+import { debtDueDate } from '../services/debtService.js'
 import { buildBusinessSeed, PRIMARY_COMPANY_ID } from './businessData.js'
 
 /* ------------------------------------------------------------------ rng */
@@ -33,21 +34,21 @@ const between = (rng, min, max) => min + Math.floor(rng() * (max - min + 1))
 
 /* ------------------------------------------------------------- catalogue */
 const CATEGORY_META = {
-  'Cup Items': { gst: 18, brand: 'Aaliya', prefix: 'CUP' },
-  'Foil & Sheets': { gst: 18, brand: 'FreshWrap', prefix: 'FSH' },
-  'Plates & Bowls': { gst: 18, brand: 'Aaliya', prefix: 'PLT' },
-  Packaging: { gst: 18, brand: 'PackPro', prefix: 'PKG' },
-  'Sauces & Condiments': { gst: 12, brand: "Ching's", prefix: 'SAU' },
-  Cleaning: { gst: 18, brand: 'Scotch-Brite', prefix: 'CLN' },
-  Cutlery: { gst: 18, brand: 'Aaliya', prefix: 'CTL' },
-  'Rolls & Wraps': { gst: 18, brand: 'FreshWrap', prefix: 'ROL' },
-  Grocery: { gst: 5, brand: 'Tata', prefix: 'GRO' },
-  Beverages: { gst: 12, brand: 'Amul', prefix: 'BEV' },
-  Snacks: { gst: 12, brand: 'Britannia', prefix: 'SNK' },
-  'Dairy & Bakery': { gst: 5, brand: 'Amul', prefix: 'DRY' },
-  'Personal Care': { gst: 18, brand: 'Dettol', prefix: 'PRS' },
-  Stationery: { gst: 12, brand: 'Classmate', prefix: 'STA' },
-  Household: { gst: 18, brand: 'GoodHome', prefix: 'HHD' },
+  'Cup Items': { brand: 'Aaliya', prefix: 'CUP' },
+  'Foil & Sheets': { brand: 'FreshWrap', prefix: 'FSH' },
+  'Plates & Bowls': { brand: 'Aaliya', prefix: 'PLT' },
+  Packaging: { brand: 'PackPro', prefix: 'PKG' },
+  'Sauces & Condiments': { brand: "Ching's", prefix: 'SAU' },
+  Cleaning: { brand: 'Scotch-Brite', prefix: 'CLN' },
+  Cutlery: { brand: 'Aaliya', prefix: 'CTL' },
+  'Rolls & Wraps': { brand: 'FreshWrap', prefix: 'ROL' },
+  Grocery: { brand: 'Tata', prefix: 'GRO' },
+  Beverages: { brand: 'Amul', prefix: 'BEV' },
+  Snacks: { brand: 'Britannia', prefix: 'SNK' },
+  'Dairy & Bakery': { brand: 'Amul', prefix: 'DRY' },
+  'Personal Care': { brand: 'Dettol', prefix: 'PRS' },
+  Stationery: { brand: 'Classmate', prefix: 'STA' },
+  Household: { brand: 'GoodHome', prefix: 'HHD' },
 }
 
 export const CATEGORY_NAMES = Object.keys(CATEGORY_META)
@@ -273,7 +274,7 @@ export function buildCatalogue() {
   const rows = [...REAL_STOCK, ...RETAIL_ROWS].slice(0, 100)
   const seqByPrefix = {}
   return rows.map((row, i) => {
-    const [name, category, unit, cost, sell, stock, gstOverride, brandOverride] = row
+    const [name, category, unit, cost, sell, stock] = row
     const meta = CATEGORY_META[category] || CATEGORY_META.Household
     seqByPrefix[meta.prefix] = (seqByPrefix[meta.prefix] || 0) + 1
     const seq = String(i + 1).padStart(4, '0')
@@ -284,12 +285,11 @@ export function buildCatalogue() {
       name,
       name_ta: TAMIL_NAMES[name] || '',
       category,
-      brand: brandOverride || meta.brand,
+      brand: meta.brand,
       unit,
       purchase_price: Math.round(cost * 100),
       selling_price: Math.round(sell * 100),
       mrp: Math.round(sell * 1.05 * 100),
-      gst_percentage: gstOverride ?? meta.gst,
       stock: stock,
       min_stock: stock >= 50 ? 10 : stock >= 10 ? 5 : 2,
       expiry_date: ['Dairy & Bakery', 'Beverages', 'Snacks', 'Grocery'].includes(category)
@@ -304,27 +304,27 @@ export function buildCatalogue() {
 }
 
 /* ------------------------------------------------------------- customers */
-// [name, phone, gstin, address, opening balance ₹, preferred bill language?]
+// [name, phone, address, opening balance ₹, preferred bill language?]
 const CUSTOMERS = [
-  ['Ramesh Kumar', '9840012345', '33AABCR1234F1Z5', '12, Anna Salai, Chennai 600002', 2500, 'ta'],
-  ['Fathima Begum', '9841122334', '', '4/77, Big Street, Triplicane, Chennai 600005', 0, 'ta'],
-  ['Suresh Menon', '9445566778', '33AACSM5678K1Z2', '22, NSC Bose Road, Chennai 600001', 4800],
-  ['Anitha Store', '9789012345', '33AAGFA9012L1Z9', '88, Bazaar Road, Mylapore, Chennai 600004', 12000, 'ta'],
-  ['Mohammed Irfan', '9600123456', '', '5, Peters Road, Royapettah, Chennai 600014', 0, 'ta'],
-  ['Lakshmi Narayanan', '9444332211', '33AAJPN3456M1Z4', '17, Gandhi Nagar, Adyar, Chennai 600020', 0, 'ta'],
-  ['Priya Darshini', '9884455667', '', '3A, Lake View Road, Nungambakkam, Chennai 600034', 800],
-  ['Hotel Saravana', '9840099887', '33AAECS7788N1Z6', '45, Usman Road, T. Nagar, Chennai 600017', 22000, 'ta'],
-  ['Karthik Raja', '9500778899', '', '9, Kamaraj Salai, Saidapet, Chennai 600015', 0],
-  ['Deepa Traders', '9789900112', '33AAFFD1122P1Z3', '120, Mint Street, Sowcarpet, Chennai 600079', 6000, 'ta'],
+  ['Ramesh Kumar', '9840012345', '12, Anna Salai, Chennai 600002', 2500, 'ta'],
+  ['Fathima Begum', '9841122334', '4/77, Big Street, Triplicane, Chennai 600005', 0, 'ta'],
+  ['Suresh Menon', '9445566778', '22, NSC Bose Road, Chennai 600001', 4800],
+  ['Anitha Store', '9789012345', '88, Bazaar Road, Mylapore, Chennai 600004', 12000, 'ta'],
+  ['Mohammed Irfan', '9600123456', '5, Peters Road, Royapettah, Chennai 600014', 0, 'ta'],
+  ['Lakshmi Narayanan', '9444332211', '17, Gandhi Nagar, Adyar, Chennai 600020', 0, 'ta'],
+  ['Priya Darshini', '9884455667', '3A, Lake View Road, Nungambakkam, Chennai 600034', 800],
+  ['Hotel Saravana', '9840099887', '45, Usman Road, T. Nagar, Chennai 600017', 22000, 'ta'],
+  ['Karthik Raja', '9500778899', '9, Kamaraj Salai, Saidapet, Chennai 600015', 0],
+  ['Deepa Traders', '9789900112', '120, Mint Street, Sowcarpet, Chennai 600079', 6000, 'ta'],
 ]
 
-// [name, contact, phone, email, gstin, address, opening balance ₹]
+// [name, contact, phone, email, address, opening balance ₹]
 const SUPPLIERS = [
-  ['Sri Balaji Packaging', 'N. Ganesh', '9840203040', 'sales@sribalajipack.in', '33AABCB1234C1Z8', '14, Godown Street, Chennai 600001', 15000],
-  ['Chennai Paper Mart', 'S. Priya', '9445121212', 'orders@chennaipaper.in', '33AACCC5678D1Z5', '7, Paper Mills Road, Perambur, Chennai 600011', 0],
-  ['Southern Foods Dist.', 'K. Ravi', '9789030303', 'ravi@southernfoods.in', '33AADCS9012E1Z1', '55, Whites Road, Chennai 600014', 8500],
-  ['Aaliya Wholesale', 'A. Hameed', '9600543210', 'wholesale@aaliya.in', '33AAECA3456F1Z7', '2, Elephant Gate, Chennai 600079', 0],
-  ['Clean Home Supplies', 'M. Divya', '9884070707', 'hello@cleanhome.in', '33AAFCH7890G1Z4', '31, Jawaharlal Nehru Road, Chennai 600032', 4200],
+  ['Sri Balaji Packaging', 'N. Ganesh', '9840203040', 'sales@sribalajipack.in', '14, Godown Street, Chennai 600001', 15000],
+  ['Chennai Paper Mart', 'S. Priya', '9445121212', 'orders@chennaipaper.in', '7, Paper Mills Road, Perambur, Chennai 600011', 0],
+  ['Southern Foods Dist.', 'K. Ravi', '9789030303', 'ravi@southernfoods.in', '55, Whites Road, Chennai 600014', 8500],
+  ['Aaliya Wholesale', 'A. Hameed', '9600543210', 'wholesale@aaliya.in', '2, Elephant Gate, Chennai 600079', 0],
+  ['Clean Home Supplies', 'M. Divya', '9884070707', 'hello@cleanhome.in', '31, Jawaharlal Nehru Road, Chennai 600032', 4200],
 ]
 
 /* ---------------------------------------------------------------- seed */
@@ -333,14 +333,11 @@ export const DEFAULT_SETTINGS = {
   tagline: 'Department Store · Wholesale & Retail',
   address: '2, Elephant Gate Street, Sowcarpet, Chennai 600079',
   phone: '044-2528 4410',
-  gstin: '33AAECA3456F1Z7',
   invoicePrefix: 'INV',
   nextInvoiceNumber: 1001,
   receiptWidth: '80',
   currency: 'INR',
   language: 'en',
-  defaultGst: 18,
-  priceIncludesTax: false,
   lowStockThreshold: 5,
   cashier: 'Counter 1',
   thankYouMessage: 'Thank you for shopping with Aaliya Traders. Please visit again!',
@@ -362,12 +359,11 @@ export function buildDemoDataset() {
     created_at: addDays(new Date(), -300).toISOString(),
   }))
 
-  const customers = CUSTOMERS.map(([name, phone, gstin, address, opening, preferred], i) => ({
+  const customers = CUSTOMERS.map(([name, phone, address, opening, preferred], i) => ({
     id: `c-${String(i + 1).padStart(3, '0')}`,
     code: `CUST-${String(i + 1).padStart(3, '0')}`,
     name,
     phone,
-    gstin,
     email: '',
     address,
     company_id: PRIMARY_COMPANY_ID,
@@ -376,14 +372,13 @@ export function buildDemoDataset() {
     created_at: addDays(new Date(), -between(rng, 20, 200)).toISOString(),
   }))
 
-  const suppliers = SUPPLIERS.map(([name, contact, phone, email, gstin, address, opening], i) => ({
+  const suppliers = SUPPLIERS.map(([name, contact, phone, email, address, opening], i) => ({
     id: `s-${String(i + 1).padStart(3, '0')}`,
     code: `SUP-${String(i + 1).padStart(3, '0')}`,
     name,
     contact_person: contact,
     phone,
     email,
-    gstin,
     address,
     company_id: PRIMARY_COMPANY_ID,
     opening_balance: Math.round((opening || 0) * 100),
@@ -415,9 +410,8 @@ export function buildDemoDataset() {
         unit: p.unit,
         qty: between(rng, 5, 30),
         purchase_price: p.purchase_price,
-        gstRate: p.gst_percentage,
       }))
-      const totals = computeBillTotals(items, { inclusive: settings.priceIncludesTax })
+      const totals = computeBillTotals(items)
       const lineItems = items.map((it, i) => ({
         productId: it.productId,
         name: it.name,
@@ -425,11 +419,12 @@ export function buildDemoDataset() {
         unit: it.unit,
         qty: it.qty,
         purchase_price: it.purchase_price,
-        gst_rate: it.gstRate,
-        taxable: totals.lines[i].finalTaxable,
-        tax: totals.lines[i].finalTax,
+        gst_rate: 0,
+        tax: totals.lines[i].tax ?? 0,
         line_total: totals.lines[i].lineTotal,
       }))
+      const purchaseStatus = (purchaseSeq === 2 || purchaseSeq === 7) ? 'pending' : purchaseSeq === 4 ? 'partial' : 'paid'
+      const paidAmount = purchaseStatus === 'paid' ? totals.total : purchaseStatus === 'partial' ? Math.round(totals.total * 0.45) : 0
       purchases.push({
         id: `pur-${String(purchaseSeq).padStart(3, '0')}`,
         purchase_no: `PUR-${date.getFullYear()}-${String(purchaseSeq).padStart(4, '0')}`,
@@ -439,9 +434,12 @@ export function buildDemoDataset() {
         date: date.toISOString(),
         items: lineItems,
         subtotal: totals.subtotal,
-        tax: totals.tax,
+        tax: totals.tax || 0,
+        taxable: totals.taxable ?? totals.subtotal,
         total: totals.total,
-        payment_status: 'paid',
+        amount_paid: paidAmount,
+        balance_due: Math.max(0, totals.total - paidAmount),
+        payment_status: purchaseStatus,
         created_at: date.toISOString(),
       })
       purchaseSeq += 1
@@ -472,7 +470,7 @@ export function buildDemoDataset() {
     },
   ]
 
-  /* -------- sales across 150 days */
+  /* -------- sales across 150 days (realistic mix incl. recent/open-balance bills) */
   const sales = []
   let invNo = settings.nextInvoiceNumber
   const paymentMix = ['cash', 'cash', 'cash', 'upi', 'upi', 'card', 'split']
@@ -500,13 +498,10 @@ export function buildDemoDataset() {
           price: p.selling_price,
           qty: between(rng, 1, maxQty),
           discountPct: rng() < 0.12 ? pick(rng, [5, 10]) : 0,
-          gstRate: p.gst_percentage,
           product: p,
         })
       }
-      const totals = computeBillTotals(rawItems, {
-        inclusive: settings.priceIncludesTax,
-      })
+      const totals = computeBillTotals(rawItems)
       const items = rawItems.map((it, i) => {
         const l = totals.lines[i]
         return {
@@ -522,38 +517,75 @@ export function buildDemoDataset() {
           discount_value: it.discountPct,
           discount_pct: it.discountPct,
           discount_amount: l.discount,
-          gst_rate: it.gstRate,
-          taxable: l.finalTaxable,
-          tax: l.finalTax,
           line_total: l.lineTotal,
         }
       })
-      const method = pick(rng, paymentMix)
+      // A few recent credit/partial bills so Debts, statements and dashboards look realistic.
+      const recent = dayOffset <= 20
+      const forceCredit = recent && ((dayOffset === 2 && b === 0) || (dayOffset === 9 && b === 1) || (dayOffset === 15 && b === 0))
+      const forcePartial = recent && ((dayOffset === 5 && b === 0) || (dayOffset === 12 && b === 1))
+      const isCredit = forceCredit || (recent && rng() < 0.08)
+      const isPartial = !isCredit && (forcePartial || (recent && rng() < 0.06))
+      const customerId = (isCredit || isPartial)
+        ? (forceCredit ? customers[0].id : forcePartial ? customers[2].id : pick(rng, customers).id)
+        : (rng() < 0.35 ? pick(rng, customers).id : null)
+
+      let method = isCredit ? 'debt' : pick(rng, paymentMix)
       let splits
-      if (method === 'split') {
-        const cashPart = Math.round(totals.total * 0.4)
-        splits = [
-          { method: 'cash', amount: cashPart },
-          { method: 'upi', amount: totals.total - cashPart },
-        ]
+      let received
+      let amountPaid
+      let balanceDue
+      let paymentStatus
+      let dueDate = ''
+      if (isCredit) {
+        amountPaid = 0
+        balanceDue = totals.total
+        received = 0
+        splits = [{ method: 'debt', amount: totals.total }]
+        paymentStatus = 'unpaid'
+        dueDate = debtDueDate(date)
+      } else if (isPartial) {
+        amountPaid = Math.round(totals.total * 0.5)
+        balanceDue = totals.total - amountPaid
+        received = amountPaid
+        method = 'cash'
+        splits = [{ method: 'cash', amount: amountPaid }]
+        paymentStatus = 'partial'
+        dueDate = debtDueDate(date)
       } else {
-        splits = [{ method, amount: totals.total }]
+        if (method === 'split') {
+          const cashPart = Math.round(totals.total * 0.4)
+          splits = [
+            { method: 'cash', amount: cashPart },
+            { method: 'upi', amount: totals.total - cashPart },
+          ]
+          received = totals.total
+        } else {
+          splits = [{ method, amount: totals.total }]
+          received = method === 'cash' ? Math.ceil(totals.total / 1000) * 1000 : totals.total
+        }
+        amountPaid = totals.total
+        balanceDue = 0
+        paymentStatus = 'paid'
       }
-      const received = method === 'cash' ? Math.ceil(totals.total / 1000) * 1000 : totals.total
+
       sales.push({
         id: `sale-${String(sales.length + 1).padStart(4, '0')}`,
         client_id: `seed-${sales.length + 1}`,
         invoice_no: buildInvoiceNo({ prefix: settings.invoicePrefix, number: invNo, date }),
         date: date.toISOString(),
         company_id: PRIMARY_COMPANY_ID,
-        customer_id: rng() < 0.35 ? pick(rng, customers).id : null,
+        customer_id: customerId,
         cashier: pick(rng, ['Counter 1', 'Counter 2']),
         items,
+        gross_total: totals.gross,
         subtotal: totals.subtotal,
         item_discount: totals.itemDiscount,
-        bill_discount: 0,
+        bill_discount: totals.billDiscount || 0,
+        bill_discount_pct: totals.billDiscountPct || 0,
+        discount_total: (totals.itemDiscount || 0) + (totals.billDiscount || 0),
         taxable: totals.taxable,
-        tax: totals.tax,
+        tax: totals.tax || 0,
         total: totals.total,
         payment: {
           method,
@@ -561,10 +593,10 @@ export function buildDemoDataset() {
           received,
           change: Math.max(0, received - totals.total),
         },
-        payment_status: 'paid',
-        amount_paid: totals.total,
-        balance_due: 0,
-        due_date: '',
+        payment_status: paymentStatus,
+        amount_paid: amountPaid,
+        balance_due: balanceDue,
+        due_date: dueDate,
         status: 'completed',
         created_at: date.toISOString(),
       })

@@ -11,11 +11,11 @@ export default function StatCard({ label, value, hint, icon: Icon, change = null
   const positive = change !== null && change > 0
   const negative = change !== null && change < 0
   const accents = {
-    brand: 'bg-brand-50 text-brand-700',
-    gold: 'bg-gold-500/12 text-gold-600',
-    blue: 'bg-sky-50 text-sky-700',
-    rose: 'bg-rose-50 text-rose-600',
-    slate: 'bg-slate-100 text-slate-600',
+    brand: 'bg-pos-primary-light text-pos-primary',
+    gold: 'bg-pos-warning-bg text-pos-warning',
+    blue: 'bg-pos-primary-light text-pos-primary',
+    rose: 'bg-pos-danger-bg text-pos-danger',
+    slate: 'bg-pos-surface-elevated text-pos-text-secondary',
   }
   return (
     <div
@@ -29,7 +29,7 @@ export default function StatCard({ label, value, hint, icon: Icon, change = null
       onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && onClick() : undefined}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-slate-500">{typeof label === 'string' ? t(label, language) : label}</p>
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-pos-text-secondary">{typeof label === 'string' ? t(label, language) : label}</p>
         {Icon ? (
           <span className={cx('flex h-8 w-8 items-center justify-center rounded-lg', accents[accent] || accents.brand)}>
             <Icon className="h-4 w-4" strokeWidth={2} />
@@ -37,14 +37,14 @@ export default function StatCard({ label, value, hint, icon: Icon, change = null
         ) : null}
       </div>
       <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
-        <p className="text-[24px] font-semibold leading-none tracking-tight text-slate-900">{value}</p>
+        <p className="text-[24px] font-semibold leading-none tracking-tight text-pos-text-main">{value}</p>
         {change !== null ? (
           <span
             className={cx(
               'mb-0.5 inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-semibold',
-              positive && 'bg-brand-50 text-brand-700',
-              negative && 'bg-rose-50 text-rose-600',
-              !positive && !negative && 'bg-slate-100 text-slate-500',
+              positive && 'bg-pos-primary-light text-pos-primary',
+              negative && 'bg-pos-danger-bg text-pos-danger',
+              !positive && !negative && 'bg-pos-surface-elevated text-pos-text-secondary',
             )}
           >
             {positive ? <ArrowUpRight className="h-3 w-3" /> : negative ? <ArrowDownRight className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
@@ -52,7 +52,7 @@ export default function StatCard({ label, value, hint, icon: Icon, change = null
           </span>
         ) : null}
       </div>
-      {hint ? <p className="text-[11.5px] text-slate-500">{typeof hint === 'string' ? t(hint, language) : hint}</p> : null}
+      {hint ? <p className="text-[11.5px] text-pos-text-secondary">{typeof hint === 'string' ? t(hint, language) : hint}</p> : null}
       {footer}
     </div>
   )

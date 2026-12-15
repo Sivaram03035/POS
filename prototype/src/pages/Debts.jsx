@@ -115,8 +115,8 @@ export default function Debts() {
       header: 'Bill',
       cell: (row) => (
         <div>
-          <p className="font-mono text-[11.5px] font-semibold text-slate-800">{row.invoice_no}</p>
-          <p className="text-[10.5px] text-slate-400">{formatDate(row.date)}</p>
+          <p className="font-mono text-[11.5px] font-semibold text-pos-text-main">{row.invoice_no}</p>
+          <p className="text-[10.5px] text-pos-text-muted">{formatDate(row.date)}</p>
         </div>
       ),
     },
@@ -127,8 +127,8 @@ export default function Debts() {
         const customer = customerById.get(row.customer_id)
         return (
           <div>
-            <p className="text-[12.5px] font-medium text-slate-800">{customer?.name || t('Customer not recorded')}</p>
-            <p className="text-[10.5px] text-slate-400">{customer?.phone || t('No phone on file')}</p>
+            <p className="text-[12.5px] font-medium text-pos-text-main">{customer?.name || t('Customer not recorded')}</p>
+            <p className="text-[10.5px] text-pos-text-muted">{customer?.phone || t('No phone on file')}</p>
           </div>
         )
       },
@@ -140,11 +140,11 @@ export default function Debts() {
         const late = overdueDays(row)
         return (
           <div>
-            <p className="text-[11.5px] text-slate-700">{formatDate(row.due_date)}</p>
+            <p className="text-[11.5px] text-pos-text-secondary">{formatDate(row.due_date)}</p>
             {row.balance > 0 && late > 0 ? (
-              <p className="text-[10.5px] font-medium text-rose-600">{late}{' '}{t(late === 1 ? 'day late' : 'days late')}</p>
+              <p className="text-[10.5px] font-medium text-pos-danger">{late}{' '}{t(late === 1 ? 'day late' : 'days late')}</p>
             ) : row.balance > 0 ? (
-              <p className="text-[10.5px] text-slate-400">{t("Within term")}</p>
+              <p className="text-[10.5px] text-pos-text-muted">{t("Within term")}</p>
             ) : null}
           </div>
         )
@@ -154,20 +154,20 @@ export default function Debts() {
       key: 'total',
       header: 'Bill',
       align: 'right',
-      cell: (row) => <span className="num text-[12px] text-slate-600">{fmtINR(row.total)}</span>,
+      cell: (row) => <span className="num text-[12px] text-pos-text-secondary">{fmtINR(row.total)}</span>,
     },
     {
       key: 'paid',
       header: 'Collected',
       align: 'right',
-      cell: (row) => <span className="num text-[12px] text-slate-600">{fmtINR(row.paid)}</span>,
+      cell: (row) => <span className="num text-[12px] text-pos-text-secondary">{fmtINR(row.paid)}</span>,
     },
     {
       key: 'balance',
       header: 'Balance',
       align: 'right',
       cell: (row) => (
-        <span className={cx('num text-[13px] font-semibold', row.balance > 0 ? 'text-slate-900' : 'text-brand-700')}>
+        <span className={cx('num text-[13px] font-semibold', row.balance > 0 ? 'text-pos-text-main' : 'text-pos-primary')}>
           {fmtINR(row.balance)}
         </span>
       ),
@@ -189,7 +189,7 @@ export default function Debts() {
         row.balance > 0 ? (
           <Button variant="secondary" size="sm" icon={Banknote} onClick={() => openCollect(row)}>{t("Collect")}</Button>
         ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-700">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-pos-primary">
             <CheckCircle2 className="h-3.5 w-3.5" />{' '}{t("Settled")}</span>
         ),
     },
@@ -208,15 +208,15 @@ export default function Debts() {
       />
 
       {summary.overdueCount > 0 ? (
-        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+        <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-pos-danger bg-pos-danger-bg px-4 py-3">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-pos-danger" />
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-rose-800">
+            <p className="text-[13px] font-semibold text-pos-danger">
               {summary.overdueCount === 1
                 ? t('1 bill unpaid for more than a week')
                 : t('{count} bills unpaid for more than a week').replace('{count}', String(summary.overdueCount))}
             </p>
-            <p className="text-[11.5px] text-rose-700">
+            <p className="text-[11.5px] text-pos-danger">
               {t('{amount} is overdue across these customers. Follow up or record a collection below.').replace(
                 '{amount}',
                 fmtINR(summary.overdueAmount),
@@ -258,10 +258,10 @@ export default function Debts() {
       </div>
 
       <div className="mt-5 card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <HandCoins className="h-4 w-4 text-slate-400" />
-          <p className="text-[12.5px] font-semibold text-slate-700">{t("Credit register")}</p>
-          <span className="text-[11px] text-slate-400">{filtered.length}{' '}{t(filtered.length === 1 ? "bill" : "bills")}</span>
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
+          <HandCoins className="h-4 w-4 text-pos-text-muted" />
+          <p className="text-[12.5px] font-semibold text-pos-text-secondary">{t("Credit register")}</p>
+          <span className="text-[11px] text-pos-text-muted">{filtered.length}{' '}{t(filtered.length === 1 ? "bill" : "bills")}</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Select
               className="!w-auto !py-1.5 text-[12.5px]"
@@ -364,7 +364,7 @@ export default function Debts() {
             ))}
           </div>
           {formError ? (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{formError}</p>
+            <p className="rounded-lg bg-pos-danger-bg px-3 py-2 text-[12px] font-medium text-pos-danger">{formError}</p>
           ) : null}
         </div>
       </Modal>

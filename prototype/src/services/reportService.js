@@ -32,19 +32,15 @@ export function filterSales(sales, { from = '', to = '', payment = '', status = 
 export function summarize(sales) {
   const bills = sales?.length || 0
   const revenue = (sales || []).reduce((s, x) => s + (x.total || 0), 0)
-  const tax = (sales || []).reduce((s, x) => s + (x.tax || 0), 0)
   const discount = (sales || []).reduce((s, x) => s + (x.bill_discount || 0) + (x.item_discount || 0), 0)
-  const taxable = (sales || []).reduce((s, x) => s + (x.taxable || 0), 0)
   const profit = (sales || []).reduce((s, x) => s + saleProfit(x), 0)
   return {
     bills,
     revenue,
-    tax,
-    taxable,
     discount,
     profit,
     avgBill: bills ? Math.round(revenue / bills) : 0,
-    margin: taxable ? Math.round((profit / taxable) * 1000) / 10 : 0,
+    margin: revenue ? Math.round((profit / revenue) * 1000) / 10 : 0,
   }
 }
 
@@ -92,7 +88,7 @@ export function topProducts(sales, limit = 5) {
       const row = map.get(it.productId) || { productId: it.productId, name: it.name, name_ta: it.name_ta || '', qty: 0, revenue: 0, profit: 0 }
       row.qty += it.qty
       row.revenue += it.line_total
-      row.profit += it.taxable - Math.round(it.cost_price * it.qty)
+      row.profit += it.line_total - Math.round(it.cost_price * it.qty)
       row.name = it.name
       row.name_ta = it.name_ta || row.name_ta || ''
       map.set(it.productId, row)
@@ -117,10 +113,9 @@ export function categorySales(sales, products) {
   ;(sales || []).forEach((s) =>
     s.items.forEach((it) => {
       const cat = catById.get(it.productId) || 'Removed products'
-      const row = map.get(cat) || { category: cat, qty: 0, revenue: 0, tax: 0 }
+      const row = map.get(cat) || { category: cat, qty: 0, revenue: 0 }
       row.qty += it.qty
       row.revenue += it.line_total
-      row.tax += it.tax
       map.set(cat, row)
     }),
   )
@@ -140,16 +135,12 @@ export function productSalesRows(sales, products) {
         category: productById.get(it.productId)?.category || '—',
         qty: 0,
         revenue: 0,
-        taxable: 0,
-        tax: 0,
         discount: 0,
         cogs: 0,
         bills: new Set(),
       }
       row.qty += it.qty
       row.revenue += it.line_total
-      row.taxable += it.taxable
-      row.tax += it.tax
       row.discount += Number(it.discount_amount) || 0
       row.cogs += Math.round(it.cost_price * it.qty)
       row.bills.add(s.id)
@@ -160,8 +151,8 @@ export function productSalesRows(sales, products) {
     .map((r) => ({
       ...r,
       bills: r.bills.size,
-      profit: r.taxable - r.cogs,
-      margin: r.taxable ? Math.round(((r.taxable - r.cogs) / r.taxable) * 1000) / 10 : 0,
+      profit: r.revenue - r.cogs,
+      margin: r.revenue ? Math.round(((r.revenue - r.cogs) / r.revenue) * 1000) / 10 : 0,
     }))
     .sort((a, b) => b.revenue - a.revenue)
 }
@@ -170,10 +161,9 @@ export function dailyRows(sales, days = 30) {
   const rev = new Map()
   ;(sales || []).forEach((s) => {
     const k = dateKey(s.date)
-    const row = rev.get(k) || { date: k, bills: 0, revenue: 0, tax: 0, discount: 0, units: 0 }
+    const row = rev.get(k) || { date: k, bills: 0, revenue: 0, discount: 0, units: 0 }
     row.bills += 1
     row.revenue += s.total
-    row.tax += s.tax
     row.discount += (s.bill_discount || 0) + (s.item_discount || 0)
     row.units += s.items.reduce((u, i) => u + i.qty, 0)
     rev.set(k, row)
@@ -194,10 +184,9 @@ export function monthlyRows(sales) {
   const map = new Map()
   ;(sales || []).forEach((s) => {
     const k = monthKey(s.date)
-    const row = map.get(k) || { month: k, label: monthLabel(k), bills: 0, revenue: 0, tax: 0, units: 0 }
+    const row = map.get(k) || { month: k, label: monthLabel(k), bills: 0, revenue: 0, units: 0 }
     row.bills += 1
     row.revenue += s.total
-    row.tax += s.tax
     row.units += s.items.reduce((u, i) => u + i.qty, 0)
     map.set(k, row)
   })
@@ -214,19 +203,8 @@ export function profitRows(sales, products) {
   }))
 }
 
-export function gstSummary(sales) {
-  const map = new Map()
-  ;(sales || []).forEach((s) =>
-    s.items.forEach((it) => {
-      const rate = Number(it.gst_rate) || 0
-      const row = map.get(rate) || { rate, taxable: 0, tax: 0, gross: 0 }
-      row.taxable += it.taxable
-      row.tax += it.tax
-      row.gross = row.taxable + row.tax
-      map.set(rate, row)
-    }),
-  )
-  return [...map.values()].sort((a, b) => a.rate - b.rate)
+export function gstSummary(_sales) {
+  return []
 }
 
 export function purchaseRows(purchases, suppliers) {

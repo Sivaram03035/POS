@@ -36,7 +36,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { cx } from '../utils/cx.js';
 import { t } from '../utils/language.js';
 
-const blank = { name: '', phone: '', area: '', email: '', gstin: '', address: '', preferred_language: 'en' };
+const blank = { name: '', phone: '', area: '', email: '', address: '', preferred_language: 'en' };
 
 export default function Customers() {
   const navigate = useNavigate();
@@ -72,7 +72,7 @@ export default function Customers() {
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return customers.
-    filter((c) => !q || `${c.name} ${c.phone} ${c.code} ${c.gstin} ${c.email}`.toLowerCase().includes(q)).
+    filter((c) => !q || `${c.name} ${c.phone} ${c.code} ${c.email}`.toLowerCase().includes(q)).
     map((c) => {
       const st = stats.get(c.id);
       return { ...c, bills: st?.bills || 0, spend: st?.spend || 0, units: st?.units || 0, last: st?.last || null };
@@ -98,7 +98,6 @@ export default function Customers() {
       phone: c.phone,
       area: c.area || '',
       email: c.email || '',
-      gstin: c.gstin || '',
       address: c.address || '',
       preferred_language: c.preferred_language || 'en'
     });
@@ -133,12 +132,12 @@ export default function Customers() {
     header: 'Customer',
     cell: (c) =>
     <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-semibold text-brand-700">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pos-primary-light text-[11px] font-semibold text-pos-primary">
             {c.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[12.5px] font-semibold text-slate-900">{c.name}</p>
-            <p className="font-mono text-[10px] text-slate-400">{c.code}</p>
+            <p className="truncate text-[12.5px] font-semibold text-pos-text-main">{c.name}</p>
+            <p className="font-mono text-[10px] text-pos-text-muted">{c.code}</p>
           </div>
         </div>
 
@@ -148,8 +147,8 @@ export default function Customers() {
     header: 'Contact',
     cell: (c) =>
     <div>
-          <p className="text-[12px] text-slate-700">{c.phone}</p>
-          <p className="truncate text-[10.5px] text-slate-400">{c.gstin || c.email || t('No GSTIN')}</p>
+          <p className="text-[12px] text-pos-text-secondary">{c.phone}</p>
+          <p className="truncate text-[10.5px] text-pos-text-muted">{c.email || t('No email')}</p>
         </div>
 
   },
@@ -158,9 +157,9 @@ export default function Customers() {
     key: 'spend',
     header: 'Lifetime spend',
     align: 'right',
-    cell: (c) => <span className={cx('num text-[12.5px] font-semibold', c.spend ? 'text-slate-900' : 'text-slate-400')}>{fmtINR(c.spend)}</span>
+    cell: (c) => <span className={cx('num text-[12.5px] font-semibold', c.spend ? 'text-pos-text-main' : 'text-pos-text-muted')}>{fmtINR(c.spend)}</span>
   },
-  { key: 'last', header: 'Last visit', cell: (c) => <span className="text-[11.5px] text-slate-500">{c.last ? formatDate(c.last) : 'Never'}</span> },
+  { key: 'last', header: 'Last visit', cell: (c) => <span className="text-[11.5px] text-pos-text-secondary">{c.last ? formatDate(c.last) : 'Never'}</span> },
   {
     key: 'actions',
     header: '',
@@ -173,7 +172,7 @@ export default function Customers() {
           <button type="button" className="btn-icon h-7 w-7" title={t("Edit customer")} onClick={() => openEdit(c)}>
             <Pencil className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className="btn-icon h-7 w-7 hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600" title={t("Delete customer")} onClick={() => setDeleting(c)}>
+          <button type="button" className="btn-icon h-7 w-7 hover:!border-pos-danger hover:!bg-pos-danger-bg hover:!text-pos-danger" title={t("Delete customer")} onClick={() => setDeleting(c)}>
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -210,9 +209,9 @@ export default function Customers() {
       </div>
 
       <div className="card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <SearchInput value={query} onChange={setQuery} placeholder={t("Search name, phone, code or GSTIN…")} className="min-w-[240px] flex-1" />
-          <span className="text-[11px] text-slate-400">{rows.length}{' '}{t("of")}{' '}{customers.length}{' '}{t("shown")}</span>
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
+          <SearchInput value={query} onChange={setQuery} placeholder={t("Search name, phone, code…")} className="min-w-[240px] flex-1" />
+          <span className="text-[11px] text-pos-text-muted">{rows.length}{' '}{t("of")}{' '}{customers.length}{' '}{t("shown")}</span>
         </div>
         <DataTable
           columns={columns}
@@ -222,7 +221,7 @@ export default function Customers() {
           <EmptyState
             icon={SearchX}
             title={customers.length ? 'No customer matches that search' : 'No customers yet'}
-            description={customers.length ? 'Try a phone number or code.' : 'Add a customer to attach bills to a name and GSTIN.'}
+            description={customers.length ? 'Try a phone number or code.' : 'Add a customer to attach bills to a name.'}
             action={<Button variant="primary" size="sm" icon={Plus} onClick={openAdd}>{t("Add customer")}</Button>}
           />
           }
@@ -258,7 +257,7 @@ export default function Customers() {
             <option value="ta">{t("தமிழ்")}</option>
           </Select>
           <Input label={t("Email")} type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} error={errors.email} placeholder={t("optional")} />
-          <Input label={t("GSTIN")} value={form.gstin} onChange={(e) => setForm((f) => ({ ...f, gstin: e.target.value }))} error={errors.gstin} placeholder={t("33ABCDE1234F1Z5")} wrapperClassName="sm:col-span-2" />
+
           <Textarea label={t("Address")} rows={2} value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} wrapperClassName="sm:col-span-2" />
         </div>
       </Modal>
@@ -293,35 +292,33 @@ export default function Customers() {
             ['Units bought', fmtQty(detailStats?.units || 0)],
             ['Last visit', detailStats?.last ? formatDate(detailStats.last) : '—']].
             map(([k, v]) =>
-            <div key={k} className="rounded-lg border border-line bg-slate-50/60 px-3 py-2">
-                  <p className="text-[9.5px] uppercase tracking-[0.05em] text-slate-400">{k}</p>
-                  <p className="num mt-0.5 text-[13.5px] font-semibold text-slate-900">{v}</p>
+            <div key={k} className="rounded-lg border border-pos-border bg-pos-surface-elevated/60 px-3 py-2">
+                  <p className="text-[9.5px] uppercase tracking-[0.05em] text-pos-text-muted">{k}</p>
+                  <p className="num mt-0.5 text-[13.5px] font-semibold text-pos-text-main">{v}</p>
                 </div>
             )}
             </div>
 
             <div className="grid gap-2 text-[12px] sm:grid-cols-2">
-              <p className="flex items-center gap-2 text-slate-600">
-                <Phone className="h-3.5 w-3.5 text-slate-400" /> {detail.phone || '—'}
+              <p className="flex items-center gap-2 text-pos-text-secondary">
+                <Phone className="h-3.5 w-3.5 text-pos-text-muted" /> {detail.phone || '—'}
               </p>
-              <p className="flex items-center gap-2 text-slate-600">
-                <MapPin className="h-3.5 w-3.5 text-slate-400" /> {detail.area || 'Area not set'}
+              <p className="flex items-center gap-2 text-pos-text-secondary">
+                <MapPin className="h-3.5 w-3.5 text-pos-text-muted" /> {detail.area || 'Area not set'}
               </p>
-              <p className="flex items-center gap-2 text-slate-600">
-                <Mail className="h-3.5 w-3.5 text-slate-400" /> {detail.email || '—'}
+              <p className="flex items-center gap-2 text-pos-text-secondary">
+                <Mail className="h-3.5 w-3.5 text-pos-text-muted" /> {detail.email || '—'}
               </p>
-              <p className="flex items-start gap-2 text-slate-600 sm:col-span-2">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /> {detail.address || 'No address on file'}
+              <p className="flex items-start gap-2 text-pos-text-secondary sm:col-span-2">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-pos-text-muted" /> {detail.address || 'No address on file'}
               </p>
-              {detail.gstin ?
-            <p className="font-mono text-[11.5px] text-slate-600 sm:col-span-2">{t("GSTIN:")}{' '}{detail.gstin}</p> :
-            null}
+
             </div>
 
             <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-500">{t("Purchase history")}</p>
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-pos-text-secondary">{t("Purchase history")}</p>
               {detailSales.length ?
-            <div className="overflow-hidden rounded-lg border border-line">
+            <div className="overflow-hidden rounded-lg border border-pos-border">
                   <table className="table-shell">
                     <thead>
                       <tr>
@@ -336,7 +333,7 @@ export default function Customers() {
                       {detailSales.slice(0, 10).map((s) =>
                   <tr key={s.id}>
                           <td className="font-mono text-[11.5px] font-semibold">{s.invoice_no}</td>
-                          <td className="whitespace-nowrap text-[11px] text-slate-500">{formatDateTime(s.date)}</td>
+                          <td className="whitespace-nowrap text-[11px] text-pos-text-secondary">{formatDateTime(s.date)}</td>
                           <td className="text-[11px]">{t(paymentLabel(s.payment?.method))}</td>
                           <td className="num text-right text-[12px] font-semibold">{fmtINR(s.total)}</td>
                           <td>
@@ -348,7 +345,7 @@ export default function Customers() {
                   </table>
                 </div> :
 
-            <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-[11.5px] text-slate-400">{t("No bills recorded for this customer yet.")}</p>
+            <p className="rounded-lg border border-dashed border-pos-border px-3 py-5 text-center text-[11.5px] text-pos-text-muted">{t("No bills recorded for this customer yet.")}</p>
             }
             </div>
           </div> :

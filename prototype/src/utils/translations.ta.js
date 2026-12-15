@@ -91,7 +91,7 @@ export const EXTRA_TA = {
   'Per purchasing customer': 'ஒரு வாங்கும் வாடிக்கையாளருக்கு',
   'Bills with account': 'கணக்குடன் கூடிய பில்கள்',
   'All new bills require a customer': 'அனைத்து புதிய பில்களுக்கும் வாடிக்கையாளர் தேவை',
-  'Search name, phone, code or GSTIN…': 'பெயர், தொலைபேசி, குறியீடு அல்லது GSTIN தேடு…',
+  'Search name, phone, code…': 'பெயர், தொலைபேசி, குறியீடு தேடு…',
   'customers': 'வாடிக்கையாளர்கள்',
   'optional': 'விருப்பம்',
   'Daily sales': 'தினசரி விற்பனை',
@@ -713,7 +713,6 @@ export const EXTRA_TA = {
 
   /* ---- shared vocabulary used by derived labels ---- */
   All: 'அனைத்தும்',
-  'No GSTIN': 'GSTIN இல்லை',
   'Partly returned': 'பகுதி திருப்பம்',
   Unpaid: 'செலுத்தப்படவில்லை',
   'Partially paid': 'பகுதி செலுத்தப்பட்டது',
@@ -767,7 +766,7 @@ export const EXTRA_TA = {
   'No customer matches that search': 'இந்தத் தேடலுக்கு வாடிக்கையாளர் இல்லை',
   'No customers yet': 'இன்னும் வாடிக்கையாளர்கள் இல்லை',
   'Try a phone number or code.': 'தொலைபேசி எண் அல்லது குறியீட்டை முயற்சிக்கவும்.',
-  'Add a customer to attach bills to a name and GSTIN.': 'பில்களை ஒரு பெயர் மற்றும் GSTIN உடன் இணைக்க வாடிக்கையாளரைச் சேர்க்கவும்.',
+  'Add a customer to attach bills to a name.': 'பில்களை ஒரு பெயருடன் இணைக்க வாடிக்கையாளரைச் சேர்க்கவும்.',
   'Stored in this browser only.': 'இந்த உலாவியில் மட்டுமே சேமிக்கப்படுகிறது.',
   'No credit bills match': 'கடன் பில்கள் எதுவும் பொருந்தவில்லை',
   'No credit bills yet': 'இன்னும் கடன் பில்கள் இல்லை',

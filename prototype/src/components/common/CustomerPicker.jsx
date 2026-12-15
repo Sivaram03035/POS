@@ -60,14 +60,14 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
 
   if (selected && !editing) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-brand-200 bg-brand-50/60 px-2.5 py-2">
-        <UserRound className="h-4 w-4 shrink-0 text-brand-700" />
+      <div className="flex items-center gap-2 rounded-lg border border-pos-primary/20 bg-pos-primary-light/60 px-2.5 py-2">
+        <UserRound className="h-4 w-4 shrink-0 text-pos-primary" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[12px] font-semibold text-slate-800">{selected.name}</p>
-          <p className="truncate text-[10.5px] text-slate-500">{selected.phone} · {selected.area || selected.address || t('Area not set', language)}</p>
+          <p className="truncate text-[12px] font-semibold text-pos-text-main">{selected.name}</p>
+          <p className="truncate text-[10.5px] text-pos-text-secondary">{selected.phone} · {selected.area || selected.address || t('Area not set', language)}</p>
         </div>
-        <Check className="h-4 w-4 text-brand-700" />
-        <button type="button" className="text-[10.5px] font-semibold text-brand-700 hover:underline" onClick={() => setEditing(true)}>
+        <Check className="h-4 w-4 text-pos-primary" />
+        <button type="button" className="text-[10.5px] font-semibold text-pos-primary hover:underline" onClick={() => setEditing(true)}>
           {t('Change', language)}
         </button>
       </div>
@@ -75,8 +75,8 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-line bg-white p-2.5">
-      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">
+    <div className="space-y-2 rounded-lg border border-pos-border bg-pos-surface p-2.5">
+      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-pos-text-secondary">
         <UserRound className="h-3.5 w-3.5" /> {t('Customer details', language)}
       </p>
       <div className={compact ? 'space-y-2' : 'grid gap-2 sm:grid-cols-3'}>
@@ -114,7 +114,7 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
           placeholder={t('Neighbourhood / area', language)}
         />
       </div>
-      <label className="flex items-center gap-2 text-[11px] font-medium text-slate-600">
+      <label className="flex items-center gap-2 text-[11px] font-medium text-pos-text-secondary">
         <span>{t('Preferred bill language', language)}</span>
         <select
           className="select h-8 w-auto py-1 text-[11px]"
@@ -126,8 +126,8 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
         </select>
       </label>
       {matches.length ? (
-        <div className="overflow-hidden rounded-md border border-line">
-          <p className="bg-slate-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t('Matching customers', language)}</p>
+        <div className="overflow-hidden rounded-md border border-pos-border">
+          <p className="bg-pos-surface-elevated px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-pos-text-muted">{t('Matching customers', language)}</p>
           {matches.map((customer) => (
             <button
               key={customer.id}
@@ -138,13 +138,13 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
                 setForm({ name: '', phone: '', area: '' })
                 setErrors({})
               }}
-              className="flex w-full items-center justify-between border-t border-line px-2.5 py-2 text-left hover:bg-brand-50"
+              className="flex w-full items-center justify-between border-t border-pos-border px-2.5 py-2 text-left hover:bg-pos-primary-light"
             >
               <span>
-                <span className="block text-[12px] font-semibold text-slate-800">{customer.name}</span>
-                <span className="block text-[10.5px] text-slate-500">{customer.phone} · {customer.area || customer.address || t('Area not set', language)}</span>
+                <span className="block text-[12px] font-semibold text-pos-text-main">{customer.name}</span>
+                <span className="block text-[10.5px] text-pos-text-secondary">{customer.phone} · {customer.area || customer.address || t('Area not set', language)}</span>
               </span>
-              <span className="text-[10px] font-semibold text-brand-700">{t('Select', language)}</span>
+              <span className="text-[10px] font-semibold text-pos-primary">{t('Select', language)}</span>
             </button>
           ))}
         </div>
@@ -156,7 +156,7 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
       {selected && editing ? (
         <button
           type="button"
-          className="text-[10.5px] font-medium text-slate-500 hover:text-slate-800"
+          className="text-[10.5px] font-medium text-pos-text-secondary hover:text-pos-text-main"
           onClick={() => setEditing(false)}
         >
           {t('Keep selected customer', language)}

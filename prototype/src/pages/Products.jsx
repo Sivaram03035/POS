@@ -90,11 +90,11 @@ export default function Products() {
       header: 'Product',
       cell: (p) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-900">{settings.language === 'ta' && p.name_ta ? p.name_ta : p.name}</p>
+          <p className="truncate font-medium text-pos-text-main">{settings.language === 'ta' && p.name_ta ? p.name_ta : p.name}</p>
           {p.name_ta && settings.language !== 'ta' ? (
-            <p className="truncate text-[10px] text-slate-500">{p.name_ta}</p>
+            <p className="truncate text-[10px] text-pos-text-secondary">{p.name_ta}</p>
           ) : null}
-          <p className="font-mono text-[10.5px] text-slate-400">
+          <p className="font-mono text-[10.5px] text-pos-text-muted">
             {p.product_id} · {p.barcode}
           </p>
         </div>
@@ -105,12 +105,12 @@ export default function Products() {
       header: 'Category',
       cell: (p) => (
         <div>
-          <p className="text-[12px] text-slate-700">{t(p.category)}</p>
-          <p className="text-[10.5px] text-slate-400">{p.brand}</p>
+          <p className="text-[12px] text-pos-text-main">{t(p.category)}</p>
+          <p className="text-[10.5px] text-pos-text-secondary">{p.brand}</p>
         </div>
       ),
     },
-    { key: 'unit', header: 'Unit', cell: (p) => <span className="text-[12px] text-slate-600">{t(p.unit)}</span> },
+    { key: 'unit', header: 'Unit', cell: (p) => <span className="text-[12px] text-pos-text-secondary">{t(p.unit)}</span> },
     {
       key: 'purchase',
       header: 'Purchase',
@@ -123,8 +123,8 @@ export default function Products() {
       align: 'right',
       cell: (p) => (
         <div className="text-right">
-          <p className="num text-[12px] font-semibold text-slate-900">{fmtINR(p.selling_price)}</p>
-          <p className="text-[10px] text-slate-400">{t("MRP")}{' '}{fmtINR(p.mrp)}</p>
+          <p className="num text-[12px] font-semibold text-pos-text-main">{fmtINR(p.selling_price)}</p>
+          <p className="text-[10px] text-pos-text-muted">{t("MRP")}{' '}{fmtINR(p.mrp)}</p>
         </div>
       ),
     },
@@ -136,7 +136,7 @@ export default function Products() {
         const st = stockStatus(p, settings)
         return (
           <div className="flex flex-col items-center gap-1">
-            <span className={cx('num text-[12.5px] font-semibold', st === 'out' ? 'text-rose-600' : st === 'low' ? 'text-gold-600' : 'text-slate-800')}>
+            <span className={cx('num text-[12.5px] font-semibold', st === 'out' ? 'text-pos-danger' : st === 'low' ? 'text-pos-warning' : 'text-pos-text-main')}>
               {fmtQty(p.stock)}
             </span>
             <span className={`${STOCK_META[st].className} !px-1.5 !py-0`}>{t(STOCK_META[st].label)}</span>
@@ -164,7 +164,7 @@ export default function Products() {
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className="btn-icon h-7 w-7 hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600" title={t("Delete")} onClick={() => setDeleting(p)}>
+          <button type="button" className="btn-icon h-7 w-7 hover:!border-pos-danger hover:!bg-pos-danger-bg hover:!text-pos-danger" title={t("Delete")} onClick={() => setDeleting(p)}>
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -197,25 +197,25 @@ export default function Products() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: 'Total SKUs', value: fmtQty(products.length), icon: Package, tone: 'text-brand-700 bg-brand-50' },
-          { label: 'Stock value', value: fmtINR(stockValue(products)), icon: Boxes, tone: 'text-sky-700 bg-sky-50' },
-          { label: 'Low stock', value: fmtQty(lowCount), icon: TriangleAlert, tone: 'text-gold-600 bg-gold-500/10' },
-          { label: 'Out of stock', value: fmtQty(outCount), icon: SearchX, tone: 'text-rose-600 bg-rose-50' },
+          { label: 'Total SKUs', value: fmtQty(products.length), icon: Package, tone: 'text-pos-primary bg-pos-primary-light' },
+          { label: 'Stock value', value: fmtINR(stockValue(products)), icon: Boxes, tone: 'text-pos-primary bg-pos-primary-light' },
+          { label: 'Low stock', value: fmtQty(lowCount), icon: TriangleAlert, tone: 'text-pos-warning bg-pos-warning-bg' },
+          { label: 'Out of stock', value: fmtQty(outCount), icon: SearchX, tone: 'text-pos-danger bg-pos-danger-bg' },
         ].map((s) => (
           <div key={s.label} className="card flex items-center gap-3 px-4 py-3">
             <span className={cx('flex h-9 w-9 items-center justify-center rounded-lg', s.tone)}>
               <s.icon className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-500">{t(s.label)}</p>
-              <p className="num text-[15px] font-semibold text-slate-900">{s.value}</p>
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-pos-text-secondary">{t(s.label)}</p>
+              <p className="num text-[15px] font-semibold text-pos-text-main">{s.value}</p>
             </div>
           </div>
         ))}
       </div>
 
       <div className="card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
           <SearchInput value={query} onChange={setQuery} placeholder={t("Search name, SKU, barcode, brand…")} className="min-w-[220px] flex-1" />
           <select className="select input-sm w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t("Filter category")}>
             <option value="All">{t("All categories")}</option>
@@ -236,7 +236,7 @@ export default function Products() {
             <option value="out">{t("Out of stock")}</option>
           </select>
           <div className="relative">
-            <ArrowDownUp className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <ArrowDownUp className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-pos-text-muted" />
             <select className="select input-sm w-auto pl-7" value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t("Sort")}>
               <option value="name">{t("Name A–Z")}</option>
               <option value="stock">{t("Lowest stock")}</option>
@@ -247,7 +247,7 @@ export default function Products() {
           {(query || category !== 'All' || brand !== 'All' || stockFilter !== 'all') && (
             <button
               type="button"
-              className="text-[11.5px] font-semibold text-brand-700 hover:underline"
+              className="text-[11.5px] font-semibold text-pos-primary hover:underline"
               onClick={() => {
                 setQuery('')
                 setCategory('All')
@@ -309,13 +309,13 @@ export default function Products() {
       >
         {detail ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-slate-50/60 px-3 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-pos-border bg-pos-surface/60 px-3 py-3">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-slate-400">{t("Selling price")}</p>
-                <p className="num text-[20px] font-semibold text-slate-900">{fmtINR(detail.selling_price)}</p>
-                <p className="text-[10.5px] text-slate-500">{t("MRP")}{' '}{fmtINR(detail.mrp)}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-pos-text-muted">{t("Selling price")}</p>
+                <p className="num text-[20px] font-semibold text-pos-text-main">{fmtINR(detail.selling_price)}</p>
+                <p className="text-[10.5px] text-pos-text-secondary">{t("MRP")}{' '}{fmtINR(detail.mrp)}</p>
               </div>
-              {detail.barcode ? <Barcode value={detail.barcode} height={30} /> : <span className="text-[11px] text-slate-400">{t("No barcode assigned")}</span>}
+              {detail.barcode ? <Barcode value={detail.barcode} height={30} /> : <span className="text-[11px] text-pos-text-muted">{t("No barcode assigned")}</span>}
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px] sm:grid-cols-3">
               {[
@@ -327,32 +327,32 @@ export default function Products() {
                 ['Expiry', detail.expiry_date || '—'],
               ].map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-[10px] uppercase tracking-[0.05em] text-slate-400">{t(k)}</dt>
-                  <dd className="mt-0.5 font-medium text-slate-800">{v}</dd>
+                  <dt className="text-[10px] uppercase tracking-[0.05em] text-pos-text-muted">{t(k)}</dt>
+                  <dd className="mt-0.5 font-medium text-pos-text-main">{v}</dd>
                 </div>
               ))}
             </dl>
             <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-500">{t("Recent stock movements")}</p>
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-pos-text-secondary">{t("Recent stock movements")}</p>
               {detailMovements.length ? (
-                <ul className="divide-y divide-line/70 rounded-lg border border-line">
+                <ul className="divide-y divide-pos-border/70 rounded-lg border border-pos-border">
                   {detailMovements.map((m) => (
                     <li key={m.id} className="flex items-center gap-2 px-3 py-1.5 text-[11.5px]">
                       <Badge tone={movementMeta(m.type).tone}>{movementMeta(m.type).label}</Badge>
-                      <span className="flex-1 truncate text-slate-500">{m.note}</span>
-                      <span className={cx('num font-semibold', m.qty < 0 ? 'text-rose-600' : 'text-brand-700')}>
+                      <span className="flex-1 truncate text-pos-text-secondary">{m.note}</span>
+                      <span className={cx('num font-semibold', m.qty < 0 ? 'text-pos-danger' : 'text-pos-primary')}>
                         {m.qty > 0 ? '+' : ''}
                         {fmtQty(m.qty)}
                       </span>
-                      <span className="hidden text-[10px] text-slate-400 sm:block">{formatDateTime(m.date)}</span>
+                      <span className="hidden text-[10px] text-pos-text-muted sm:block">{formatDateTime(m.date)}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[11.5px] text-slate-400">{t("No movements recorded yet.")}</p>
+                <p className="rounded-lg border border-dashed border-pos-border px-3 py-4 text-center text-[11.5px] text-pos-text-muted">{t("No movements recorded yet.")}</p>
               )}
             </div>
-            <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+            <div className="flex items-center justify-between rounded-lg bg-pos-surface px-3 py-2 text-[11px] text-pos-text-secondary">
               <span>{t("Stock status")}</span>
               <Badge tone={stockStatus(detail, settings) === 'ok' ? 'green' : stockStatus(detail, settings) === 'low' ? 'gold' : 'red'}>
                 {t(STOCK_META[stockStatus(detail, settings)].label)}
@@ -375,8 +375,8 @@ export default function Products() {
         }}
       />
 
-      <p className="mt-3 text-[11px] text-slate-400">{t("Tip: open")}{' '}<Link to="/excel" className="font-medium text-brand-700 hover:underline">{t("Excel Import / Export")}</Link>{' '}{t("to add thousands of products at once, or")}{' '}
-        <Link to="/inventory" className="font-medium text-brand-700 hover:underline">{t("Inventory")}</Link>{' '}{t("to adjust stock.")}</p>
+      <p className="mt-3 text-[11px] text-pos-text-muted">{t("Tip: open")}{' '}<Link to="/excel" className="font-medium text-pos-primary hover:underline">{t("Excel Import / Export")}</Link>{' '}{t("to add thousands of products at once, or")}{' '}
+        <Link to="/inventory" className="font-medium text-pos-primary hover:underline">{t("Inventory")}</Link>{' '}{t("to adjust stock.")}</p>
     </div>
   )
 }

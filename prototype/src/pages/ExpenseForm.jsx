@@ -196,9 +196,9 @@ export default function ExpenseForm() {
   if (id && !expense) {
     return (
       <div className="card mx-auto max-w-lg px-6 py-10 text-center">
-        <ReceiptText className="mx-auto h-8 w-8 text-slate-400" />
-        <h1 className="mt-3 text-[17px] font-semibold text-slate-900">{t("Voucher not found")}</h1>
-        <p className="mt-1 text-[12.5px] text-slate-500">{t("It may have been deleted from the expense book.")}</p>
+        <ReceiptText className="mx-auto h-8 w-8 text-pos-text-muted" />
+        <h1 className="mt-3 text-[17px] font-semibold text-pos-text-main">{t("Voucher not found")}</h1>
+        <p className="mt-1 text-[12.5px] text-pos-text-secondary">{t("It may have been deleted from the expense book.")}</p>
         <div className="mt-4">
           <Button variant="primary" size="sm" icon={ArrowLeft} onClick={() => navigate('/expenses')}>{t("Back to expenses")}</Button>
         </div>
@@ -228,16 +228,16 @@ export default function ExpenseForm() {
       />
 
       {error ? (
-        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12.5px] font-medium text-rose-700">
+        <div className="mb-4 rounded-lg border border-pos-danger bg-pos-danger-bg px-3.5 py-2.5 text-[12.5px] font-medium text-pos-danger">
           {error}
         </div>
       ) : null}
 
       <div className="max-w-xl space-y-4">
         <div className="card overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-            <p className="text-[12.5px] font-semibold text-slate-700">{t("Expense details")}</p>
-            <span className="font-mono text-[11.5px] text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-pos-border px-4 py-2.5">
+            <p className="text-[12.5px] font-semibold text-pos-text-secondary">{t("Expense details")}</p>
+            <span className="font-mono text-[11.5px] text-pos-text-muted">
               {editing ? expense.voucher_no : 'Number assigned on save'}
             </span>
           </div>
@@ -302,7 +302,7 @@ export default function ExpenseForm() {
               aria-label={t("Amount (₹)")}
               className="text-xl font-semibold"
             />
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-[11px] text-pos-text-secondary">
               {t("Total")}: <span className="num font-semibold">{fmtINR(totals.total)}</span>
             </p>
           </div>
@@ -353,12 +353,12 @@ export default function ExpenseForm() {
       />
 
       <PrintSheet active={printing}>
-        <div className="sheet mx-auto max-w-[186mm] bg-white p-8 text-slate-900">
-          <div className="flex items-start justify-between border-b border-slate-300 pb-4">
+        <div className="sheet mx-auto max-w-[186mm] bg-pos-surface p-8 text-pos-text-main">
+          <div className="flex items-start justify-between border-b border-pos-border pb-4">
             <div>
               <p className="text-[18px] font-semibold">{activeCompany?.name || 'Business'}</p>
-              <p className="text-[11.5px] text-slate-600">{activeCompany?.address}</p>
-              <p className="text-[11.5px] text-slate-600">{activeCompany?.phone || ''}</p>
+              <p className="text-[11.5px] text-pos-text-secondary">{activeCompany?.address}</p>
+              <p className="text-[11.5px] text-pos-text-secondary">{activeCompany?.phone || ''}</p>
             </div>
             <div className="text-right">
               <p className="text-[14px] font-semibold uppercase tracking-wide">{t("Expense Voucher")}</p>
@@ -371,7 +371,7 @@ export default function ExpenseForm() {
           </p>
           <table className="mt-3 w-full text-[11.5px]">
             <thead>
-              <tr className="border-b border-slate-300 text-left">
+              <tr className="border-b border-pos-border text-left">
                 <th className="py-1.5">{t("Description")}</th>
                 <th className="py-1.5 text-right">{t("Amount")}</th>
               </tr>
@@ -384,12 +384,12 @@ export default function ExpenseForm() {
             </tbody>
           </table>
           <div className="mt-3 ml-auto w-64 space-y-1 text-[11.5px]">
-            <div className="flex justify-between border-t border-slate-300 pt-1 text-[13px] font-semibold">
+            <div className="flex justify-between border-t border-pos-border pt-1 text-[13px] font-semibold">
               <span>{t("Total")}</span>
               <span>{fmtINR(totals.total)}</span>
             </div>
           </div>
-          <p className="mt-4 text-[10.5px] text-slate-500">
+          <p className="mt-4 text-[10.5px] text-pos-text-secondary">
             {t("Paid by")}: {paymentTypes.find((type) => type.id === draft.paymentTypeId)?.name || '—'}
             {draft.notes ? ` · ${draft.notes}` : ''}
           </p>

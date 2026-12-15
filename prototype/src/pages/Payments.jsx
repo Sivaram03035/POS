@@ -164,8 +164,8 @@ export default function Payments({ direction = 'in' }) {
       </div>
 
       <div className="mt-5 card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <p className="text-[12.5px] font-semibold text-slate-700">{t(isIn ? 'Receipts' : 'Payments')}</p>
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
+          <p className="text-[12.5px] font-semibold text-pos-text-secondary">{t(isIn ? 'Receipts' : 'Payments')}</p>
           <div className="ml-auto">
             <SearchInput value={query} onChange={setQuery} placeholder={t("Search party, voucher…")} className="w-full sm:w-64" />
           </div>
@@ -177,8 +177,8 @@ export default function Payments({ direction = 'in' }) {
             header: 'Voucher',
             cell: (payment) =>
             <div>
-                  <p className="font-mono text-[12px] font-semibold text-slate-900">{payment.voucher_no}</p>
-                  <p className="text-[10.5px] text-slate-400">
+                  <p className="font-mono text-[12px] font-semibold text-pos-text-main">{payment.voucher_no}</p>
+                  <p className="text-[10.5px] text-pos-text-muted">
                     {formatDate(payment.date)} · {formatTime(payment.date)}
                   </p>
                 </div>
@@ -189,8 +189,8 @@ export default function Payments({ direction = 'in' }) {
             header: 'Party',
             cell: (payment) =>
             <div>
-                  <p className="text-[12.5px] font-semibold text-slate-800">{payment.party_name}</p>
-                  <p className="text-[10.5px] text-slate-400">{payment.reference || 'No reference'}</p>
+                  <p className="text-[12.5px] font-semibold text-pos-text-main">{payment.party_name}</p>
+                  <p className="text-[10.5px] text-pos-text-muted">{payment.reference || 'No reference'}</p>
                 </div>
 
           },
@@ -202,14 +202,14 @@ export default function Payments({ direction = 'in' }) {
           {
             key: 'notes',
             header: 'Notes',
-            cell: (payment) => <span className="text-[12px] text-slate-500">{payment.notes || '—'}</span>
+            cell: (payment) => <span className="text-[12px] text-pos-text-secondary">{payment.notes || '—'}</span>
           },
           {
             key: 'amount',
             header: 'Amount',
             align: 'right',
             cell: (payment) =>
-            <span className={isIn ? 'num text-[12.5px] font-semibold text-brand-700' : 'num text-[12.5px] font-semibold text-slate-900'}>
+            <span className={isIn ? 'num text-[12.5px] font-semibold text-pos-primary' : 'num text-[12.5px] font-semibold text-pos-text-main'}>
                   {fmtINR(payment.amount)}
                 </span>
 
@@ -247,7 +247,7 @@ export default function Payments({ direction = 'in' }) {
                   <button
                 type="button"
                 onClick={() => setDeleting(payment)}
-                className="btn-icon h-7 w-7 hover:!bg-rose-50 hover:!text-rose-600"
+                className="btn-icon h-7 w-7 hover:!bg-pos-danger-bg hover:!text-pos-danger"
                 aria-label={t('Delete {name}').replace('{name}', payment.voucher_no)}
               >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -351,7 +351,7 @@ export default function Payments({ direction = 'in' }) {
             wrapperClassName="sm:col-span-2"
           />
           {error ?
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700 sm:col-span-2">
+          <p className="rounded-lg border border-pos-danger bg-pos-danger-bg px-3 py-2 text-[12px] font-medium text-pos-danger sm:col-span-2">
               {error}
             </p> :
           null}

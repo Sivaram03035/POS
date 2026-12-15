@@ -1,5 +1,16 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { AlertTriangle, CalendarDays, Menu, ScanBarcode, Store } from 'lucide-react'
+import {
+  AlertTriangle,
+  Bell,
+  CalendarDays,
+  Menu,
+  ScanBarcode,
+  Search,
+  Store,
+  Sun,
+  Moon,
+  User,
+} from 'lucide-react'
 import { pageTitle } from '../../config/nav.js'
 import { useAppStore } from '../../store/useAppStore.js'
 import { inCompany } from '../../services/expenseService.js'
@@ -8,8 +19,9 @@ import { formatDate, nowClock } from '../../utils/date.js'
 import { useClock } from '../../hooks/index.js'
 import Button from '../common/Button.jsx'
 import { t } from '../../utils/language.js'
+import { useTheme } from '../../context/ThemeContext.jsx'
 
-export default function Topbar({ onMenu }) {
+export default function Topbar({ onMenu, theme, toggleTheme }) {
   const location = useLocation()
   const navigate = useNavigate()
   const now = useClock()
@@ -33,8 +45,10 @@ export default function Topbar({ onMenu }) {
       ).length,
   )
 
+  const isDark = theme === 'dark'
+
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-pos-border bg-pos-surface/90 backdrop-blur-md supports-[backdrop-filter]:bg-pos-surface/60">
       <div className="flex h-14 items-center gap-3 px-4 lg:px-6">
         <button
           type="button"
@@ -47,36 +61,50 @@ export default function Topbar({ onMenu }) {
 
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <Store className="h-4 w-4 shrink-0 text-brand-700" />
-            <p className="truncate text-[18px] font-bold leading-tight text-slate-900 sm:text-[20px]">{storeName}</p>
+            {settings.storeLogo ? (
+              <img
+                src={settings.storeLogo}
+                alt={`${storeName} logo`}
+                className="h-8 w-8 shrink-0 rounded-lg border border-pos-border bg-pos-surface object-contain"
+              />
+            ) : (
+              <Store className="h-4 w-4 shrink-0 text-pos-primary" />
+            )}
+            <p className="truncate text-[18px] font-bold leading-tight text-pos-text-main sm:text-[20px]">
+              {storeName}
+            </p>
           </div>
-          <div className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] leading-tight text-slate-500">
+          <div className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] leading-tight text-pos-text-secondary">
             <h2 className="truncate font-medium">{t(pageTitle(location.pathname), language)}</h2>
-            <span className="text-slate-300">·</span>
+            <span className="text-pos-text-muted">·</span>
             <span className="hidden sm:inline">{formatDate(now, { weekday: true })}</span>
           </div>
         </div>
 
         <div className="hidden items-center gap-4 text-right md:flex">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">{t('Clock', language)}</p>
-            <p className="num text-[12.5px] font-semibold text-slate-700">{nowClock()}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-pos-text-muted">
+              {t('Clock', language)}
+            </p>
+            <p className="num text-[12.5px] font-semibold text-pos-text-main">{nowClock()}</p>
           </div>
-          <div className="h-7 w-px bg-line" />
+          <div className="h-7 w-px bg-pos-border" />
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">{t('Bills today', language)}</p>
-            <p className="num text-[12.5px] font-semibold text-slate-700">{today}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-pos-text-muted">
+              {t('Bills today', language)}
+            </p>
+            <p className="num text-[12.5px] font-semibold text-pos-text-main">{today}</p>
           </div>
         </div>
 
-        <div className="mx-1 hidden h-7 w-px bg-line sm:block" />
+        <div className="mx-1 hidden h-7 w-px bg-pos-border sm:block" />
 
         {overdueDebts > 0 ? (
           <button
             type="button"
             onClick={() => navigate('/debts')}
             aria-label={`${overdueDebts} ${t(overdueDebts === 1 ? 'overdue bill' : 'overdue bills')}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11.5px] font-semibold text-rose-700 transition-colors hover:bg-rose-100 sm:px-2.5"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-pos-danger bg-pos-danger-bg px-2 py-1.5 text-[11.5px] font-semibold text-pos-danger transition-colors hover:bg-pos-danger/10 sm:px-2.5"
             title={t("Credit bills unpaid for more than a week")}
           >
             <AlertTriangle className="h-3.5 w-3.5" />
@@ -85,24 +113,37 @@ export default function Topbar({ onMenu }) {
           </button>
         ) : null}
 
-        <label className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1.5 text-[10px] font-semibold text-slate-500">
-          <span className="hidden sm:inline">{t('Language', language)}</span>
-          <select
-            aria-label={t("Language")}
-            className="bg-transparent text-[11px] font-semibold text-slate-700 outline-none"
-            value={language}
-            onChange={(event) => updateSettings({ language: event.target.value })}
+        <div className="flex items-center gap-3 ml-auto">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="btn-icon"
+            aria-label={isDark ? t('Switch to light mode') : t('Switch to dark mode')}
+            title={isDark ? t('Switch to light mode') : t('Switch to dark mode')}
           >
-            <option value="en">{t("English")}</option>
-            <option value="ta">{t("தமிழ்")}</option>
-          </select>
-        </label>
-        <Button variant="secondary" size="sm" icon={CalendarDays} className="hidden xl:inline-flex" onClick={() => navigate('/reports')}>
-          {t('Reports', language)}
-        </Button>
-        <Button variant="primary" size="sm" icon={ScanBarcode} onClick={() => navigate('/billing')}>
-          {t('New bill', language)}
-        </Button>
+            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+
+          <label className="inline-flex items-center gap-1.5 rounded-lg border border-pos-border bg-pos-surface px-2 py-1.5 text-[10px] font-semibold text-pos-text-secondary">
+            <span className="hidden sm:inline">{t('Language', language)}</span>
+            <select
+              aria-label={t("Language")}
+              className="bg-transparent text-[11px] font-semibold text-pos-text-main outline-none"
+              value={language}
+              onChange={(event) => updateSettings({ language: event.target.value })}
+            >
+              <option value="en">{t("English")}</option>
+              <option value="ta">{t("தமிழ்")}</option>
+            </select>
+          </label>
+
+          <Button variant="secondary" size="sm" icon={CalendarDays} className="hidden xl:inline-flex" onClick={() => navigate('/reports')}>
+            {t('Reports', language)}
+          </Button>
+          <Button variant="primary" size="sm" icon={ScanBarcode} onClick={() => navigate('/billing')}>
+            {t('New bill', language)}
+          </Button>
+        </div>
       </div>
     </header>
   )

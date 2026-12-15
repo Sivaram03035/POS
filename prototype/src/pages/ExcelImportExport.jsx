@@ -226,17 +226,17 @@ export default function ExcelImportExport() {
             onDrop={onDrop}
             className={cx(
               'card flex flex-col items-center justify-center px-6 py-9 text-center transition-colors',
-              dragging ? 'border-brand-400 bg-brand-50/60' : 'border-dashed'
+              dragging ? 'border-pos-primary bg-pos-primary-light/60' : 'border-dashed'
             )}
           >
-            <div className={cx('mb-3 flex h-12 w-12 items-center justify-center rounded-full', dragging ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-400')}>
+            <div className={cx('mb-3 flex h-12 w-12 items-center justify-center rounded-full', dragging ? 'bg-pos-primary-light text-pos-primary' : 'bg-pos-surface-elevated text-pos-text-muted')}>
               <UploadCloud className="h-5 w-5" />
             </div>
-            <p className="text-[14px] font-semibold text-slate-800">
+            <p className="text-[14px] font-semibold text-pos-text-main">
               {t(dragging ? 'Drop the workbook to preview' : 'Drag a workbook here, or choose a file')}
             </p>
-            <p className="mt-1 max-w-md text-[12px] leading-relaxed text-slate-500">{t("Accepted:")}{' '}{ACCEPTED_EXT.join(', ')}{' '}{t("· up to 12 MB · first sheet is imported. Required columns:")}{' '}
-              <span className="font-mono text-[11px] text-slate-700">{t("product_id, product_name, barcode, selling_price, stock_quantity")}</span>.
+            <p className="mt-1 max-w-md text-[12px] leading-relaxed text-pos-text-secondary">{t("Accepted:")}{' '}{ACCEPTED_EXT.join(', ')}{' '}{t("· up to 12 MB · first sheet is imported. Required columns:")}{' '}
+              <span className="font-mono text-[11px] text-pos-text-secondary">{t("product_id, product_name, barcode, selling_price, stock_quantity")}</span>.
             </p>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
               <Button variant="primary" size="sm" icon={FileUp} onClick={() => fileRef.current?.click()} loading={reading}>
@@ -260,11 +260,11 @@ export default function ExcelImportExport() {
                 handleFile(file);
               }}
             />
-            {fileName ? <p className="mt-2 font-mono text-[11px] text-slate-500">{fileName}</p> : null}
+            {fileName ? <p className="mt-2 font-mono text-[11px] text-pos-text-secondary">{fileName}</p> : null}
           </div>
 
           {error ?
-          <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12.5px] text-rose-700">
+          <div className="flex items-start gap-2 rounded-lg border border-pos-danger bg-pos-danger-bg px-3.5 py-2.5 text-[12.5px] text-pos-danger">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <p className="flex-1">{error}</p>
               <button type="button" onClick={() => setError('')} aria-label={t("Dismiss")}>
@@ -274,14 +274,14 @@ export default function ExcelImportExport() {
           null}
 
           {result ?
-          <div className="card border-brand-200 p-4">
+          <div className="card border-pos-primary/20 p-4">
               <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pos-primary-light text-pos-primary">
                   <CheckCircle2 className="h-4 w-4" />
                 </span>
                 <div className="flex-1">
-                  <p className="text-[14px] font-semibold text-slate-900">{t("Import finished")}</p>
-                  <p className="text-[12px] text-slate-500">
+                  <p className="text-[14px] font-semibold text-pos-text-main">{t("Import finished")}</p>
+                  <p className="text-[12px] text-pos-text-secondary">
                     {result.imported}{' '}{t("product(s) added ·")}{' '}{result.updated}{' '}{t("updated ·")}{' '}{result.skipped}{' '}{t("skipped ·")}{' '}{result.stockMovements}{' '}{t("stock movements written.")}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Badge tone="green">{result.imported}{' '}{t("new")}</Badge>
@@ -297,8 +297,8 @@ export default function ExcelImportExport() {
 
           {rows ?
           <div className="card overflow-hidden">
-              <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-                <div className="flex gap-0.5 rounded-lg bg-slate-100 p-0.5">
+              <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
+                <div className="flex gap-0.5 rounded-lg bg-pos-surface-elevated p-0.5">
                   {[
                 { key: 'all', label: `All ${rows.length}` },
                 { key: 'new', label: `New ${summary?.newRows || 0}` },
@@ -315,7 +315,7 @@ export default function ExcelImportExport() {
                   }}
                   className={cx(
                     'rounded-md px-2 py-1 text-[11px] font-semibold transition-colors',
-                    filter === item.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                    filter === item.key ? 'bg-pos-surface text-pos-text-main shadow-sm' : 'text-pos-text-secondary hover:text-pos-text-main'
                   )}
                 >
                       {t(item.label)}
@@ -323,7 +323,7 @@ export default function ExcelImportExport() {
                 )}
                 </div>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
-                  <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-600">
+                  <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-pos-text-secondary">
                     <input
                     type="checkbox"
                     checked={allowUpdates}
@@ -334,7 +334,7 @@ export default function ExcelImportExport() {
                         setRows((list) => list.map((r) => r.action === 'update' ? { ...r, selected: false } : r));
                       }
                     }}
-                    className="h-3.5 w-3.5 rounded border-slate-300"
+                    className="h-3.5 w-3.5 rounded border-pos-border"
                   />{t("Allow updates to existing products")}</label>
                   <Button variant="secondary" size="sm" onClick={toggleVisible}>
                     {t(allVisibleSelected ? 'Unselect visible' : 'Select visible')}
@@ -354,7 +354,7 @@ export default function ExcelImportExport() {
                         checked={allVisibleSelected}
                         onChange={toggleVisible}
                         aria-label={t("Select all visible rows")}
-                        className="h-3.5 w-3.5 rounded border-slate-300"
+                        className="h-3.5 w-3.5 rounded border-pos-border"
                       />
                       </th>
                       <th className="w-10">{t("Row")}</th>
@@ -374,9 +374,9 @@ export default function ExcelImportExport() {
                       <tr
                         key={r.key}
                         className={cx(
-                          invalid && 'bg-rose-50/60',
-                          r.action === 'update' && 'bg-amber-50/40',
-                          !invalid && r.selected && 'bg-brand-50/30'
+                          invalid && 'bg-pos-danger-bg/60',
+                          r.action === 'update' && 'bg-pos-warning-bg/40',
+                          !invalid && r.selected && 'bg-pos-primary-light/30'
                         )}
                       >
                           <td>
@@ -386,28 +386,28 @@ export default function ExcelImportExport() {
                             onChange={() => toggleRow(r.key)}
                             disabled={invalid || r.action === 'update' && !allowUpdates}
                             aria-label={t(`Select row ${r.rowNumber}`)}
-                            className="h-3.5 w-3.5 rounded border-slate-300"
+                            className="h-3.5 w-3.5 rounded border-pos-border"
                           />
                           </td>
-                          <td className="num text-[11px] text-slate-400">{r.rowNumber}</td>
+                          <td className="num text-[11px] text-pos-text-muted">{r.rowNumber}</td>
                           <td>
-                            <p className="text-[12px] font-medium text-slate-800">{d.name || <span className="text-rose-500">{t("Missing name")}</span>}</p>
-                            <p className="font-mono text-[10px] text-slate-400">{d.product_id || 'no SKU'}</p>
+                            <p className="text-[12px] font-medium text-pos-text-main">{d.name || <span className="text-pos-danger">{t("Missing name")}</span>}</p>
+                            <p className="font-mono text-[10px] text-pos-text-muted">{d.product_id || 'no SKU'}</p>
                           </td>
-                          <td className="font-mono text-[10.5px] text-slate-600">{d.barcode || <span className="text-rose-500">{t("missing")}</span>}</td>
-                          <td className="text-[11.5px] text-slate-600">{t(d.category)}</td>
+                          <td className="font-mono text-[10.5px] text-pos-text-secondary">{d.barcode || <span className="text-pos-danger">{t("missing")}</span>}</td>
+                          <td className="text-[11.5px] text-pos-text-secondary">{t(d.category)}</td>
                           <td className="num text-right text-[11.5px]">{(d.selling_price / 100).toFixed(2)}</td>
                           <td className="num text-center text-[11.5px]">{fmtQty(d.stock)}</td>
                           <td>
                             {invalid ?
                           <div>
                                 <Badge tone="red">{t("Invalid")}</Badge>
-                                <p className="mt-0.5 text-[10px] leading-tight text-rose-600">{Object.values(r.errors)[0]}</p>
+                                <p className="mt-0.5 text-[10px] leading-tight text-pos-danger">{Object.values(r.errors)[0]}</p>
                               </div> :
                           r.action === 'update' ?
                           <div>
                                 <Badge tone="gold">{t("Update")}</Badge>
-                                <p className="mt-0.5 text-[10px] leading-tight text-amber-700">
+                                <p className="mt-0.5 text-[10px] leading-tight text-pos-warning">
                                   {r.matchedProduct?.name}{' '}{t("· stock")}{' '}{fmtQty(r.matchedProduct?.stock ?? 0)}
                                 </p>
                               </div> :
@@ -415,7 +415,7 @@ export default function ExcelImportExport() {
                           <div>
                                 <Badge tone="green">{t("New")}</Badge>
                                 {r.warnings.length ?
-                            <p className="mt-0.5 text-[10px] leading-tight text-slate-500">{r.warnings[0]}</p> :
+                            <p className="mt-0.5 text-[10px] leading-tight text-pos-text-secondary">{r.warnings[0]}</p> :
                             null}
                               </div>
                           }
@@ -427,7 +427,7 @@ export default function ExcelImportExport() {
                 </table>
               </div>
               <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} total={visibleRows.length} pageSize={PREVIEW_PAGE} label={t("rows")} />
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-slate-50/60 px-3 py-2 text-[10.5px] text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-pos-border bg-pos-surface-elevated/60 px-3 py-2 text-[10.5px] text-pos-text-secondary">
                 <span className="inline-flex items-center gap-1"><Rows3 className="h-3 w-3" /> {headers.length}{' '}{t("columns detected")}</span>
                 <span className="inline-flex items-center gap-1"><FileCheck2 className="h-3 w-3" /> {summary?.selectedNew || 0}{' '}{t("new rows selected")}</span>
                 <span className="inline-flex items-center gap-1"><RefreshCw className="h-3 w-3" /> {summary?.selectedUpdates || 0}{' '}{t("updates selected")}</span>
@@ -436,9 +436,9 @@ export default function ExcelImportExport() {
             </div> :
 
           <div className="card overflow-hidden">
-              <div className="border-b border-line px-4 py-3">
-                <h2 className="flex items-center gap-2 text-[14px] font-semibold text-slate-900">
-                  <Info className="h-4 w-4 text-brand-700" />{' '}{t("How the import works")}</h2>
+              <div className="border-b border-pos-border px-4 py-3">
+                <h2 className="flex items-center gap-2 text-[14px] font-semibold text-pos-text-main">
+                  <Info className="h-4 w-4 text-pos-primary" />{' '}{t("How the import works")}</h2>
               </div>
               <div className="grid gap-3 p-4 sm:grid-cols-2">
                 {[
@@ -447,25 +447,25 @@ export default function ExcelImportExport() {
               ['3 · Duplicates are never silent', 'A product ID or barcode that already exists is treated as an update. Updates are opt-in — the default skips them.'],
               ['4 · Stock becomes a movement', 'New stock and changed stock quantities write an Excel import movement, so inventory history stays complete.']].
               map(([title, body]) =>
-              <div key={title} className="rounded-lg border border-line bg-slate-50/50 p-3">
-                    <p className="text-[12px] font-semibold text-slate-800">{t(title)}</p>
-                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">{t(body)}</p>
+              <div key={title} className="rounded-lg border border-pos-border bg-pos-surface-elevated/50 p-3">
+                    <p className="text-[12px] font-semibold text-pos-text-main">{t(title)}</p>
+                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-pos-text-secondary">{t(body)}</p>
                   </div>
               )}
               </div>
-              <div className="border-t border-line px-4 py-2.5 text-[11px] text-slate-500">{t("Prices in the workbook are rupees, not paise. Dates accept YYYY-MM-DD, DD-MM-YYYY or Excel date cells.")}</div>
+              <div className="border-t border-pos-border px-4 py-2.5 text-[11px] text-pos-text-secondary">{t("Prices in the workbook are rupees, not paise. Dates accept YYYY-MM-DD, DD-MM-YYYY or Excel date cells.")}</div>
             </div>
           }
         </div>
 
         <div className="space-y-4">
           <div className="card overflow-hidden">
-            <div className="border-b border-line px-4 py-3">
-              <h2 className="flex items-center gap-2 text-[14px] font-semibold text-slate-900">
-                <Download className="h-4 w-4 text-brand-700" />{' '}{t("Export data")}</h2>
-              <p className="text-[11.5px] text-slate-500">{t("Opens as a real .xlsx download.")}</p>
+            <div className="border-b border-pos-border px-4 py-3">
+              <h2 className="flex items-center gap-2 text-[14px] font-semibold text-pos-text-main">
+                <Download className="h-4 w-4 text-pos-primary" />{' '}{t("Export data")}</h2>
+              <p className="text-[11.5px] text-pos-text-secondary">{t("Opens as a real .xlsx download.")}</p>
             </div>
-            <div className="divide-y divide-line/70">
+            <div className="divide-y divide-pos-border/70">
               {EXPORTS.map((e) =>
               <button
                 key={e.key}
@@ -474,34 +474,34 @@ export default function ExcelImportExport() {
                   e.run(stateForExport);
                   toast.success(t('{name} exported').replace('{name}', t(e.label)), t('Excel file downloaded.'));
                 }}
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-slate-50"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-pos-surface-elevated"
               >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-pos-primary-light text-pos-primary">
                     <e.icon className="h-3.5 w-3.5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px] font-semibold text-slate-800">{t(e.label)}</p>
-                    <p className="truncate text-[10.5px] text-slate-400">{t(e.description)}</p>
+                    <p className="text-[12.5px] font-semibold text-pos-text-main">{t(e.label)}</p>
+                    <p className="truncate text-[10.5px] text-pos-text-muted">{t(e.description)}</p>
                   </div>
-                  <Download className="h-3.5 w-3.5 text-slate-300" />
+                  <Download className="h-3.5 w-3.5 text-pos-text-muted" />
                 </button>
               )}
             </div>
           </div>
 
           <div className="card p-4">
-            <h3 className="text-[12.5px] font-semibold text-slate-800">{t("Import tips for large files")}</h3>
-            <ul className="mt-2 space-y-1.5 text-[11.5px] leading-relaxed text-slate-500">
-              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" />{' '}{t("2,000–10,000 rows import in a few seconds. LocalStorage is the only limit (~5 MB).")}</li>
-              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" />{' '}{t("Barcodes stored as numbers in Excel keep every digit — no scientific notation.")}</li>
-              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" />{' '}{t("Use ASCII barcodes. Duplicate barcodes inside the file are rejected.")}</li>
-              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" />{' '}{t("Export a JSON backup from Settings before a huge import.")}</li>
+            <h3 className="text-[12.5px] font-semibold text-pos-text-main">{t("Import tips for large files")}</h3>
+            <ul className="mt-2 space-y-1.5 text-[11.5px] leading-relaxed text-pos-text-secondary">
+              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("2,000–10,000 rows import in a few seconds. LocalStorage is the only limit (~5 MB).")}</li>
+              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Barcodes stored as numbers in Excel keep every digit — no scientific notation.")}</li>
+              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Use ASCII barcodes. Duplicate barcodes inside the file are rejected.")}</li>
+              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Export a JSON backup from Settings before a huge import.")}</li>
             </ul>
           </div>
 
           <div className="card p-4">
-            <h3 className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-800">
-              <Database className="h-3.5 w-3.5 text-gold-500" />{' '}{t("Current store")}</h3>
+            <h3 className="flex items-center gap-2 text-[12.5px] font-semibold text-pos-text-main">
+              <Database className="h-3.5 w-3.5 text-pos-warning" />{' '}{t("Current store")}</h3>
             <dl className="mt-2 space-y-1.5 text-[11.5px]">
               {[
               ['Products', products.length],
@@ -511,8 +511,8 @@ export default function ExcelImportExport() {
               ['Purchases', purchases.length]].
               map(([k, v]) =>
               <div key={k} className="flex items-center justify-between">
-                  <dt className="text-slate-500">{t(k)}</dt>
-                  <dd className="num font-semibold text-slate-800">{fmtQty(v)}</dd>
+                  <dt className="text-pos-text-secondary">{t(k)}</dt>
+                  <dd className="num font-semibold text-pos-text-main">{fmtQty(v)}</dd>
                 </div>
               )}
             </dl>

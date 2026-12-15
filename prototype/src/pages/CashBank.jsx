@@ -103,10 +103,10 @@ export default function CashBank() {
       </div>
 
       <div className="mt-5 card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <BookOpen className="h-4 w-4 text-slate-400" />
-          <p className="text-[12.5px] font-semibold text-slate-700">{t("Cash book")}</p>
-          <span className="text-[11px] text-slate-400">{rows.length}{' '}{t(rows.length === 1 ? "entry" : "entries")}</span>
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
+          <BookOpen className="h-4 w-4 text-pos-text-muted" />
+          <p className="text-[12.5px] font-semibold text-pos-text-secondary">{t("Cash book")}</p>
+          <span className="text-[11px] text-pos-text-muted">{rows.length}{' '}{t(rows.length === 1 ? "entry" : "entries")}</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Select
               className="!w-auto !py-1.5 text-[12.5px]"
@@ -141,21 +141,21 @@ export default function CashBank() {
             header: 'Date',
             cell: (entry) =>
             <div>
-                  <p className="text-[12px] font-medium text-slate-800">{formatDate(entry.date)}</p>
-                  <p className="text-[10.5px] text-slate-400">{formatTime(entry.date)}</p>
+                  <p className="text-[12px] font-medium text-pos-text-main">{formatDate(entry.date)}</p>
+                  <p className="text-[10.5px] text-pos-text-muted">{formatTime(entry.date)}</p>
                 </div>
 
           },
-          { key: 'kind', header: 'Particulars', cell: (entry) => <span className="text-[12px] text-slate-700">{t(entry.kind)}</span> },
-          { key: 'ref', header: 'Voucher', cell: (entry) => <span className="font-mono text-[11.5px] text-slate-600">{entry.ref}</span> },
-          { key: 'party', header: 'Party / head', cell: (entry) => <span className="text-[12px] text-slate-600">{t(entry.party)}</span> },
+          { key: 'kind', header: 'Particulars', cell: (entry) => <span className="text-[12px] text-pos-text-secondary">{t(entry.kind)}</span> },
+          { key: 'ref', header: 'Voucher', cell: (entry) => <span className="font-mono text-[11.5px] text-pos-text-secondary">{entry.ref}</span> },
+          { key: 'party', header: 'Party / head', cell: (entry) => <span className="text-[12px] text-pos-text-secondary">{t(entry.party)}</span> },
           {
             key: 'account',
             header: 'Account',
             cell: (entry) =>
             <div className="flex items-center gap-1.5">
                   <Badge tone={entry.account === 'cash' ? 'gold' : 'blue'}>{t(entry.account === 'cash' ? 'Cash' : 'Bank')}</Badge>
-                  <span className="text-[11px] text-slate-400">{t(entry.method)}</span>
+                  <span className="text-[11px] text-pos-text-muted">{t(entry.method)}</span>
                 </div>
 
           },
@@ -164,7 +164,7 @@ export default function CashBank() {
             header: 'Amount',
             align: 'right',
             cell: (entry) =>
-            <span className={cx('num text-[12.5px] font-semibold', entry.flow === 'in' ? 'text-brand-700' : 'text-slate-900')}>
+            <span className={cx('num text-[12.5px] font-semibold', entry.flow === 'in' ? 'text-pos-primary' : 'text-pos-text-main')}>
                   {entry.flow === 'in' ? '+' : '−'} {fmtINR(entry.amount)}
                 </span>
 

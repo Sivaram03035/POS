@@ -15,7 +15,7 @@ export function Field({ label, required, error, hint, htmlFor, className = '', c
         </label>
       ) : null}
       {children}
-      {error ? <p className="field-error">{localizedChildren(error, language)}</p> : hint ? <p className="mt-1 text-[11.5px] text-slate-500">{localizedChildren(hint, language)}</p> : null}
+      {error ? <p className="field-error">{localizedChildren(error, language)}</p> : hint ? <p className="mt-1 text-[11.5px] text-pos-text-secondary">{localizedChildren(hint, language)}</p> : null}
     </div>
   )
 }
@@ -99,7 +99,7 @@ export function Textarea({ label, required, error, hint, className = '', wrapper
 export function FormError({ children }) {
   if (!children) return null
   return (
-    <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] font-medium text-rose-700">
+    <div className="rounded-lg border border-pos-danger bg-pos-danger-bg px-3 py-2 text-[12.5px] font-medium text-pos-danger">
       {children}
     </div>
   )

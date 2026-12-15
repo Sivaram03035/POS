@@ -32,11 +32,11 @@ import { cx } from '../utils/cx.js'
 import { t } from '../utils/language.js'
 
 const COLORS = {
-  brand: 'bg-brand-50 text-brand-700',
-  gold: 'bg-gold-500/15 text-gold-700',
-  blue: 'bg-sky-50 text-sky-700',
-  rose: 'bg-rose-50 text-rose-600',
-  slate: 'bg-slate-100 text-slate-600',
+  brand: 'bg-pos-primary-light text-pos-primary',
+  gold: 'bg-pos-warning-bg text-pos-warning',
+  blue: 'bg-pos-primary-light text-pos-primary',
+  rose: 'bg-pos-danger-bg text-pos-danger',
+  slate: 'bg-pos-surface-elevated text-pos-text-secondary',
 }
 
 const PERIODS = [
@@ -180,8 +180,8 @@ export default function Expenses() {
       </div>
 
       <div className="mt-5 card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <div className="flex rounded-lg bg-slate-100 p-0.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
+          <div className="flex rounded-lg bg-pos-surface-elevated p-0.5">
             {[
               { key: 'categories', label: 'Categories' },
               { key: 'items', label: 'Items' },
@@ -192,7 +192,7 @@ export default function Expenses() {
                 onClick={() => setTab(entry.key)}
                 className={cx(
                   'rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
-                  tab === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500 hover:text-slate-800',
+                  tab === entry.key ? 'bg-pos-surface text-pos-text-main shadow-card' : 'text-pos-text-secondary hover:text-pos-text-main',
                 )}
               >
                 {t(entry.label)}
@@ -232,15 +232,15 @@ export default function Expenses() {
 
         {tab === 'categories' ? (
           <>
-            <div className="grid gap-2.5 border-b border-line bg-slate-50/60 p-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-2.5 border-b border-pos-border bg-pos-surface-elevated/60 p-3 sm:grid-cols-2 xl:grid-cols-4">
               {categoryCards.map((category) => (
                 <button
                   key={category.id}
                   type="button"
                   onClick={() => navigate(`/expenses/new?category=${category.id}`)}
                   className={cx(
-                    'flex items-center gap-2.5 rounded-lg border bg-white px-3 py-2.5 text-left transition-all hover:shadow-card',
-                    categoryFilter === category.id ? 'border-brand-400 ring-2 ring-brand-500/15' : 'border-line',
+                    'flex items-center gap-2.5 rounded-lg border bg-pos-surface px-3 py-2.5 text-left transition-all hover:shadow-card',
+                    categoryFilter === category.id ? 'border-pos-primary ring-2 ring-brand-500/15' : 'border-pos-border',
                   )}
                 >
                   <span
@@ -252,16 +252,16 @@ export default function Expenses() {
                     <ReceiptText className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12.5px] font-semibold text-slate-900">{t(category.name)}</span>
-                    <span className="block text-[10.5px] text-slate-400">{category.count}{' '}{t("vouchers")}</span>
+                    <span className="block truncate text-[12.5px] font-semibold text-pos-text-main">{t(category.name)}</span>
+                    <span className="block text-[10.5px] text-pos-text-muted">{category.count}{' '}{t("vouchers")}</span>
                   </span>
-                  <span className="num text-[12px] font-semibold text-slate-800">{fmtINR(category.total)}</span>
+                  <span className="num text-[12px] font-semibold text-pos-text-main">{fmtINR(category.total)}</span>
                 </button>
               ))}
               <button
                 type="button"
                 onClick={() => setCategoryModal(true)}
-                className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-white px-3 py-2.5 text-[12.5px] font-semibold text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-700"
+                className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-pos-border bg-pos-surface px-3 py-2.5 text-[12.5px] font-semibold text-pos-text-secondary transition-colors hover:border-pos-primary hover:text-pos-primary"
               >
                 <Plus className="h-4 w-4" />{t("New category")}</button>
             </div>
@@ -273,8 +273,8 @@ export default function Expenses() {
                   header: 'Voucher',
                   cell: (expense) => (
                     <div>
-                      <p className="font-mono text-[12px] font-semibold text-slate-900">{expense.voucher_no}</p>
-                      <p className="text-[10.5px] text-slate-400">
+                      <p className="font-mono text-[12px] font-semibold text-pos-text-main">{expense.voucher_no}</p>
+                      <p className="text-[10.5px] text-pos-text-muted">
                         {formatDate(expense.date)} · {formatTime(expense.date)}
                       </p>
                     </div>
@@ -283,18 +283,18 @@ export default function Expenses() {
                 {
                   key: 'category',
                   header: 'Category',
-                  cell: (expense) => <span className="text-[12px] text-slate-700">{t(expense.category_name)}</span>,
+                  cell: (expense) => <span className="text-[12px] text-pos-text-secondary">{t(expense.category_name)}</span>,
                 },
                 {
                   key: 'items',
                   header: 'Billed items',
                   cell: (expense) => (
                     <div className="max-w-[220px]">
-                      <p className="truncate text-[12px] text-slate-700">
+                      <p className="truncate text-[12px] text-pos-text-secondary">
                         {(expense.items || [])[0]?.name || t('No item')}
                         {(expense.items || []).length > 1 ? ` +${expense.items.length - 1}` : ''}
                       </p>
-                      <p className="text-[10.5px] text-slate-400">
+                      <p className="text-[10.5px] text-pos-text-muted">
                         {(expense.items || []).reduce((n, item) => n + (Number(item.qty) || 0), 0)}{' '}{t("qty")}</p>
                     </div>
                   ),
@@ -308,7 +308,7 @@ export default function Expenses() {
                   key: 'total',
                   header: 'Total',
                   align: 'right',
-                  cell: (expense) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(expense.total)}</span>,
+                  cell: (expense) => <span className="num text-[12.5px] font-semibold text-pos-text-main">{fmtINR(expense.total)}</span>,
                 },
                 {
                   key: 'actions',
@@ -335,7 +335,7 @@ export default function Expenses() {
                       <button
                         type="button"
                         onClick={() => setDeleting(expense)}
-                        className="btn-icon h-7 w-7 hover:!bg-rose-50 hover:!text-rose-600"
+                        className="btn-icon h-7 w-7 hover:!bg-pos-danger-bg hover:!text-pos-danger"
                         aria-label={t('Delete {name}').replace('{name}', expense.voucher_no)}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -374,8 +374,8 @@ export default function Expenses() {
                   header: 'Item',
                   cell: (item) => (
                     <div>
-                      <p className="text-[12.5px] font-semibold text-slate-900">{item.name}</p>
-                      <p className="text-[10.5px] text-slate-400">{t(item.category_name)}</p>
+                      <p className="text-[12.5px] font-semibold text-pos-text-main">{item.name}</p>
+                      <p className="text-[10.5px] text-pos-text-muted">{t(item.category_name)}</p>
                     </div>
                   ),
                 },
@@ -384,8 +384,8 @@ export default function Expenses() {
                   header: 'Voucher',
                   cell: (item) => (
                     <div>
-                      <p className="font-mono text-[11.5px] text-slate-700">{item.voucher_no}</p>
-                      <p className="text-[10.5px] text-slate-400">{formatDate(item.date)}</p>
+                      <p className="font-mono text-[11.5px] text-pos-text-secondary">{item.voucher_no}</p>
+                      <p className="text-[10.5px] text-pos-text-muted">{formatDate(item.date)}</p>
                     </div>
                   ),
                 },
@@ -395,7 +395,7 @@ export default function Expenses() {
                   key: 'amount',
                   header: 'Amount',
                   align: 'right',
-                  cell: (item) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(item.amount)}</span>,
+                  cell: (item) => <span className="num text-[12.5px] font-semibold text-pos-text-main">{fmtINR(item.amount)}</span>,
                 },
                 { key: 'payment', header: 'Paid by', cell: (item) => <Badge tone="neutral">{item.payment_type || 'Cash'}</Badge> },
               ]}

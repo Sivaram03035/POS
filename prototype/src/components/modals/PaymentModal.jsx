@@ -171,16 +171,16 @@ export default function PaymentModal({
       }
     >
       <div className="space-y-4">
-        <div className="rounded-lg border border-brand-100 bg-brand-50/60 px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-700/70">{t("Amount payable")}</p>
-          <p className="num mt-0.5 text-[26px] font-semibold text-brand-800">{fmtINR(payableTotal)}</p>
+        <div className="rounded-lg border border-pos-primary/20 bg-pos-primary-light/60 px-4 py-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-pos-primary/70">{t("Amount payable")}</p>
+          <p className="num mt-0.5 text-[26px] font-semibold text-pos-primary">{fmtINR(payableTotal)}</p>
 
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-brand-100 pt-2">
-            <label htmlFor="payment-round-off" className="text-[11.5px] font-medium text-brand-800">{t("Round off")}</label>
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-pos-primary/20 pt-2">
+            <label htmlFor="payment-round-off" className="text-[11.5px] font-medium text-pos-primary">{t("Round off")}</label>
             <select
               id="payment-round-off"
               aria-label={t("Round off")}
-              className="select input-sm max-w-[190px] bg-white"
+              className="select input-sm max-w-[190px] bg-pos-surface"
               value={roundOffMode}
               onChange={(e) => changeRoundOff(e.target.value)}
             >
@@ -191,7 +191,7 @@ export default function PaymentModal({
             </select>
           </div>
           {roundOff !== 0 ?
-          <div className="mt-1 flex justify-between text-[11.5px] text-brand-700/70">
+          <div className="mt-1 flex justify-between text-[11.5px] text-pos-primary/70">
               <span>{t("Round-off adjustment")}</span>
               <span className="num">{roundOff > 0 ? '+' : '−'}{fmtINR(Math.abs(roundOff))}</span>
             </div> :
@@ -210,8 +210,8 @@ export default function PaymentModal({
             className={cx(
               'flex flex-col items-center gap-1.5 rounded-lg border py-2.5 text-[11.5px] font-semibold transition-colors',
               method === m.key ?
-              'border-brand-700 bg-brand-700 text-white shadow-sm' :
-              'border-line bg-white text-slate-600 hover:bg-slate-50'
+              'border-pos-primary bg-pos-primary text-white shadow-sm' :
+              'border-pos-border bg-pos-surface text-pos-text-secondary hover:bg-pos-surface-elevated'
             )}
           >
               <m.icon className="h-4 w-4" />
@@ -224,7 +224,7 @@ export default function PaymentModal({
         <div className="space-y-3">
             <label className="label" htmlFor="cash-received">{t("Cash received")}</label>
             <div className="relative">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₹</span>
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-pos-text-muted">₹</span>
               <input
               id="cash-received"
               className="input num pl-7 text-[18px] font-semibold"
@@ -247,7 +247,7 @@ export default function PaymentModal({
                 </button>
             )}
             </div>
-            <div className={cx('flex items-center justify-between rounded-lg px-3 py-2 text-[13px]', change < 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-50 text-slate-700')}>
+            <div className={cx('flex items-center justify-between rounded-lg px-3 py-2 text-[13px]', change < 0 ? 'bg-pos-danger-bg text-pos-danger' : 'bg-pos-surface-elevated text-pos-text-secondary')}>
               <span className="font-medium">{t(change < 0 ? 'Short by' : 'Change to return')}</span>
               <span className="num font-semibold">{fmtINR(Math.abs(change))}</span>
             </div>
@@ -255,8 +255,8 @@ export default function PaymentModal({
         null}
 
         {method === 'upi' || method === 'card' ?
-        <div className="rounded-lg border border-line bg-slate-50/70 px-4 py-3 text-[12.5px] text-slate-600">
-            <p className="font-semibold text-slate-800">{method === 'upi' ? t('UPI collection') : t('Card payment')}</p>
+        <div className="rounded-lg border border-pos-border bg-pos-surface-elevated/70 px-4 py-3 text-[12.5px] text-pos-text-secondary">
+            <p className="font-semibold text-pos-text-main">{method === 'upi' ? t('UPI collection') : t('Card payment')}</p>
             <p className="mt-0.5">
               {t(
               method === 'upi' ?
@@ -269,7 +269,7 @@ export default function PaymentModal({
 
         {method === 'debt' ?
         <div className="space-y-3">
-            <div className="rounded-lg border border-gold-200 bg-gold-50/70 px-4 py-3 text-[12.5px] text-gold-800">
+            <div className="rounded-lg border border-pos-warning bg-pos-warning-bg/70 px-4 py-3 text-[12.5px] text-pos-warning">
               <p className="flex items-center gap-1.5 font-semibold">
                 <HandCoins className="h-3.5 w-3.5" />{' '}{t("Buy now, pay later")}</p>
               <p className="mt-0.5 leading-relaxed">{t("The full bill is delivered and stock is deducted now. The unpaid balance is tracked as customer debt and flagged when it crosses the due date.")}</p>
@@ -326,12 +326,12 @@ export default function PaymentModal({
                 </button>
             )}
             </div>
-            <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[13px]">
-              <span className="font-medium text-slate-600">{t("Balance carried as debt")}</span>
-              <span className="num font-semibold text-slate-900">{fmtINR(creditBalance)}</span>
+            <div className="flex items-center justify-between rounded-lg bg-pos-surface-elevated px-3 py-2 text-[13px]">
+              <span className="font-medium text-pos-text-secondary">{t("Balance carried as debt")}</span>
+              <span className="num font-semibold text-pos-text-main">{fmtINR(creditBalance)}</span>
             </div>
             {!customerName ?
-          <p className="rounded-lg bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{t("Pick a customer on the bill before recording a credit sale.")}</p> :
+          <p className="rounded-lg bg-pos-danger-bg px-3 py-2 text-[12px] font-medium text-pos-danger">{t("Pick a customer on the bill before recording a credit sale.")}</p> :
           null}
           </div> :
         null}
@@ -370,9 +370,9 @@ export default function PaymentModal({
             >{t("Fill")}</Button>
               </div>
           )}
-            <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[12.5px]">
-              <span className="text-slate-600">{t("Remaining to allocate")}</span>
-              <span className={cx('num font-semibold', remainder === 0 ? 'text-brand-700' : 'text-rose-600')}>{fmtINR(remainder)}</span>
+            <div className="flex items-center justify-between rounded-lg bg-pos-surface-elevated px-3 py-2 text-[12.5px]">
+              <span className="text-pos-text-secondary">{t("Remaining to allocate")}</span>
+              <span className={cx('num font-semibold', remainder === 0 ? 'text-pos-primary' : 'text-pos-danger')}>{fmtINR(remainder)}</span>
             </div>
             <div className="flex gap-2">
               <Button variant="secondary" size="sm" onClick={() => setSplits((rows) => [...rows, { method: 'card', amount: '' }])}>{t("Add tender")}</Button>
@@ -383,7 +383,7 @@ export default function PaymentModal({
           </div> :
         null}
 
-        {localError || error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{localError || error}</p> : null}
+        {localError || error ? <p className="rounded-lg bg-pos-danger-bg px-3 py-2 text-[12px] font-medium text-pos-danger">{localError || error}</p> : null}
       </div>
     </Modal>);
 

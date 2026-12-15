@@ -3,7 +3,7 @@
  * Pure functions: no React, no storage. This is the only place that decides
  * what a bill costs, which keeps GST/discount rules out of the components.
  */
-import { computeBillTotals, calcLine } from '../utils/gst.js'
+import { computeBillTotals, calcLine } from '../utils/billing.js'
 import { debtDueDate } from './debtService.js'
 
 /** Build the line inputs the tax engine expects from cart rows. */
@@ -16,7 +16,6 @@ export function cartLineInputs(lines) {
       qty: Number(l.qty) || 0,
       discountPct: mode === 'pct' ? value : 0,
       discountAmount: mode === 'amt' ? Math.round(value) : 0,
-      gstRate: l.product?.gst_percentage ?? l.gstRate ?? 0,
     }
   })
 }
@@ -24,7 +23,6 @@ export function cartLineInputs(lines) {
 /** Totals for a cart. Cart rows carry a `product` object. */
 export function cartTotals(lines, settings, billDiscount = {}, roundOffMode) {
   return computeBillTotals(cartLineInputs(lines), {
-    inclusive: Boolean(settings?.priceIncludesTax),
     roundOffMode: roundOffMode ?? (settings?.enableRoundOff ? 'nearest' : 'none'),
     billDiscountPct: billDiscount?.mode === 'pct' ? Number(billDiscount.value) || 0 : 0,
     billDiscountAmount: billDiscount?.mode === 'amt' ? Math.round(Number(billDiscount.value) || 0) : 0,
@@ -120,9 +118,6 @@ export function buildSale({
       discount_value: discountValue,
       discount_pct: discountMode === 'pct' ? discountValue : t.gross ? Math.round((t.discount / t.gross) * 10000) / 100 : 0,
       discount_amount: t.discount,
-      gst_rate: p.gst_percentage,
-      taxable: t.finalTaxable,
-      tax: t.finalTax,
       line_total: t.lineTotal,
     }
   })
@@ -169,8 +164,6 @@ export function buildSale({
       bill_discount_mode: billDiscount?.mode === 'amt' ? 'amt' : 'pct',
       bill_discount_value: Math.max(0, Number(billDiscount?.value) || 0),
       bill_discount_pct: totals.billDiscountPct,
-      taxable: totals.taxable,
-      tax: totals.tax,
       round_off: totals.roundOff,
       total: totals.total,
       payment: {
@@ -202,7 +195,7 @@ export function buildSale({
 /** Gross margin on a completed sale (taxable value minus cost of goods). */
 export function saleProfit(sale) {
   return (sale.items || []).reduce(
-    (sum, it) => sum + (Number(it.taxable) || 0) - Math.round((Number(it.cost_price) || 0) * it.qty),
+    (sum, it) => sum + (Number(it.line_total) || 0) - Math.round((Number(it.cost_price) || 0) * it.qty),
     0,
   )
 }
@@ -258,8 +251,6 @@ export function buildReturn({ sale, selections, returns, settings, returnNo, ref
       return
     }
     const ratio = want / it.qty
-    const taxable = Math.round(it.taxable * ratio)
-    const tax = Math.round(it.tax * ratio)
     const refund = Math.round((it.line_total * want) / it.qty)
     chosen.push({
       productId: it.productId,
@@ -268,9 +259,6 @@ export function buildReturn({ sale, selections, returns, settings, returnNo, ref
       unit: it.unit,
       qty: want,
       price: it.price,
-      gst_rate: it.gst_rate,
-      taxable,
-      tax,
       refund,
     })
   })
@@ -296,8 +284,6 @@ export function buildReturn({ sale, selections, returns, settings, returnNo, ref
       customer_id: sale.customer_id,
       date: new Date().toISOString(),
       items: chosen,
-      taxable: chosen.reduce((s, i) => s + i.taxable, 0),
-      tax: chosen.reduce((s, i) => s + i.tax, 0),
       refund: chosen.reduce((s, i) => s + i.refund, 0),
       refund_method: refundMethod,
       reason: String(reason || '').trim(),
@@ -341,12 +327,10 @@ export function basketStats(sales) {
 }
 
 /** Recalculate a single line for "what-if" previews (used in tests/UI). */
-export function previewLine(product, qty, discountPct, settings) {
+export function previewLine(product, qty, discountPct) {
   return calcLine({
     price: product.selling_price,
     qty,
     discountPct,
-    gstRate: product.gst_percentage,
-    inclusive: Boolean(settings?.priceIncludesTax),
   })
 }

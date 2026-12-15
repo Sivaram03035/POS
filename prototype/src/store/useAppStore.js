@@ -29,7 +29,7 @@ import {
 } from '../services/expenseService.js'
 import { DOC_TYPES } from '../config/docTypes.js'
 import { buildInvoiceNo, returnNoFor } from '../utils/invoice.js'
-import { computeBillTotals } from '../utils/gst.js'
+import { computeBillTotals } from '../utils/billing.js'
 import { nowISO, todayKey, clampFutureRows } from '../utils/date.js'
 
 const uid = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`
@@ -72,7 +72,6 @@ export function normalizeState(raw) {
     tagline: String(company.tagline || ''),
     email: String(company.email || ''),
     phone: String(company.phone || ''),
-    gstin: String(company.gstin || '').toUpperCase(),
     address: String(company.address || ''),
     opening_cash: Math.max(0, Math.round(Number(company.opening_cash) || 0)),
     opening_bank: Math.max(0, Math.round(Number(company.opening_bank) || 0)),
@@ -191,11 +190,14 @@ export function normalizeState(raw) {
     schemaVersion: SCHEMA_VERSION,
     seeded: source.seeded !== false,
     demo: source.demo !== false,
-    products: (Array.isArray(source.products) ? source.products : []).map((product) => ({
-      ...product,
-      discount_type: product.discount_type === 'amount' ? 'amount' : 'percent',
-      discount_value: Math.max(0, Math.round(Number(product.discount_value) || 0)),
-    })),
+    products: (Array.isArray(source.products) ? source.products : []).map((product) => {
+      const { gst_percentage, ...rest } = product
+      return {
+        ...rest,
+        discount_type: product.discount_type === 'amount' ? 'amount' : 'percent',
+        discount_value: Math.max(0, Math.round(Number(product.discount_value) || 0)),
+      }
+    }),
     categories: Array.isArray(source.categories) ? source.categories : [],
     customers: stamp(source.customers).map((c) => ({
       ...c,
@@ -280,7 +282,6 @@ export const useAppStore = create((set, get) => ({
       purchase_price: payload.purchase_price,
       selling_price: payload.selling_price,
       mrp: payload.mrp,
-      gst_percentage: Number(payload.gst_percentage) || 0,
       stock: Number(payload.stock) || 0,
       min_stock: Number(payload.min_stock) || 0,
       expiry_date: payload.expiry_date || '',
@@ -401,7 +402,6 @@ export const useAppStore = create((set, get) => ({
           purchase_price: d.purchase_price,
           selling_price: d.selling_price,
           mrp: d.mrp,
-          gst_percentage: d.gst_percentage,
           stock: Number(d.stock),
           min_stock: d.min_stock,
           expiry_date: d.expiry_date,
@@ -431,7 +431,6 @@ export const useAppStore = create((set, get) => ({
         purchase_price: d.purchase_price,
         selling_price: d.selling_price,
         mrp: d.mrp,
-        gst_percentage: d.gst_percentage,
         stock: Number(d.stock),
         min_stock: d.min_stock,
         expiry_date: d.expiry_date,
@@ -506,7 +505,6 @@ export const useAppStore = create((set, get) => ({
       phone: String(payload.phone || '').trim(),
       area: String(payload.area || '').trim(),
       preferred_language: payload.preferred_language === 'ta' ? 'ta' : 'en',
-      gstin: String(payload.gstin || '').trim().toUpperCase(),
       email: String(payload.email || '').trim(),
       address: String(payload.address || '').trim(),
       company_id: payload.company_id || state.activeCompanyId,
@@ -522,7 +520,7 @@ export const useAppStore = create((set, get) => ({
     set({
       customers: state.customers.map((c) =>
         c.id === id
-          ? { ...c, ...patch, gstin: String(patch.gstin ?? c.gstin).toUpperCase(), updated_at: nowISO() }
+          ? { ...c, ...patch, updated_at: nowISO() }
           : c,
       ),
     })
@@ -546,7 +544,6 @@ export const useAppStore = create((set, get) => ({
       name: String(payload.name || '').trim(),
       contact_person: String(payload.contact_person || '').trim(),
       phone: String(payload.phone || '').trim(),
-      gstin: String(payload.gstin || '').trim().toUpperCase(),
       email: String(payload.email || '').trim(),
       address: String(payload.address || '').trim(),
       company_id: payload.company_id || state.activeCompanyId,
@@ -562,7 +559,7 @@ export const useAppStore = create((set, get) => ({
     set({
       suppliers: state.suppliers.map((s) =>
         s.id === id
-          ? { ...s, ...patch, gstin: String(patch.gstin ?? s.gstin).toUpperCase(), updated_at: nowISO() }
+          ? { ...s, ...patch, updated_at: nowISO() }
           : s,
       ),
     })
@@ -600,7 +597,6 @@ export const useAppStore = create((set, get) => ({
       tagline: String(payload.tagline || '').trim(),
       email: String(payload.email || '').trim(),
       phone: String(payload.phone || '').trim(),
-      gstin: String(payload.gstin || '').trim().toUpperCase(),
       address: String(payload.address || '').trim(),
       opening_cash: Math.max(0, Math.round(Number(payload.opening_cash) || 0)),
       opening_bank: Math.max(0, Math.round(Number(payload.opening_bank) || 0)),
@@ -622,7 +618,6 @@ export const useAppStore = create((set, get) => ({
             ...company,
             ...patch,
             name: String(patch.name ?? company.name).trim() || company.name,
-            gstin: String(patch.gstin ?? company.gstin).toUpperCase(),
             opening_cash:
               patch.opening_cash !== undefined
                 ? Math.max(0, Math.round(Number(patch.opening_cash) || 0))
@@ -692,7 +687,6 @@ export const useAppStore = create((set, get) => ({
         phone,
         area: String(contact.area || '').trim(),
         email: String(contact.email || '').trim(),
-        gstin: '',
         address: String(contact.address || '').trim(),
         company_id: state.activeCompanyId,
         opening_balance: 0,
@@ -824,8 +818,6 @@ export const useAppStore = create((set, get) => ({
       categoryId: source.category_id,
       date: nowISO(),
       items: source.items,
-      gstEnabled: source.gst_enabled,
-      gstRate: source.gst_rate,
       discount: source.discount,
       charges: source.charges,
       roundOff: Number(source.round_off) !== 0,
@@ -962,7 +954,6 @@ export const useAppStore = create((set, get) => ({
     const lineInputs = items.map((line) => ({
       price: Math.max(0, Math.round(Number(line.price) || 0)),
       qty: Number(line.qty) || 0,
-      gstRate: Number(line.gstRate) || 0,
       discountPct: 0,
     }))
     const totals = computeBillTotals(lineInputs)
@@ -983,13 +974,9 @@ export const useAppStore = create((set, get) => ({
         name: String(line.name || '').trim(),
         qty: Number(line.qty) || 0,
         price: lineInputs[index].price,
-        gst_rate: lineInputs[index].gstRate,
-        taxable: totals.lines[index].finalTaxable,
-        tax: totals.lines[index].finalTax,
         line_total: totals.lines[index].lineTotal,
       })),
       subtotal: totals.subtotal,
-      tax: totals.tax,
       total: totals.total,
       notes: String(payload.notes || '').trim(),
       from: String(payload.from || '').trim(),
@@ -1051,11 +1038,10 @@ export const useAppStore = create((set, get) => ({
         productId: it.productId,
         // buildSale reads prices and tax off the product row, so pin the values
         // agreed on the order instead of whatever the catalogue says today.
-        product: { ...product, selling_price: it.price, gst_percentage: it.gst_rate },
+        product: { ...product, selling_price: it.price },
         qty: it.qty,
         price: it.price,
         discountPct: 0,
-        gstRate: it.gst_rate,
       }
     })
     const res = get().recordSale({
@@ -1271,12 +1257,11 @@ export const useAppStore = create((set, get) => ({
         qty: Number(it.qty),
         price: it.price,
         purchase_price: it.price,
-        gstRate: it.gstRate,
       }))
       if (lines.some((l) => !(l.qty > 0) || !(l.purchase_price >= 0))) {
         throw new Error('Every line needs a quantity above zero and a valid price')
       }
-      const totals = computeBillTotals(lines, { inclusive: state.settings.priceIncludesTax })
+      const totals = computeBillTotals(lines)
       const date = payload.date ? new Date(payload.date) : new Date()
       const seq = (state.counters.purchase || 0) + 1
       let purchaseNo = `PUR-${date.getFullYear()}-${String(seq).padStart(4, '0')}`
@@ -1293,9 +1278,6 @@ export const useAppStore = create((set, get) => ({
         unit: l.unit,
         qty: l.qty,
         purchase_price: l.purchase_price,
-        gst_rate: l.gstRate,
-        taxable: totals.lines[i].finalTaxable,
-        tax: totals.lines[i].finalTax,
         line_total: totals.lines[i].lineTotal,
       }))
       const purchase = {
@@ -1307,7 +1289,6 @@ export const useAppStore = create((set, get) => ({
         date: date.toISOString(),
         items,
         subtotal: totals.subtotal,
-        tax: totals.tax,
         total: totals.total,
         notes: String(payload.notes || '').trim(),
         payment_status: payload.paymentStatus || 'paid',
@@ -1491,8 +1472,6 @@ function composeExpense(state, payload, existing = null) {
   if (!category) throw new Error('Choose an expense category')
   const totals = computeExpenseTotals({
     items: payload.items,
-    gstEnabled: payload.gstEnabled,
-    gstRate: payload.gstRate,
     discount: payload.discount,
     charges: payload.charges,
     roundOff: payload.roundOff,
@@ -1524,13 +1503,10 @@ function composeExpense(state, payload, existing = null) {
     date: date.toISOString(),
     items: usable.map((line) => ({ ...line })),
     sub_total: totals.subTotal,
-    tax_amount: totals.taxAmount,
     discount: totals.discount,
     charges: totals.charges,
     round_off: totals.roundOff,
     total: totals.total,
-    gst_enabled: totals.gstEnabled,
-    gst_rate: totals.gstRate,
     payment_type: payments[0]?.type_name || 'Cash',
     payments,
     notes: String(payload.notes || '').trim(),

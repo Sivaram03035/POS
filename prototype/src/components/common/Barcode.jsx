@@ -29,7 +29,7 @@ export default function Barcode({ value, height = 34, className = '', showValue 
         <span style={{ width: 2, background: color }} />
       </div>
       {showValue ? (
-        <span className="mt-1 font-mono text-[10px] tracking-[0.14em] text-slate-600">{text}</span>
+        <span className="mt-1 font-mono text-[10px] tracking-[0.14em] text-pos-text-secondary">{text}</span>
       ) : null}
     </div>
   )

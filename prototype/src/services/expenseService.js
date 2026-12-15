@@ -43,7 +43,7 @@ export function nextVoucherNumber(items, { field = 'voucher_no', prefix = 'EXP',
  *
  * @param {object} input
  *   items: [{ name, qty, rate }]  rate is paise per unit
- *   gstEnabled, gstRate, discount (paise), charges (paise), roundOff
+ *   discount (paise), charges (paise), roundOff
  */
 export function computeExpenseTotals(input = {}) {
   const items = Array.isArray(input.items) ? input.items : []
@@ -57,11 +57,9 @@ export function computeExpenseTotals(input = {}) {
 
   const subTotal = activeLines.reduce((sum, line) => sum + line.amount, 0)
   const totalQty = activeLines.reduce((sum, line) => sum + line.qty, 0)
-  const gstRate = input.gstEnabled ? Math.max(0, Number(input.gstRate) || 0) : 0
-  const taxAmount = Math.round((subTotal * gstRate) / 100)
-  const discount = Math.max(0, Math.min(subTotal + taxAmount, Math.round(Number(input.discount) || 0)))
+  const discount = Math.max(0, Math.min(subTotal, Math.round(Number(input.discount) || 0)))
   const charges = Math.max(0, Math.round(Number(input.charges) || 0))
-  const beforeRound = subTotal + taxAmount - discount + charges
+  const beforeRound = subTotal - discount + charges
   const roundOff = input.roundOff ? Math.round(beforeRound / 100) * 100 - beforeRound : 0
   const total = beforeRound + roundOff
 
@@ -70,9 +68,6 @@ export function computeExpenseTotals(input = {}) {
     activeLines,
     subTotal,
     totalQty,
-    gstEnabled: Boolean(input.gstEnabled),
-    gstRate,
-    taxAmount,
     discount,
     charges,
     roundOff,

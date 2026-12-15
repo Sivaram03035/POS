@@ -25,11 +25,11 @@ export default function Pagination({ page, totalPages, onChange, total, pageSize
   const to = total ? Math.min(total, page * pageSize) : 0
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
-      <p className="text-[11.5px] text-slate-500">
+      <p className="text-[11.5px] text-pos-text-secondary">
         {total ? (
           <>
-            {t('Showing', language)} <span className="font-semibold text-slate-700">{from}–{to}</span> {t('of', language)}{' '}
-            <span className="font-semibold text-slate-700">{total}</span> {t(label, language)}
+            {t('Showing', language)} <span className="font-semibold text-pos-text-secondary">{from}–{to}</span> {t('of', language)}{' '}
+            <span className="font-semibold text-pos-text-secondary">{total}</span> {t(label, language)}
           </>
         ) : null}
       </p>
@@ -45,7 +45,7 @@ export default function Pagination({ page, totalPages, onChange, total, pageSize
         </button>
         {pageWindow(page, totalPages).map((p, i) =>
           p === '…' ? (
-            <span key={`gap-${i}`} className="px-1 text-[12px] text-slate-400">
+            <span key={`gap-${i}`} className="px-1 text-[12px] text-pos-text-muted">
               …
             </span>
           ) : (
@@ -55,7 +55,7 @@ export default function Pagination({ page, totalPages, onChange, total, pageSize
               onClick={() => onChange(p)}
               className={cx(
                 'h-7 min-w-7 rounded-md px-1.5 text-[12px] font-semibold transition-colors',
-                p === page ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-100',
+                p === page ? 'bg-pos-primary text-white' : 'text-pos-text-secondary hover:bg-pos-surface-elevated',
               )}
             >
               {p}

@@ -17,7 +17,7 @@ import { useAppStore } from '../store/useAppStore.js';
 import { DOC_TYPE_OPTIONS, documentType } from '../config/docTypes.js';
 import { printDocument } from '../utils/print.js';
 import { inCompany } from '../services/expenseService.js';
-import { computeBillTotals } from '../utils/gst.js';
+import { computeBillTotals } from '../utils/billing.js';
 import { fmtINR, parseMoneyToPaise, rupeesInput } from '../utils/currency.js';
 import { dateKey, formatDate } from '../utils/date.js';
 import PageHeader from '../components/common/PageHeader.jsx';
@@ -54,7 +54,6 @@ function blankLine(product, saleSide) {
     unit: product.unit,
     qty: '1',
     price: rupeesInput(saleSide ? product.selling_price : product.purchase_price),
-    gstRate: product.gst_percentage
   };
 }
 
@@ -99,7 +98,6 @@ export default function Documents({ type = 'estimate' }) {
   const [pdfInclude, setPdfInclude] = useState({
     customer: true,
     items: true,
-    gst: true,
     payment: true,
     footer: true,
     prices: true
@@ -136,10 +134,8 @@ export default function Documents({ type = 'estimate' }) {
       lines.map((line) => ({
         price: parseMoneyToPaise(line.price),
         qty: Number(line.qty) || 0,
-        gstRate: line.gstRate,
         discountPct: 0
       })),
-      { inclusive: false }
     ),
     [lines]
   );
@@ -195,7 +191,6 @@ export default function Documents({ type = 'estimate' }) {
         name: line.name,
         qty: Number(line.qty) || 0,
         price: parseMoneyToPaise(line.price),
-        gstRate: line.gstRate
       }))
     });
     if (!result.ok) {
@@ -338,8 +333,8 @@ export default function Documents({ type = 'estimate' }) {
       </div>
 
       <div className="mt-5 card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <p className="text-[12.5px] font-semibold text-slate-700">{t(config.short)}{' '}{t("register")}</p>
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
+          <p className="text-[12.5px] font-semibold text-pos-text-secondary">{t(config.short)}{' '}{t("register")}</p>
           <div className="ml-auto">
             <SearchInput value={query} onChange={setQuery} placeholder={`Search ${t(config.short)}…`} className="w-full sm:w-64" />
           </div>
@@ -351,17 +346,17 @@ export default function Documents({ type = 'estimate' }) {
             header: 'Number',
             cell: (doc) =>
             <div>
-                  <p className="font-mono text-[12px] font-semibold text-slate-900">{doc.doc_no}</p>
-                  <p className="text-[10.5px] text-slate-400">{formatDate(doc.date)}</p>
+                  <p className="font-mono text-[12px] font-semibold text-pos-text-main">{doc.doc_no}</p>
+                  <p className="text-[10.5px] text-pos-text-muted">{formatDate(doc.date)}</p>
                 </div>
 
           },
-          { key: 'party', header: config.party === 'customer' ? 'Customer' : 'Supplier', cell: (doc) => <span className="text-[12.5px] text-slate-700">{doc.party_name}</span> },
+          { key: 'party', header: config.party === 'customer' ? 'Customer' : 'Supplier', cell: (doc) => <span className="text-[12.5px] text-pos-text-secondary">{doc.party_name}</span> },
           {
             key: 'items',
             header: 'Items',
             cell: (doc) =>
-            <span className="text-[12px] text-slate-500">
+            <span className="text-[12px] text-pos-text-secondary">
                   {(doc.items || []).length}{' '}{t((doc.items || []).length === 1 ? 'line' : 'lines')} ·{' '}
                   {(doc.items || []).reduce((n, item) => n + (Number(item.qty) || 0), 0)}{' '}{t("qty")}</span>
 
@@ -371,7 +366,7 @@ export default function Documents({ type = 'estimate' }) {
             header: 'Status',
             cell: (doc) => <Badge tone={STATUS[doc.status]?.tone || 'neutral'}>{STATUS[doc.status]?.label || doc.status}</Badge>
           },
-          { key: 'total', header: 'Total', align: 'right', cell: (doc) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(doc.total)}</span> },
+          { key: 'total', header: 'Total', align: 'right', cell: (doc) => <span className="num text-[12.5px] font-semibold text-pos-text-main">{fmtINR(doc.total)}</span> },
           {
             key: 'actions',
             header: '',
@@ -387,7 +382,7 @@ export default function Documents({ type = 'estimate' }) {
                   <button
                 type="button"
                 onClick={() => setDeleting(doc)}
-                className="btn-icon h-7 w-7 hover:!bg-rose-50 hover:!text-rose-600"
+                className="btn-icon h-7 w-7 hover:!bg-pos-danger-bg hover:!text-pos-danger"
                 aria-label={t('Delete {name}').replace('{name}', doc.doc_no)}
               >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -466,7 +461,7 @@ export default function Documents({ type = 'estimate' }) {
             </Select>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-line">
+          <div className="overflow-x-auto rounded-lg border border-pos-border">
             <table className="table-shell">
               <thead>
                 <tr>
@@ -480,12 +475,12 @@ export default function Documents({ type = 'estimate' }) {
               <tbody>
                 {lines.length === 0 ?
                 <tr>
-                    <td colSpan={5} className="!border-0 px-3 py-6 text-center text-[12px] text-slate-400">{t("Pick a product to add the first line.")}</td>
+                    <td colSpan={5} className="!border-0 px-3 py-6 text-center text-[12px] text-pos-text-muted">{t("Pick a product to add the first line.")}</td>
                   </tr> :
 
                 lines.map((line) =>
                 <tr key={line.key}>
-                      <td className="text-[12.5px] text-slate-700">{productName(line, language, products)}</td>
+                      <td className="text-[12.5px] text-pos-text-secondary">{productName(line, language, products)}</td>
                       <td>
                         <input
                       className="input !py-1.5 text-right text-[12px]"
@@ -523,10 +518,10 @@ export default function Documents({ type = 'estimate' }) {
               </tbody>
               <tfoot>
                 <tr>
-                  <td colSpan={3} className="text-right text-[12px] font-semibold text-slate-600">{t("Subtotal / GST / Total")}</td>
-                  <td className="num text-right text-[11.5px] text-slate-600">
-                    {fmtINR(lineTotals.subtotal)} / {fmtINR(lineTotals.tax)} /{' '}
-                    <span className="text-[12.5px] font-semibold text-slate-900">{fmtINR(lineTotals.total)}</span>
+                  <td colSpan={3} className="text-right text-[12px] font-semibold text-pos-text-secondary">{t("Subtotal / Total")}</td>
+                  <td className="num text-right text-[11.5px] text-pos-text-secondary">
+                    {fmtINR(lineTotals.subtotal)} /{' '}
+                    <span className="text-[12.5px] font-semibold text-pos-text-main">{fmtINR(lineTotals.total)}</span>
                   </td>
                   <td />
                 </tr>
@@ -543,7 +538,7 @@ export default function Documents({ type = 'estimate' }) {
           />
 
           {error ?
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{error}</p> :
+          <p className="rounded-lg border border-pos-danger bg-pos-danger-bg px-3 py-2 text-[12px] font-medium text-pos-danger">{error}</p> :
           null}
         </div>
       </Modal>
@@ -610,22 +605,22 @@ export default function Documents({ type = 'estimate' }) {
             null}
             </div>
             {error ?
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{error}</p> :
+          <p className="rounded-lg border border-pos-danger bg-pos-danger-bg px-3 py-2 text-[12px] font-medium text-pos-danger">{error}</p> :
           null}
             {detail.type === 'challan' && (detail.to || detail.from) ?
-          <div className="grid gap-3 rounded-lg border border-line bg-slate-50/60 p-3 sm:grid-cols-2">
+          <div className="grid gap-3 rounded-lg border border-pos-border bg-pos-surface-elevated/60 p-3 sm:grid-cols-2">
                 <div>
-                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">{t("To")}</p>
-                  <p className="whitespace-pre-line text-[12px] leading-relaxed text-slate-700">{detail.to || '—'}</p>
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-pos-text-secondary">{t("To")}</p>
+                  <p className="whitespace-pre-line text-[12px] leading-relaxed text-pos-text-secondary">{detail.to || '—'}</p>
                 </div>
                 <div>
-                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">{t("From")}</p>
-                  <p className="whitespace-pre-line text-[12px] leading-relaxed text-slate-700">{detail.from || '—'}</p>
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wide text-pos-text-secondary">{t("From")}</p>
+                  <p className="whitespace-pre-line text-[12px] leading-relaxed text-pos-text-secondary">{detail.from || '—'}</p>
                 </div>
               </div> :
           null}
             <PdfIncludeOptions options={pdfInclude} onChange={setPdfInclude} showPrices />
-            <div className="overflow-hidden rounded-lg border border-line">
+            <div className="overflow-hidden rounded-lg border border-pos-border">
               <table className="table-shell">
                 <thead>
                   <tr>
@@ -639,10 +634,9 @@ export default function Documents({ type = 'estimate' }) {
                 <tbody>
                   {detail.items.map((item, index) =>
                 <tr key={`${item.name}-${index}`}>
-                      <td className="text-[12.5px] text-slate-700">{productName(item, language, products)}</td>
+                      <td className="text-[12.5px] text-pos-text-secondary">{productName(item, language, products)}</td>
                       <td className="num text-right text-[12px]">{item.qty + (item.unit ? ` ${t(item.unit)}` : '')}</td>
                       <td className="num text-right text-[12px]">{fmtINR(item.price)}</td>
-                      <td className="num text-right text-[12px]">{fmtINR(item.tax)}</td>
                       <td className="num text-right text-[12.5px] font-semibold">{fmtINR(item.line_total)}</td>
                     </tr>
                 )}
@@ -650,20 +644,16 @@ export default function Documents({ type = 'estimate' }) {
               </table>
             </div>
             <div className="ml-auto w-64 space-y-1 text-[12.5px]">
-              <div className="flex justify-between text-slate-600">
+              <div className="flex justify-between text-pos-text-secondary">
                 <span>{t("Subtotal")}</span>
                 <span className="num">{fmtINR(detail.subtotal)}</span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>{t("GST")}</span>
-                <span className="num">{fmtINR(detail.tax)}</span>
-              </div>
-              <div className="flex justify-between border-t border-line pt-1 text-[14px] font-semibold text-slate-900">
+              <div className="flex justify-between border-t border-pos-border pt-1 text-[14px] font-semibold text-pos-text-main">
                 <span>{t("Total")}</span>
                 <span className="num">{fmtINR(detail.total)}</span>
               </div>
             </div>
-            {detail.notes ? <p className="text-[12px] text-slate-500">{detail.notes}</p> : null}
+            {detail.notes ? <p className="text-[12px] text-pos-text-secondary">{detail.notes}</p> : null}
           </div> :
         null}
       </Modal>
@@ -679,9 +669,9 @@ export default function Documents({ type = 'estimate' }) {
 
       <PrintSheet active={Boolean(printing)}>
         {printing && type === 'challan' ?
-        <div className="sheet mx-auto max-w-[186mm] bg-white p-8 text-slate-900">
+        <div className="sheet mx-auto max-w-[186mm] bg-pos-surface p-8 text-pos-text-main">
             {/* Header follows the shop's delivery-order template: logo + store block first. */}
-            <div className="flex items-start gap-4 border-b border-slate-300 pb-3">
+            <div className="flex items-start gap-4 border-b border-pos-border pb-3">
               {settings.storeLogo ?
             <img
               src={settings.storeLogo}
@@ -690,10 +680,10 @@ export default function Documents({ type = 'estimate' }) {
             null}
               <div className="min-w-0">
                 <p className="text-[20px] font-semibold leading-tight">{activeCompany?.name || settings.storeName}</p>
-                <p className="whitespace-pre-line text-[11.5px] leading-snug text-slate-600">
+                <p className="whitespace-pre-line text-[11.5px] leading-snug text-pos-text-secondary">
                   {activeCompany?.address || settings.address}
                 </p>
-                <p className="text-[11.5px] text-slate-600">{activeCompany?.phone || settings.phone}</p>
+                <p className="text-[11.5px] text-pos-text-secondary">{activeCompany?.phone || settings.phone}</p>
               </div>
               <div className="ml-auto shrink-0 text-right">
                 <p className="font-mono text-[11.5px] font-semibold">{printing.doc_no}</p>
@@ -712,11 +702,11 @@ export default function Documents({ type = 'estimate' }) {
 
             <div className="mt-3 space-y-3 text-[12px]">
               <div>
-                <p className="font-semibold text-slate-600">{t("To")}:</p>
+                <p className="font-semibold text-pos-text-secondary">{t("To")}:</p>
                 <p className="whitespace-pre-line leading-relaxed">{printing.to || '—'}</p>
               </div>
               <div>
-                <p className="font-semibold text-slate-600">{t("From")}:</p>
+                <p className="font-semibold text-pos-text-secondary">{t("From")}:</p>
                 <p className="whitespace-pre-line leading-relaxed">
                   {printing.from || activeCompany?.address || settings.address || '—'}
                 </p>
@@ -726,7 +716,7 @@ export default function Documents({ type = 'estimate' }) {
             {printOptions.items !== false && (
               <table className="mt-5 w-full text-[11.5px]">
                 <thead>
-                  <tr className="border-b border-slate-300 text-left">
+                  <tr className="border-b border-pos-border text-left">
                     <th className="py-1.5">{t("Item")}</th>
                     <th className="w-20 py-1.5 text-right">{t("Qty")}</th>
                   </tr>
@@ -745,19 +735,19 @@ export default function Documents({ type = 'estimate' }) {
             {/* The delivery order only carries the order value — no rate, GST or
                 subtotal breakdown ever prints on this document. */}
             {printOptions.prices !== false && (
-              <div className="mt-4 flex justify-end gap-3 border-t border-slate-300 pt-2 text-[13px] font-semibold">
+              <div className="mt-4 flex justify-end gap-3 border-t border-pos-border pt-2 text-[13px] font-semibold">
                 <span>{t("Total")}</span>
                 <span className="num">{fmtINR(printing.total)}</span>
               </div>
             )}
 
             {printOptions.footer !== false && printing.notes ?
-          <p className="mt-5 whitespace-pre-line text-[10.5px] text-slate-500">{printing.notes}</p> :
+          <p className="mt-5 whitespace-pre-line text-[10.5px] text-pos-text-secondary">{printing.notes}</p> :
           null}
           </div> :
         printing ?
-        <div className="sheet mx-auto max-w-[186mm] bg-white p-8 text-slate-900">
-            <div className="flex items-start justify-between border-b border-slate-300 pb-4">
+        <div className="sheet mx-auto max-w-[186mm] bg-pos-surface p-8 text-pos-text-main">
+            <div className="flex items-start justify-between border-b border-pos-border pb-4">
               <div className="flex items-start gap-3">
                 {settings.storeLogo ?
               <img
@@ -767,8 +757,8 @@ export default function Documents({ type = 'estimate' }) {
               null}
                 <div>
                   <p className="text-[18px] font-semibold">{activeCompany?.name || 'Business'}</p>
-                  <p className="text-[11.5px] text-slate-600">{activeCompany?.address}</p>
-                  <p className="text-[11.5px] text-slate-600">{activeCompany?.phone}</p>
+                  <p className="text-[11.5px] text-pos-text-secondary">{activeCompany?.address}</p>
+                  <p className="text-[11.5px] text-pos-text-secondary">{activeCompany?.phone}</p>
                 </div>
               </div>
               <div className="text-right">
@@ -786,7 +776,7 @@ export default function Documents({ type = 'estimate' }) {
             {printOptions.items !== false && (
               <table className="mt-3 w-full text-[11.5px]">
                 <thead>
-                  <tr className="border-b border-slate-300 text-left">
+                  <tr className="border-b border-pos-border text-left">
                     <th className="py-1.5">{t("Item")}</th>
                     <th className="py-1.5 text-right">{t("Qty")}</th>
                     {printOptions.prices !== false && (
@@ -819,17 +809,13 @@ export default function Documents({ type = 'estimate' }) {
                   <span>{t("Subtotal")}</span>
                   <span>{fmtINR(printing.subtotal)}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>{t("GST")}</span>
-                  <span>{fmtINR(printing.tax)}</span>
-                </div>
-                <div className="flex justify-between border-t border-slate-300 pt-1 text-[13px] font-semibold">
+                <div className="flex justify-between border-t border-pos-border pt-1 text-[13px] font-semibold">
                   <span>{t("Total")}</span>
                   <span>{fmtINR(printing.total)}</span>
                 </div>
               </div>
             )}
-            {printOptions.footer !== false && printing.notes ? <p className="mt-4 text-[10.5px] text-slate-500">{printing.notes}</p> : null}
+            {printOptions.footer !== false && printing.notes ? <p className="mt-4 text-[10.5px] text-pos-text-secondary">{printing.notes}</p> : null}
           </div> :
         null}
       </PrintSheet>
@@ -871,9 +857,9 @@ export default function Documents({ type = 'estimate' }) {
             placeholder={t("Delivery address…")}
           />
           {error ?
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{error}</p> :
+          <p className="rounded-lg border border-pos-danger bg-pos-danger-bg px-3 py-2 text-[12px] font-medium text-pos-danger">{error}</p> :
           null}
-          <p className="text-[11px] text-slate-500">{t("Line breaks are kept on the printed delivery order.")}</p>
+          <p className="text-[11px] text-pos-text-secondary">{t("Line breaks are kept on the printed delivery order.")}</p>
         </div>
       </Modal>
       )}

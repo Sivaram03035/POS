@@ -19,8 +19,8 @@ export default function PdfIncludeOptions({ options, onChange, className = '', t
   const allOptions = [...baseOptions, ...priceOption]
 
   return (
-    <div className={cx('rounded-lg border border-line bg-slate-50/60 px-3 py-2', className)}>
-      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">{t(title)}</p>
+    <div className={cx('rounded-lg border border-pos-border bg-pos-surface-elevated/60 px-3 py-2', className)}>
+      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-pos-text-secondary">{t(title)}</p>
       <div className="flex flex-wrap gap-1.5">
         {allOptions.map((option) => {
           const on = options[option.key] !== false
@@ -33,11 +33,11 @@ export default function PdfIncludeOptions({ options, onChange, className = '', t
               className={cx(
                 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-medium transition-colors',
                 on
-                  ? 'border-brand-700 bg-brand-700 text-white'
-                  : 'border-line bg-white text-slate-500 hover:bg-slate-50',
+                  ? 'border-pos-primary bg-pos-primary text-white'
+                  : 'border-pos-border bg-pos-surface text-pos-text-secondary hover:bg-pos-surface-elevated',
               )}
             >
-              <span className={cx('h-1.5 w-1.5 rounded-full', on ? 'bg-white' : 'bg-slate-300')} />
+              <span className={cx('h-1.5 w-1.5 rounded-full', on ? 'bg-pos-surface' : 'bg-pos-border')} />
               {t(option.label)}
             </button>
           )

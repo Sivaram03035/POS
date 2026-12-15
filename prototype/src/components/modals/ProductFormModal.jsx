@@ -167,7 +167,7 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
       }
     >
       <form onSubmit={submit} className="space-y-4">
-        {errors._ ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-700">{errors._}</p> : null}
+        {errors._ ? <p className="rounded-lg bg-pos-danger-bg px-3 py-2 text-[12px] text-pos-danger">{errors._}</p> : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Input
@@ -208,7 +208,7 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
             placeholder={t("Generated from product name")}
           />
           <div>
-            <label className="label" htmlFor="barcode-input">{t("Barcode")}{' '}<span className="font-normal text-slate-400">{t("(optional)")}</span>
+            <label className="label" htmlFor="barcode-input">{t("Barcode")}{' '}<span className="font-normal text-pos-text-muted">{t("(optional)")}</span>
             </label>
             <div className="flex gap-1.5">
               <input
@@ -246,16 +246,16 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
           </Select>
         </div>
 
-        <div className="rounded-lg border border-line bg-slate-50/60 p-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-slate-500">{t("Pricing (₹)")}</p>
+        <div className="rounded-lg border border-pos-border bg-pos-surface-elevated/60 p-3">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.07em] text-pos-text-secondary">{t("Pricing (₹)")}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <Input label={t("Purchase price")} required type="number" min="0" step="0.01" value={form.purchase_price} onChange={set('purchase_price')} error={errors.purchase_price} />
             <Input label={t("Selling price")} required type="number" min="0" step="0.01" value={form.selling_price} onChange={set('selling_price')} error={errors.selling_price} />
             <Input label={t("MRP")} type="number" min="0" step="0.01" value={form.mrp} onChange={set('mrp')} error={errors.mrp} hint={t("Optional — defaults to the selling price")} />
           </div>
-          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Sparkles className="h-3 w-3 text-gold-500" />{t("Margin")}{' '}{margin}% · {fmtINR(Math.max(0, selling - purchase))}{' '}{t("profit per unit")}</p>
-          <div className="mt-3 grid gap-3 border-t border-line/70 pt-3 sm:grid-cols-[160px_minmax(0,1fr)]">
+          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-pos-text-secondary">
+            <Sparkles className="h-3 w-3 text-pos-warning" />{t("Margin")}{' '}{margin}% · {fmtINR(Math.max(0, selling - purchase))}{' '}{t("profit per unit")}</p>
+          <div className="mt-3 grid gap-3 border-t border-pos-border/70 pt-3 sm:grid-cols-[160px_minmax(0,1fr)]">
             <Select
               label={t("Default item discount")}
               value={form.discount_type}

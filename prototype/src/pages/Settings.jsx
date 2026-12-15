@@ -67,7 +67,7 @@ function Toggle({ checked, onChange, label, description, disabled = false }) {
 
   return (
     <div
-      className={cx('flex items-start gap-3 rounded-lg border border-line px-3 py-2.5', disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-slate-50/70')}
+      className={cx('flex items-start gap-3 rounded-lg border border-pos-border px-3 py-2.5', disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-pos-surface-elevated/70')}
       onClick={handleClick}
       role="switch"
       aria-checked={checked}
@@ -81,19 +81,19 @@ function Toggle({ checked, onChange, label, description, disabled = false }) {
         aria-hidden="true"
         className={cx(
           'relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors',
-          checked ? 'bg-brand-700' : 'bg-slate-300',
+          checked ? 'bg-pos-primary' : 'bg-pos-border',
         )}
       >
         <span
           className={cx(
-            'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform',
+            'absolute top-0.5 h-4 w-4 rounded-full bg-pos-surface shadow-sm transition-transform',
             checked ? 'translate-x-[18px]' : 'translate-x-0.5',
           )}
         />
       </button>
       <span className="min-w-0">
-        <span className="block text-[12.5px] font-semibold text-slate-800">{label}</span>
-        {description ? <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">{description}</span> : null}
+        <span className="block text-[12.5px] font-semibold text-pos-text-main">{label}</span>
+        {description ? <span className="mt-0.5 block text-[11px] leading-snug text-pos-text-secondary">{description}</span> : null}
       </span>
     </div>
   )
@@ -255,13 +255,13 @@ export default function Settings() {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           <section className="card overflow-hidden">
-            <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+            <div className="flex items-center gap-2.5 border-b border-pos-border px-4 py-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pos-primary-light text-pos-primary">
                 <Store className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">{t("Store profile")}</h2>
-                <p className="text-[11.5px] text-slate-500">{t("Printed on every 80mm receipt and A4 invoice.")}</p>
+                <h2 className="text-[14px] font-semibold text-pos-text-main">{t("Store profile")}</h2>
+                <p className="text-[11.5px] text-pos-text-secondary">{t("Printed on every 80mm receipt and A4 invoice.")}</p>
               </div>
             </div>
             <div className="grid gap-3 px-4 py-4 sm:grid-cols-2">
@@ -274,7 +274,7 @@ export default function Settings() {
                 placeholder={t("Aaliya Traders")}
               />
               <div className="sm:col-span-2">
-                <label className="block text-[12px] font-semibold text-slate-700 mb-1">{t("Store logo")}</label>
+                <label className="block text-[12px] font-semibold text-pos-text-secondary mb-1">{t("Store logo")}</label>
                 <div className="flex items-center gap-3">
                   <input
                     type="file"
@@ -285,7 +285,7 @@ export default function Settings() {
                   <button
                     type="button"
                     onClick={() => document.querySelector('input[type="file"][accept*="image"]').click()}
-                    className="flex items-center gap-2 rounded-lg border border-dashed border-line px-4 py-3 text-[12px] font-medium text-slate-500 hover:border-brand-300 hover:text-brand-700 transition-colors"
+                    className="flex items-center gap-2 rounded-lg border border-dashed border-pos-border px-4 py-3 text-[12px] font-medium text-pos-text-secondary hover:border-pos-primary-light hover:text-pos-primary transition-colors"
                   >
                     <Upload className="h-4 w-4" />
                     {t("Upload logo")}
@@ -295,7 +295,7 @@ export default function Settings() {
                       <img
                         src={logoPreview}
                         alt="Store logo"
-                        className="h-12 w-12 rounded-lg border border-line bg-white object-contain"
+                        className="h-12 w-12 rounded-lg border border-pos-border bg-pos-surface object-contain"
                       />
                       <button
                         type="button"
@@ -304,7 +304,7 @@ export default function Settings() {
                           setForm((f) => ({ ...f, storeLogo: '' }))
                           setDirty(true)
                         }}
-                        className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-[10px]"
+                        className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-pos-danger-bg text-pos-danger flex items-center justify-center text-[10px]"
                         aria-label={t("Remove logo")}
                       >
                         <X className="h-2.5 w-2.5" />
@@ -312,7 +312,7 @@ export default function Settings() {
                     </div>
                   ) : null}
                 </div>
-                <p className="mt-1 text-[10.5px] text-slate-500">{t("PNG, JPG, WebP or SVG. Max 500 KB. Shown on invoices, bills and the sidebar.")}</p>
+                <p className="mt-1 text-[10.5px] text-pos-text-secondary">{t("PNG, JPG, WebP or SVG. Max 500 KB. Shown on invoices, bills and the sidebar.")}</p>
               </div>
               <Input
                 label={t("Tagline")}
@@ -370,13 +370,13 @@ export default function Settings() {
           </section>
 
           <section className="card overflow-hidden">
-            <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+            <div className="flex items-center gap-2.5 border-b border-pos-border px-4 py-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pos-primary-light text-pos-primary">
                 <ReceiptText className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">{t("Invoice")}</h2>
-                <p className="text-[11.5px] text-slate-500">{t("Invoice numbering and receipt format.")}</p>
+                <h2 className="text-[14px] font-semibold text-pos-text-main">{t("Invoice")}</h2>
+                <p className="text-[11.5px] text-pos-text-secondary">{t("Invoice numbering and receipt format.")}</p>
               </div>
             </div>
             <div className="space-y-3 px-4 py-4">
@@ -399,9 +399,9 @@ export default function Settings() {
                   className="num"
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-line bg-slate-50/60 px-3 py-2 text-[11.5px] text-slate-500">
-                <Printer className="h-3.5 w-3.5 text-slate-400" />{t("Next bill will be numbered")}<span className="font-mono text-[12px] font-semibold text-slate-800">{previewNo}</span>
-                <span className="text-slate-400">·</span>
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-pos-border bg-pos-surface-elevated/60 px-3 py-2 text-[11.5px] text-pos-text-secondary">
+                <Printer className="h-3.5 w-3.5 text-pos-text-muted" />{t("Next bill will be numbered")}<span className="font-mono text-[12px] font-semibold text-pos-text-main">{previewNo}</span>
+                <span className="text-pos-text-muted">·</span>
                 <span>{form.receiptWidth}{t("mm receipt")}</span>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -416,13 +416,13 @@ export default function Settings() {
           </section>
 
           <section className="card overflow-hidden">
-            <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+            <div className="flex items-center gap-2.5 border-b border-pos-border px-4 py-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pos-warning-bg text-pos-warning">
                 <AlertTriangle className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">{t("Inventory alerts")}</h2>
-                <p className="text-[11.5px] text-slate-500">{t("When a product should appear on the reorder list.")}</p>
+                <h2 className="text-[14px] font-semibold text-pos-text-main">{t("Inventory alerts")}</h2>
+                <p className="text-[11.5px] text-pos-text-secondary">{t("When a product should appear on the reorder list.")}</p>
               </div>
             </div>
             <div className="grid gap-3 px-4 py-4 sm:grid-cols-2">
@@ -436,37 +436,37 @@ export default function Settings() {
                 className="num"
                 hint={t("Applies to products whose own minimum stock is not set higher.")}
               />
-              <div className="rounded-lg border border-line bg-slate-50/60 px-3 py-2">
-                <p className="text-[11px] font-medium text-slate-500">{t("Unit names available on products")}</p>
-                <p className="mt-1 text-[11.5px] text-slate-700">{UNITS.map((u) => t(u)).join(' · ')}</p>
+              <div className="rounded-lg border border-pos-border bg-pos-surface-elevated/60 px-3 py-2">
+                <p className="text-[11px] font-medium text-pos-text-secondary">{t("Unit names available on products")}</p>
+                <p className="mt-1 text-[11.5px] text-pos-text-secondary">{UNITS.map((u) => t(u)).join(' · ')}</p>
               </div>
             </div>
           </section>
 
           <section className="card overflow-hidden">
-            <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
+            <div className="flex items-center gap-2.5 border-b border-pos-border px-4 py-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pos-danger-bg text-pos-danger">
                 <Database className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">{t("Backup & data")}</h2>
-                <p className="text-[11.5px] text-slate-500">{t("Everything lives in this browser. Keep a JSON backup before big changes.")}</p>
+                <h2 className="text-[14px] font-semibold text-pos-text-main">{t("Backup & data")}</h2>
+                <p className="text-[11.5px] text-pos-text-secondary">{t("Everything lives in this browser. Keep a JSON backup before big changes.")}</p>
               </div>
             </div>
-            <div className="divide-y divide-line/70">
+            <div className="divide-y divide-pos-border/70">
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <Download className="h-4 w-4 shrink-0 text-slate-400" />
+                <Download className="h-4 w-4 shrink-0 text-pos-text-muted" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-slate-800">{t("Download a full backup")}</p>
-                  <p className="text-[11px] text-slate-500">{t("Products, sales, returns, purchases, customers and settings as one JSON file.")}</p>
+                  <p className="text-[12.5px] font-semibold text-pos-text-main">{t("Download a full backup")}</p>
+                  <p className="text-[11px] text-pos-text-secondary">{t("Products, sales, returns, purchases, customers and settings as one JSON file.")}</p>
                 </div>
                 <Button variant="secondary" size="sm" onClick={onDownloadBackup}>{t("Download")}</Button>
               </div>
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <Upload className="h-4 w-4 shrink-0 text-slate-400" />
+                <Upload className="h-4 w-4 shrink-0 text-pos-text-muted" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-slate-800">{t("Restore from backup")}</p>
-                  <p className="text-[11px] text-slate-500">{t("Replaces the current store with the contents of the file you choose.")}</p>
+                  <p className="text-[12.5px] font-semibold text-pos-text-main">{t("Restore from backup")}</p>
+                  <p className="text-[11px] text-pos-text-secondary">{t("Replaces the current store with the contents of the file you choose.")}</p>
                 </div>
                 <Button variant="secondary" size="sm" loading={restoring} onClick={() => restoreRef.current?.click()}>{t("Choose file")}</Button>
                 <input
@@ -478,18 +478,18 @@ export default function Settings() {
                 />
               </div>
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <RotateCcw className="h-4 w-4 shrink-0 text-slate-400" />
+                <RotateCcw className="h-4 w-4 shrink-0 text-pos-text-muted" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-slate-800">{t("Reset to sample data")}</p>
-                  <p className="text-[11px] text-slate-500">{t("Clears this browser's store and reloads the latest bundled sample products, customers and bills.")}</p>
+                  <p className="text-[12.5px] font-semibold text-pos-text-main">{t("Reset to sample data")}</p>
+                  <p className="text-[11px] text-pos-text-secondary">{t("Clears this browser's store and reloads the latest bundled sample products, customers and bills.")}</p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)}>{t("Reset sample data")}</Button>
               </div>
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <Trash2 className="h-4 w-4 shrink-0 text-rose-400" />
+                <Trash2 className="h-4 w-4 shrink-0 text-pos-text-muted" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-rose-700">{t("Clear all data")}</p>
-                  <p className="text-[11px] text-slate-500">{t("Empties the browser store for a real trading start. Download a backup first.")}</p>
+                  <p className="text-[12.5px] font-semibold text-pos-danger">{t("Clear all data")}</p>
+                  <p className="text-[11px] text-pos-text-secondary">{t("Empties the browser store for a real trading start. Download a backup first.")}</p>
                 </div>
                 <Button variant="danger" size="sm" onClick={() => setClearOpen(true)}>{t("Clear data")}</Button>
               </div>
@@ -499,32 +499,32 @@ export default function Settings() {
 
         <div className="space-y-4">
           <section className="card overflow-hidden">
-            <div className="border-b border-line px-4 py-3">
-              <h2 className="flex items-center gap-2 text-[14px] font-semibold text-slate-900">
-                <HardDrive className="h-4 w-4 text-brand-700" />{' '}{t("Browser storage")}</h2>
-              <p className="text-[11.5px] text-slate-500">{t("Store data is saved locally in this browser.")}</p>
+            <div className="border-b border-pos-border px-4 py-3">
+              <h2 className="flex items-center gap-2 text-[14px] font-semibold text-pos-text-main">
+                <HardDrive className="h-4 w-4 text-pos-primary" />{' '}{t("Browser storage")}</h2>
+              <p className="text-[11.5px] text-pos-text-secondary">{t("Store data is saved locally in this browser.")}</p>
             </div>
             <div className="px-4 py-3">
               <div className="flex items-baseline justify-between">
-                <span className="num text-[20px] font-semibold text-slate-900">{storage.kb}{' '}{t("KB")}</span>
-                <span className="text-[11px] text-slate-400">{t("of ~")}{storage.approxLimitMb}{' '}{t("MB")}</span>
+                <span className="num text-[20px] font-semibold text-pos-text-main">{storage.kb}{' '}{t("KB")}</span>
+                <span className="text-[11px] text-pos-text-muted">{t("of ~")}{storage.approxLimitMb}{' '}{t("MB")}</span>
               </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-pos-border">
                 <div
-                  className={cx('h-full rounded-full', storage.percent > 80 ? 'bg-rose-500' : storage.percent > 55 ? 'bg-amber-500' : 'bg-brand-600')}
+                  className={cx('h-full rounded-full', storage.percent > 80 ? 'bg-pos-danger' : storage.percent > 55 ? 'bg-pos-warning' : 'bg-pos-primary-hover')}
                   style={{ width: `${Math.max(2, storage.percent)}%` }}
                 />
               </div>
-              <p className="mt-1.5 text-[10.5px] text-slate-400">
+              <p className="mt-1.5 text-[10.5px] text-pos-text-muted">
                 {storage.percent}{t("% used · Last saved")}{' '}{settings.updated_at ? formatDateTime(settings.updated_at) : '—'}
               </p>
 
-              <dl className="mt-3 space-y-1.5 border-t border-line pt-3 text-[11.5px]">
+              <dl className="mt-3 space-y-1.5 border-t border-pos-border pt-3 text-[11.5px]">
                 {counts.map(([label, value, Icon]) => (
                   <div key={label} className="flex items-center gap-2">
-                    <Icon className="h-3 w-3 text-slate-400" />
-                    <dt className="flex-1 text-slate-500">{t(label)}</dt>
-                    <dd className="num font-semibold text-slate-800">{fmtQty(value)}</dd>
+                    <Icon className="h-3 w-3 text-pos-text-muted" />
+                    <dt className="flex-1 text-pos-text-secondary">{t(label)}</dt>
+                    <dd className="num font-semibold text-pos-text-main">{fmtQty(value)}</dd>
                   </div>
                 ))}
               </dl>
@@ -532,22 +532,22 @@ export default function Settings() {
           </section>
 
           <section className="card p-4">
-            <h3 className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-800">
-              <ShieldCheck className="h-3.5 w-3.5 text-brand-700" />{' '}{t("Privacy")}</h3>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">{t("No server, no account, no upload. Products, bills and customer details never leave this machine — they are stored in this browser profile only.")}</p>
-            <ul className="mt-2 space-y-1 text-[11px] text-slate-500">
+            <h3 className="flex items-center gap-2 text-[12.5px] font-semibold text-pos-text-main">
+              <ShieldCheck className="h-3.5 w-3.5 text-pos-primary" />{' '}{t("Privacy")}</h3>
+            <p className="mt-1.5 text-[11.5px] leading-relaxed text-pos-text-secondary">{t("No server, no account, no upload. Products, bills and customer details never leave this machine — they are stored in this browser profile only.")}</p>
+            <ul className="mt-2 space-y-1 text-[11px] text-pos-text-secondary">
               <li className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" />{' '}{t("Works fully offline.")}</li>
+                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Works fully offline.")}</li>
               <li className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" />{' '}{t("Export Excel and JSON backups any time.")}</li>
+                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Export Excel and JSON backups any time.")}</li>
               <li className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-brand-600" />{' '}{t("Clearing browser data erases the store — back up first.")}</li>
+                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Clearing browser data erases the store — back up first.")}</li>
             </ul>
           </section>
 
-          <section className="card border-gold-200 bg-gold-50/50 p-4">
-            <h3 className="text-[12.5px] font-semibold text-gold-800">{t("Need a real database?")}</h3>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-gold-800/80">{t("This prototype is deliberately frontend-only. The same screens map one-to-one onto the FastAPI + PostgreSQL stack recorded in")}{' '}<span className="font-mono text-[10.5px]">{t("AGENTS.md")}</span>{' '}{t("when you are ready to go multi-counter.")}</p>
+          <section className="card border-pos-warning bg-pos-warning-bg p-4">
+            <h3 className="text-[12.5px] font-semibold text-pos-warning">{t("Need a real database?")}</h3>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-pos-warning/80">{t("This prototype is deliberately frontend-only. The same screens map one-to-one onto the FastAPI + PostgreSQL stack recorded in")}{' '}<span className="font-mono text-[10.5px]">{t("AGENTS.md")}</span>{' '}{t("when you are ready to go multi-counter.")}</p>
           </section>
         </div>
       </div>

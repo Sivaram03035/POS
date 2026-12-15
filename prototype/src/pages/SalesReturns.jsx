@@ -155,19 +155,19 @@ export default function SalesReturns() {
   const historyPage = usePagination(history, 8);
 
   const historyColumns = [
-  { key: 'return_no', header: 'Return no.', cell: (r) => <span className="font-mono text-[12px] font-semibold text-slate-900">{r.return_no}</span> },
+  { key: 'return_no', header: 'Return no.', cell: (r) => <span className="font-mono text-[12px] font-semibold text-pos-text-main">{r.return_no}</span> },
   {
     key: 'date',
     header: 'Date',
-    cell: (r) => <span className="whitespace-nowrap text-[11.5px] text-slate-600">{formatDateTime(r.date)}</span>
+    cell: (r) => <span className="whitespace-nowrap text-[11.5px] text-pos-text-secondary">{formatDateTime(r.date)}</span>
   },
   {
     key: 'invoice',
     header: 'Original invoice',
     cell: (r) =>
     <div>
-          <p className="font-mono text-[11.5px] text-slate-700">{r.invoice_no}</p>
-          <p className="text-[10px] text-slate-400">{custById.get(r.customer_id)?.name || t('Customer not recorded')}</p>
+          <p className="font-mono text-[11.5px] text-pos-text-secondary">{r.invoice_no}</p>
+          <p className="text-[10px] text-pos-text-muted">{custById.get(r.customer_id)?.name || t('Customer not recorded')}</p>
         </div>
 
   },
@@ -177,8 +177,8 @@ export default function SalesReturns() {
     align: 'center',
     cell: (r) =>
     <div className="text-center">
-          <p className="num text-[12px] font-semibold text-slate-800">{r.items.length}</p>
-          <p className="text-[10px] text-slate-400">{fmtQty(r.items.reduce((n, i) => n + i.qty, 0))}{' '}{t("units")}</p>
+          <p className="num text-[12px] font-semibold text-pos-text-main">{r.items.length}</p>
+          <p className="text-[10px] text-pos-text-muted">{fmtQty(r.items.reduce((n, i) => n + i.qty, 0))}{' '}{t("units")}</p>
         </div>
 
   },
@@ -186,19 +186,19 @@ export default function SalesReturns() {
     key: 'refund',
     header: 'Refund',
     align: 'right',
-    cell: (r) => <span className="num text-[12.5px] font-semibold text-rose-600">−{fmtINR(r.refund)}</span>
+    cell: (r) => <span className="num text-[12.5px] font-semibold text-pos-danger">−{fmtINR(r.refund)}</span>
   },
   {
     key: 'method',
     header: 'Method',
     cell: (r) =>
     <div>
-          <p className="text-[11.5px] text-slate-700">{t(paymentLabel(r.refund_method))}</p>
+          <p className="text-[11.5px] text-pos-text-secondary">{t(paymentLabel(r.refund_method))}</p>
           <Badge tone={r.status === 'full' ? 'red' : 'gold'}>{t(r.status === 'full' ? 'Full' : 'Partial')}</Badge>
         </div>
 
   },
-  { key: 'reason', header: 'Reason', cell: (r) => <span className="text-[11.5px] text-slate-500">{r.reason || '—'}</span> },
+  { key: 'reason', header: 'Reason', cell: (r) => <span className="text-[11.5px] text-pos-text-secondary">{r.reason || '—'}</span> },
   {
     key: 'share',
     header: '',
@@ -242,9 +242,9 @@ export default function SalesReturns() {
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <div className="card overflow-hidden">
-            <div className="border-b border-line px-4 py-3">
-              <h2 className="text-[14px] font-semibold text-slate-900">{t("1 · Choose invoice")}</h2>
-              <p className="text-[11.5px] text-slate-500">{t("Only bills with items still available to return are listed.")}</p>
+            <div className="border-b border-pos-border px-4 py-3">
+              <h2 className="text-[14px] font-semibold text-pos-text-main">{t("1 · Choose invoice")}</h2>
+              <p className="text-[11.5px] text-pos-text-secondary">{t("Only bills with items still available to return are listed.")}</p>
             </div>
             <div className="p-3">
               <SearchInput value={query} onChange={setQuery} placeholder={t("Search invoice number, customer or phone…")} autoFocus />
@@ -256,7 +256,7 @@ export default function SalesReturns() {
                 compact
               /> :
 
-              <ul className="mt-2 divide-y divide-line/70">
+              <ul className="mt-2 divide-y divide-pos-border/70">
                   {candidates.map((s) => {
                   const c = custById.get(s.customer_id);
                   const left = returnableItems(s, returns).filter((i) => i.remaining > 0);
@@ -267,21 +267,21 @@ export default function SalesReturns() {
                         onClick={() => setSaleId(s.id)}
                         className={cx(
                           'flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors',
-                          saleId === s.id ? 'bg-brand-50 ring-1 ring-brand-200' : 'hover:bg-slate-50'
+                          saleId === s.id ? 'bg-pos-primary-light ring-1 ring-pos-primary/20' : 'hover:bg-pos-surface-elevated'
                         )}
                       >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-pos-surface-elevated text-pos-text-secondary">
                             <ReceiptText className="h-4 w-4" />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="font-mono text-[12px] font-semibold text-slate-900">{s.invoice_no}</p>
-                            <p className="truncate text-[11px] text-slate-500">
+                            <p className="font-mono text-[12px] font-semibold text-pos-text-main">{s.invoice_no}</p>
+                            <p className="truncate text-[11px] text-pos-text-secondary">
                               {c?.name || t('Customer not recorded')} · {formatDateTime(s.date)}
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className="num text-[12px] font-semibold text-slate-800">{fmtINR(s.total)}</p>
-                            <p className="text-[10px] text-gold-600">{left.length}{' '}{t(left.length === 1 ? 'item' : 'items')}{' '}{t("returnable")}</p>
+                            <p className="num text-[12px] font-semibold text-pos-text-main">{fmtINR(s.total)}</p>
+                            <p className="text-[10px] text-pos-warning">{left.length}{' '}{t(left.length === 1 ? 'item' : 'items')}{' '}{t("returnable")}</p>
                           </div>
                         </button>
                       </li>);
@@ -293,10 +293,10 @@ export default function SalesReturns() {
           </div>
 
           <div className={cx('card overflow-hidden', !sale && 'opacity-60')}>
-            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <div className="flex items-center justify-between border-b border-pos-border px-4 py-3">
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">{t("2 · Select quantities")}</h2>
-                <p className="text-[11.5px] text-slate-500">
+                <h2 className="text-[14px] font-semibold text-pos-text-main">{t("2 · Select quantities")}</h2>
+                <p className="text-[11.5px] text-pos-text-secondary">
                   {sale ? t(`${sale.invoice_no} · ${saleCustomer?.name || t('Customer not recorded')}`) : t('Pick an invoice above to begin.')}
                 </p>
               </div>
@@ -306,7 +306,7 @@ export default function SalesReturns() {
             </div>
 
             {sale ?
-            <div className="divide-y divide-line/70">
+            <div className="divide-y divide-pos-border/70">
                 {items.map((it) => {
                 const qty = Number(selections[it.productId]) || 0;
                 const exhausted = it.remaining <= 0;
@@ -314,11 +314,11 @@ export default function SalesReturns() {
                 return (
                   <div key={it.productId} className={cx('flex flex-wrap items-center gap-3 px-4 py-3', exhausted && 'opacity-55')}>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12.5px] font-semibold text-slate-800">{productName(it, language)}</p>
-                        <p className="text-[10.5px] text-slate-400">
+                        <p className="truncate text-[12.5px] font-semibold text-pos-text-main">{productName(it, language)}</p>
+                        <p className="text-[10.5px] text-pos-text-muted">
                           {it.barcode}{' '}{t("· sold")}{' '}{fmtQty(it.qty)} {t(it.unit)} · {fmtINR(it.price)}{' '}{t("each")}
                         </p>
-                        <p className="text-[10.5px] text-slate-500">{t("Already returned")}{' '}{fmtQty(it.returned)}{' '}{t("· returnable")}{' '}{fmtQty(it.remaining)}
+                        <p className="text-[10.5px] text-pos-text-secondary">{t("Already returned")}{' '}{fmtQty(it.returned)}{' '}{t("· returnable")}{' '}{fmtQty(it.remaining)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -337,13 +337,13 @@ export default function SalesReturns() {
                         />
                         </div>
                         <div className="w-24 text-right">
-                          <p className="num text-[12.5px] font-semibold text-slate-900">
+                          <p className="num text-[12.5px] font-semibold text-pos-text-main">
                             {fmtINR(qty ? Math.round(it.line_total * qty / it.qty) : 0)}
                           </p>
-                          <p className="text-[9.5px] text-slate-400">{fmtINR(unitRefund)}{' '}{t("/ unit")}</p>
+                          <p className="text-[9.5px] text-pos-text-muted">{fmtINR(unitRefund)}{' '}{t("/ unit")}</p>
                         </div>
                       </div>
-                      {fieldErrors[it.productId] ? <p className="w-full text-[11px] font-medium text-rose-600">{fieldErrors[it.productId]}</p> : null}
+                      {fieldErrors[it.productId] ? <p className="w-full text-[11px] font-medium text-pos-danger">{fieldErrors[it.productId]}</p> : null}
                     </div>);
 
               })}
@@ -355,23 +355,23 @@ export default function SalesReturns() {
         </div>
 
         <div className="card sticky top-[72px] overflow-hidden">
-          <div className="border-b border-line px-4 py-3">
-            <h2 className="text-[14px] font-semibold text-slate-900">{t("3 · Refund")}</h2>
-            <p className="text-[11.5px] text-slate-500">{t("Stock returns to inventory instantly.")}</p>
+          <div className="border-b border-pos-border px-4 py-3">
+            <h2 className="text-[14px] font-semibold text-pos-text-main">{t("3 · Refund")}</h2>
+            <p className="text-[11.5px] text-pos-text-secondary">{t("Stock returns to inventory instantly.")}</p>
           </div>
           <div className="space-y-3 px-4 py-3">
-            <div className="rounded-lg border border-line bg-slate-50/70 px-3 py-2.5">
+            <div className="rounded-lg border border-pos-border bg-pos-surface-elevated/70 px-3 py-2.5">
               <div className="flex items-center justify-between text-[12px]">
-                <span className="text-slate-500">{t("Items selected")}</span>
-                <span className="num font-semibold text-slate-800">{chosen.length}</span>
+                <span className="text-pos-text-secondary">{t("Items selected")}</span>
+                <span className="num font-semibold text-pos-text-main">{chosen.length}</span>
               </div>
               <div className="flex items-center justify-between text-[12px]">
-                <span className="text-slate-500">{t("Units returning")}</span>
-                <span className="num font-semibold text-slate-800">{fmtQty(chosen.reduce((n, i) => n + i.returnQty, 0))}</span>
+                <span className="text-pos-text-secondary">{t("Units returning")}</span>
+                <span className="num font-semibold text-pos-text-main">{fmtQty(chosen.reduce((n, i) => n + i.returnQty, 0))}</span>
               </div>
-              <div className="mt-2 flex items-baseline justify-between border-t border-line pt-2">
-                <span className="text-[12.5px] font-semibold text-slate-900">{t("Refund amount")}</span>
-                <span className="num text-[19px] font-semibold text-brand-800">{fmtINR(refundTotal)}</span>
+              <div className="mt-2 flex items-baseline justify-between border-t border-pos-border pt-2">
+                <span className="text-[12.5px] font-semibold text-pos-text-main">{t("Refund amount")}</span>
+                <span className="num text-[19px] font-semibold text-pos-primary">{fmtINR(refundTotal)}</span>
               </div>
             </div>
 
@@ -385,7 +385,7 @@ export default function SalesReturns() {
                   onClick={() => setRefundMethod(m.key)}
                   className={cx(
                     'flex flex-col items-center gap-1 rounded-lg border py-2 text-[11px] font-semibold transition-colors',
-                    refundMethod === m.key ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-slate-600 hover:bg-slate-50'
+                    refundMethod === m.key ? 'border-pos-primary bg-pos-primary text-white' : 'border-pos-border bg-pos-surface text-pos-text-secondary hover:bg-pos-surface-elevated'
                   )}
                 >
                     <m.icon className="h-3.5 w-3.5" /> {t(m.label)}
@@ -402,22 +402,22 @@ export default function SalesReturns() {
               placeholder={t("Damaged item, wrong size, customer changed mind…")}
             />
 
-            {formError ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{formError}</p> : null}
+            {formError ? <p className="rounded-lg bg-pos-danger-bg px-3 py-2 text-[12px] font-medium text-pos-danger">{formError}</p> : null}
 
             <Button variant="primary" className="w-full" icon={RotateCcw} loading={saving} onClick={submit} disabled={!sale || !chosen.length}>{t("Record return ·")}{' '}{fmtINR(refundTotal)}
             </Button>
-            <p className="text-center text-[10px] text-slate-400">{t("Refunds are pro-rated from the original line totals, so discounts stay correct.")}</p>
+            <p className="text-center text-[10px] text-pos-text-muted">{t("Refunds are pro-rated from the original line totals, so discounts stay correct.")}</p>
           </div>
         </div>
       </div>
 
       <div className="card mt-4 overflow-hidden">
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+        <div className="flex items-center justify-between border-b border-pos-border px-4 py-3">
           <div>
-            <h2 className="text-[14px] font-semibold text-slate-900">{t("Return history")}</h2>
-            <p className="text-[11.5px] text-slate-500">{history.length}{' '}{t(history.length === 1 ? 'return' : 'returns')}{' '}{t("recorded")}</p>
+            <h2 className="text-[14px] font-semibold text-pos-text-main">{t("Return history")}</h2>
+            <p className="text-[11.5px] text-pos-text-secondary">{history.length}{' '}{t(history.length === 1 ? 'return' : 'returns')}{' '}{t("recorded")}</p>
           </div>
-          <History className="h-4 w-4 text-slate-400" />
+          <History className="h-4 w-4 text-pos-text-muted" />
         </div>
         <DataTable
           columns={historyColumns}

@@ -48,9 +48,9 @@ export default function DiscountInput({
   }
 
   return (
-    <div className={cx('flex items-center rounded-md border border-line bg-white', className)}>
+    <div className={cx('flex items-center rounded-md border border-pos-border bg-pos-surface', className)}>
       <input
-        className={cx('h-7 w-12 bg-transparent text-center text-[11px] font-medium text-slate-700 focus:outline-none', inputClassName)}
+        className={cx('h-7 w-12 bg-transparent text-center text-[11px] font-medium text-pos-text-secondary focus:outline-none', inputClassName)}
         value={text}
         inputMode="decimal"
         onChange={(e) => commit(e.target.value)}
@@ -69,7 +69,7 @@ export default function DiscountInput({
       <button
         type="button"
         onClick={toggle}
-        className="h-7 w-6 border-l border-line text-[9.5px] font-semibold text-slate-500 hover:bg-slate-50"
+        className="h-7 w-6 border-l border-pos-border text-[9.5px] font-semibold text-pos-text-secondary hover:bg-pos-surface-elevated"
         aria-label={toggleLabel || t('Switch {label} between rupees and percent').replace('{label}', label.toLowerCase())}
         title={t("Switch ₹ / %")}
       >

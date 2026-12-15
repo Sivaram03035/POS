@@ -194,14 +194,14 @@ export default function ShareOptionsModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-modal-title"
-        className="relative z-10 w-full animate-slide-up rounded-xl border border-line bg-white shadow-float outline-none max-w-md"
+        className="relative z-10 w-full animate-slide-up rounded-xl border border-pos-border bg-pos-surface shadow-float outline-none max-w-md"
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-          <h2 id="share-modal-title" className="text-[14px] font-semibold text-slate-900">{t(title)}</h2>
+        <div className="flex items-center justify-between px-4 py-3 border-b border-pos-border">
+          <h2 id="share-modal-title" className="text-[14px] font-semibold text-pos-text-main">{t(title)}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="btn-icon h-8 w-8 text-slate-400 hover:text-slate-600"
+            className="btn-icon h-8 w-8 text-pos-text-muted hover:text-pos-text-secondary"
             aria-label={t("Close")}
           >
             <X className="h-4 w-4" />
@@ -211,7 +211,7 @@ export default function ShareOptionsModal({
         <div className="p-4 space-y-4">
           {/* Format selector */}
           <div>
-            <p className="mb-2 text-[12px] font-medium text-slate-700">{t("Share format")}</p>
+            <p className="mb-2 text-[12px] font-medium text-pos-text-secondary">{t("Share format")}</p>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -219,8 +219,8 @@ export default function ShareOptionsModal({
                 className={cx(
                   'flex-1 flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-[13px] font-medium transition-colors',
                   format === 'text'
-                    ? 'border-brand-700 bg-brand-700 text-white'
-                    : 'border-line bg-white text-slate-700 hover:bg-slate-50',
+                    ? 'border-pos-primary bg-pos-primary text-white'
+                    : 'border-pos-border bg-pos-surface text-pos-text-secondary hover:bg-pos-surface-elevated',
                 )}
               >
                 <MessageCircle className="h-4 w-4" />
@@ -232,8 +232,8 @@ export default function ShareOptionsModal({
                 className={cx(
                   'flex-1 flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-[13px] font-medium transition-colors',
                   format === 'pdf'
-                    ? 'border-brand-700 bg-brand-700 text-white'
-                    : 'border-line bg-white text-slate-700 hover:bg-slate-50',
+                    ? 'border-pos-primary bg-pos-primary text-white'
+                    : 'border-pos-border bg-pos-surface text-pos-text-secondary hover:bg-pos-surface-elevated',
                 )}
               >
                 <FileText className="h-4 w-4" />
@@ -245,16 +245,16 @@ export default function ShareOptionsModal({
           {/* Message editor */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[12px] font-medium text-slate-700">{t("Message content")}</p>
+              <p className="text-[12px] font-medium text-pos-text-secondary">{t("Message content")}</p>
               <button
                 type="button"
                 onClick={() => setIsEditing(!isEditing)}
                 className={cx(
                   'inline-flex items-center gap-1 text-[11px] font-medium transition-colors',
-                  isEditing ? 'text-brand-700' : 'text-slate-500 hover:text-slate-700',
+                  isEditing ? 'text-pos-primary' : 'text-pos-text-secondary hover:text-pos-text-secondary',
                 )}
               >
-                <Edit2 className={cx('h-3.5 w-3.5', isEditing && 'text-brand-700')} />
+                <Edit2 className={cx('h-3.5 w-3.5', isEditing && 'text-pos-primary')} />
                 {isEditing ? t("Done editing") : t("Edit message")}
               </button>
             </div>
@@ -264,16 +264,16 @@ export default function ShareOptionsModal({
               readOnly={!isEditing}
               rows={format === 'text' ? 8 : 5}
               className={cx(
-                'w-full rounded-lg border px-3 py-2 text-[12px] font-mono text-slate-900 bg-white transition-colors',
+                'w-full rounded-lg border px-3 py-2 text-[12px] font-mono text-pos-text-main bg-pos-surface transition-colors',
                 isEditing
-                  ? 'border-brand-700 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20'
-                  : 'border-line bg-slate-50/50 cursor-not-allowed',
+                  ? 'border-pos-primary focus:border-pos-primary focus:ring-2 focus:ring-brand-700/20'
+                  : 'border-pos-border bg-pos-surface-elevated/50 cursor-not-allowed',
               )}
               placeholder={t("Enter message to share…")}
               aria-label={t("Message content")}
             />
             {!isEditing && (
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-[11px] text-pos-text-secondary">
                 {t("Click “Edit message” to customize before sharing.")}
               </p>
             )}
@@ -281,32 +281,32 @@ export default function ShareOptionsModal({
 
           {/* PDF options (only shown for PDF format) */}
           {showPdfOptions && format === 'pdf' && pdfIncludeOptions && (
-            <div className="border-t border-line pt-4">
+            <div className="border-t border-pos-border pt-4">
               <PdfIncludeOptions
                 options={pdfOptions}
                 onChange={(updater) => setPdfOptions((prev) => updater(prev))}
                 title="PDF includes"
                 showPrices
               />
-              <p className="mt-2 text-[11px] text-slate-500">
+              <p className="mt-2 text-[11px] text-pos-text-secondary">
                 {t("PDF options are applied when generating the document.")}
               </p>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-line px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-pos-border px-4 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-line px-4 py-2 text-[12.5px] font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-pos-border px-4 py-2 text-[12.5px] font-medium text-pos-text-secondary hover:bg-pos-surface-elevated"
           >
             {t("Cancel")}
           </button>
           <button
             type="button"
             onClick={handleShare}
-            className="rounded-lg bg-brand-700 px-4 py-2 text-[12.5px] font-medium text-white hover:bg-brand-800 flex items-center gap-2"
+            className="rounded-lg bg-pos-primary px-4 py-2 text-[12.5px] font-medium text-white hover:bg-pos-primary-hover flex items-center gap-2"
           >
             <MessageCircle className="h-4 w-4" />
             {t("Share on WhatsApp")}

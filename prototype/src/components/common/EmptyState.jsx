@@ -18,12 +18,12 @@ export default function EmptyState({
   return (
     <div className={cx('flex flex-col items-center justify-center px-6 text-center', compact ? 'py-8' : 'py-14', className)}>
       {Icon ? (
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-pos-surface-elevated text-pos-text-muted">
           <Icon className="h-5 w-5" strokeWidth={1.75} />
         </div>
       ) : null}
-      <p className="text-[14px] font-semibold text-slate-800">{typeof title === 'string' ? t(title, language) : title}</p>
-      {description ? <p className="mt-1 max-w-sm text-[12.5px] leading-relaxed text-slate-500">{typeof description === 'string' ? t(description, language) : description}</p> : null}
+      <p className="text-[14px] font-semibold text-pos-text-main">{typeof title === 'string' ? t(title, language) : title}</p>
+      {description ? <p className="mt-1 max-w-sm text-[12.5px] leading-relaxed text-pos-text-secondary">{typeof description === 'string' ? t(description, language) : description}</p> : null}
       {action || (actionLabel && onAction) ? (
         <div className="mt-4">
           {action || (

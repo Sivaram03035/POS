@@ -98,7 +98,7 @@ export default function Inventory() {
         if (mvType !== 'all' && m.type !== mvType) return false
         if (!q) return true
         const p = byId.get(m.productId)
-        return `${p?.name || ''} ${p?.product_id || ''} ${m.ref} ${m.note}`.toLowerCase().includes(q)
+        return `${p?.name || ''} ${p?.name_ta || ''} ${p?.product_id || ''} ${m.ref} ${m.note}`.toLowerCase().includes(q)
       })
       .sort((a, b) => new Date(b.date) - new Date(a.date))
   }, [movements, products, mvType, query])
@@ -147,14 +147,14 @@ export default function Inventory() {
       header: 'Product',
       cell: (p) => (
         <div>
-          <p className="font-medium text-slate-900">{productName(p, language)}</p>
-          <p className="font-mono text-[10.5px] text-slate-400">
+          <p className="font-medium text-pos-text-main">{productName(p, language)}</p>
+          <p className="font-mono text-[10.5px] text-pos-text-muted">
             {p.product_id} · {t(p.unit)}
           </p>
         </div>
       ),
     },
-    { key: 'category', header: 'Category', cell: (p) => <span className="text-[12px] text-slate-600">{t(p.category)}</span> },
+    { key: 'category', header: 'Category', cell: (p) => <span className="text-[12px] text-pos-text-secondary">{t(p.category)}</span> },
     {
       key: 'stock',
       header: 'On hand',
@@ -163,10 +163,10 @@ export default function Inventory() {
         const st = stockStatus(p, settings)
         return (
           <div>
-            <p className={cx('num text-[13.5px] font-semibold', st === 'out' ? 'text-rose-600' : st === 'low' ? 'text-gold-600' : 'text-slate-900')}>
+            <p className={cx('num text-[13.5px] font-semibold', st === 'out' ? 'text-pos-danger' : st === 'low' ? 'text-pos-warning' : 'text-pos-text-main')}>
               {fmtQty(p.stock)}
             </p>
-            <p className="text-[10px] text-slate-400">{t("min")}{' '}{fmtQty(p.min_stock)}</p>
+            <p className="text-[10px] text-pos-text-muted">{t("min")}{' '}{fmtQty(p.min_stock)}</p>
           </div>
         )
       },
@@ -179,24 +179,24 @@ export default function Inventory() {
       align: 'center',
       cell: (p) => {
         const value = Number(p.discount_value) || 0
-        if (!value) return <span className="text-[11px] text-slate-300">—</span>
+        if (!value) return <span className="text-[11px] text-pos-text-muted">—</span>
         return (
-          <span className="num text-[11.5px] font-medium text-slate-700">
+          <span className="num text-[11.5px] font-medium text-pos-text-secondary">
             {p.discount_type === 'amount' ? fmtINR(value) : `${value}%`}
           </span>
         )
       },
     },
-    { key: 'retail', header: 'Retail value', align: 'right', cell: (p) => <span className="num text-[12px] text-slate-600">{fmtINR(p.stock * p.selling_price)}</span> },
+    { key: 'retail', header: 'Retail value', align: 'right', cell: (p) => <span className="num text-[12px] text-pos-text-secondary">{fmtINR(p.stock * p.selling_price)}</span> },
     {
       key: 'expiry',
       header: 'Expiry',
       cell: (p) => {
         const e = expiryStatus(p)
-        if (e.status === 'none') return <span className="text-[11px] text-slate-300">—</span>
+        if (e.status === 'none') return <span className="text-[11px] text-pos-text-muted">—</span>
         return (
           <div>
-            <p className="text-[11.5px] text-slate-700">{formatDate(p.expiry_date)}</p>
+            <p className="text-[11.5px] text-pos-text-secondary">{formatDate(p.expiry_date)}</p>
             <span className={cx(e.className, '!px-1.5 !py-0 text-[9.5px]')}>{t(e.status === 'expired' ? 'Expired' : relativeDays(p.expiry_date))}</span>
           </div>
         )
@@ -223,7 +223,7 @@ export default function Inventory() {
   ]
 
   const mvColumns = [
-    { key: 'date', header: 'Date & time', cell: (m) => <span className="whitespace-nowrap text-[11px] text-slate-500">{formatDateTime(m.date)}</span> },
+    { key: 'date', header: 'Date & time', cell: (m) => <span className="whitespace-nowrap text-[11px] text-pos-text-secondary">{formatDateTime(m.date)}</span> },
     {
       key: 'product',
       header: 'Product',
@@ -231,8 +231,8 @@ export default function Inventory() {
         const p = productById.get(m.productId)
         return (
           <div>
-            <p className="text-[12px] font-medium text-slate-800">{productName(p, language) || 'Removed product'}</p>
-            <p className="font-mono text-[10px] text-slate-400">{p?.product_id || m.productId}</p>
+            <p className="text-[12px] font-medium text-pos-text-main">{productName(p, language) || 'Removed product'}</p>
+            <p className="font-mono text-[10px] text-pos-text-muted">{p?.product_id || m.productId}</p>
           </div>
         )
       },
@@ -242,11 +242,11 @@ export default function Inventory() {
       key: 'qty',
       header: 'Change',
       align: 'right',
-      cell: (m) => <span className={cx('num text-[12px] font-semibold', m.qty < 0 ? 'text-rose-600' : 'text-brand-700')}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>,
+      cell: (m) => <span className={cx('num text-[12px] font-semibold', m.qty < 0 ? 'text-pos-danger' : 'text-pos-primary')}>{m.qty > 0 ? '+' : ''}{fmtQty(m.qty)}</span>,
     },
     { key: 'balance', header: 'Balance', align: 'right', cell: (m) => <span className="num text-[12px]">{fmtQty(m.balance)}</span> },
-    { key: 'ref', header: 'Reference', cell: (m) => <span className="font-mono text-[10.5px] text-slate-500">{m.ref || '—'}</span> },
-    { key: 'note', header: 'Note', cell: (m) => <span className="text-[11.5px] text-slate-500">{m.note || '—'}</span> },
+    { key: 'ref', header: 'Reference', cell: (m) => <span className="font-mono text-[10.5px] text-pos-text-secondary">{m.ref || '—'}</span> },
+    { key: 'note', header: 'Note', cell: (m) => <span className="text-[11.5px] text-pos-text-secondary">{m.note || '—'}</span> },
   ]
 
   return (
@@ -270,8 +270,8 @@ export default function Inventory() {
       </div>
 
       <div className="card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-          <div className="flex gap-0.5 rounded-lg bg-slate-100 p-0.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2">
+          <div className="flex gap-0.5 rounded-lg bg-pos-surface-elevated p-0.5">
             {TABS.map((item) => (
               <button
                 key={item.key}
@@ -279,7 +279,7 @@ export default function Inventory() {
                 onClick={() => setTab(item.key)}
                 className={cx(
                   'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors',
-                  tab === item.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+                  tab === item.key ? 'bg-pos-surface text-pos-text-main shadow-sm' : 'text-pos-text-secondary hover:text-pos-text-main',
                 )}
               >
                 <item.icon className="h-3.5 w-3.5" /> {t(item.label)}
@@ -374,7 +374,7 @@ export default function Inventory() {
                   }}
                   className={cx(
                     'flex flex-col items-center gap-1 rounded-lg border py-2.5 text-[11px] font-semibold',
-                    adjustForm.mode === m.key ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-slate-600 hover:bg-slate-50',
+                    adjustForm.mode === m.key ? 'border-pos-primary bg-pos-primary text-white' : 'border-pos-border bg-pos-surface text-pos-text-secondary hover:bg-pos-surface-elevated',
                   )}
                 >
                   <m.icon className="h-4 w-4" /> {t(m.label)}
@@ -402,7 +402,7 @@ export default function Inventory() {
                 placeholder={adjustForm.mode === 'in' ? 'Received from supplier, found stock…' : 'Damaged, expired, cycle count…'}
               />
             </Field>
-            <div className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">{t("Every change is recorded with user, time and balance — nothing edits history in place.")}</div>
+            <div className="rounded-lg bg-pos-surface-elevated px-3 py-2 text-[11px] text-pos-text-secondary">{t("Every change is recorded with user, time and balance — nothing edits history in place.")}</div>
           </div>
         ) : null}
       </Modal>

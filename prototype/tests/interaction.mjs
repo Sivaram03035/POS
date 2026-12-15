@@ -152,7 +152,7 @@ await build({
   platform: 'browser',
   target: 'es2020',
   jsx: 'automatic',
-  loader: { '.js': 'jsx', '.jsx': 'jsx' },
+  loader: { '.js': 'jsx', '.jsx': 'jsx', '.png': 'dataurl' },
   logLevel: 'error',
   define: { 'process.env.NODE_ENV': '"development"' },
 })

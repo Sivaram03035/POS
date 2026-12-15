@@ -40,14 +40,14 @@ export default function ConfirmDialog({
         <div
           className={cx(
             'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
-            tone === 'danger' ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600',
+            tone === 'danger' ? 'bg-pos-danger-bg text-pos-danger' : 'bg-pos-warning-bg text-pos-warning',
           )}
         >
           <Icon className="h-5 w-5" />
         </div>
         <div className="min-w-0 pt-0.5">
-          <h3 className="text-[15px] font-semibold text-slate-900">{typeof title === 'string' ? t(title, language) : title}</h3>
-          {description ? <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{typeof description === 'string' ? t(description, language) : description}</p> : null}
+          <h3 className="text-[15px] font-semibold text-pos-text-main">{typeof title === 'string' ? t(title, language) : title}</h3>
+          {description ? <p className="mt-1 text-[13px] leading-relaxed text-pos-text-secondary">{typeof description === 'string' ? t(description, language) : description}</p> : null}
           {children}
         </div>
       </div>

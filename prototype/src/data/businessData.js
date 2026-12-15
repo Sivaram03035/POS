@@ -5,7 +5,7 @@
  * Kept separate from the catalogue/billing seed so the shop dataset stays easy
  * to read. Everything is deterministic and stored in paise.
  */
-import { computeBillTotals } from '../utils/gst.js'
+import { computeBillTotals } from '../utils/billing.js'
 import { toPaise } from '../utils/currency.js'
 import { addDays, nowISO, clampToPast } from '../utils/date.js'
 import { computeExpenseTotals, buildVoucherNo } from '../services/expenseService.js'
@@ -49,7 +49,6 @@ export function defaultCompanies(settings = {}) {
       tagline: settings.tagline || 'Department Store · Wholesale & Retail',
       email: 'accounts@aaliyatraders.in',
       phone: settings.phone || '044-2528 4410',
-      gstin: settings.gstin || '33AAECA3456F1Z7',
       address: settings.address || '2, Elephant Gate Street, Sowcarpet, Chennai 600079',
       opening_cash: toPaise(25000),
       opening_bank: toPaise(150000),
@@ -62,7 +61,6 @@ export function defaultCompanies(settings = {}) {
       tagline: 'Grocery & Daily Needs',
       email: 'hello@aaliyafresh.in',
       phone: '044-2841 9922',
-      gstin: '33AAGCA1234B1Z5',
       address: '18, NSC Bose Road, Broadway, Chennai 600001',
       opening_cash: toPaise(12000),
       opening_bank: toPaise(80000),
@@ -106,8 +104,6 @@ function seedExpense(spec, seq) {
   }))
   const totals = computeExpenseTotals({
     items,
-    gstEnabled: spec.gstEnabled || false,
-    gstRate: spec.gstRate || 0,
     discount: 0,
     charges: 0,
     roundOff: spec.roundOff ?? seq % 4 === 0,
@@ -124,13 +120,10 @@ function seedExpense(spec, seq) {
     category_name: category.name,
     items: totals.lines.map((line) => ({ ...line })),
     sub_total: totals.subTotal,
-    tax_amount: totals.taxAmount,
     discount: totals.discount,
     charges: totals.charges,
     round_off: totals.roundOff,
     total: totals.total,
-    gst_enabled: totals.gstEnabled,
-    gst_rate: totals.gstRate,
     payment_type: paymentType.name,
     payments: [
       {
@@ -186,7 +179,6 @@ function seedDocument(typeKey, seq, party, products, daysAgo) {
   const lineInputs = chosen.map((product) => ({
     price: saleSide ? product.selling_price : product.purchase_price,
     qty: 2,
-    gstRate: product.gst_percentage,
   }))
   const totals = computeBillTotals(lineInputs)
   return {
@@ -203,13 +195,9 @@ function seedDocument(typeKey, seq, party, products, daysAgo) {
       name: product.name,
       qty: 2,
       price: saleSide ? product.selling_price : product.purchase_price,
-      gst_rate: product.gst_percentage,
-      taxable: totals.lines[index].finalTaxable,
-      tax: totals.lines[index].finalTax,
       line_total: totals.lines[index].lineTotal,
     })),
     subtotal: totals.subtotal,
-    tax: totals.tax,
     total: totals.total,
     notes: '',
     status: 'open',

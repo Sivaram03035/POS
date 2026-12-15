@@ -2,10 +2,93 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---------------------------------------------------------------- base */
+/* ─────────────────────────────────────────────────────────────
+   Design tokens (POS prompt spec)
+   Light theme values live in :root; dark theme overrides live
+   under [data-theme="dark"]. Components use Tailwind classes that
+   map to these tokens, plus `dark:` variants where a token has no
+   direct Tailwind equivalent.
+   ───────────────────────────────────────────────────────────── */
+
 @layer base {
   :root {
-    --shell-bg: #f3f5f4;
+    /* Light theme */
+    --pos-bg-rgb: 247 248 250;
+    --pos-surface-rgb: 255 255 255;
+    --pos-surface-elevated-rgb: 249 250 251;
+    --pos-primary-rgb: 37 99 235;
+    --pos-primary-hover-rgb: 29 78 216;
+    --pos-primary-light-rgb: 239 246 255;
+    --pos-text-main-rgb: 17 24 39;
+    --pos-text-secondary-rgb: 107 114 128;
+    --pos-text-muted-rgb: 156 163 175;
+    --pos-border-rgb: 229 231 235;
+    --pos-border-hover-rgb: 209 213 219;
+    --pos-success-rgb: 22 163 74;
+    --pos-success-bg-rgb: 240 253 244;
+    --pos-warning-rgb: 217 119 6;
+    --pos-warning-bg-rgb: 255 251 235;
+    --pos-danger-rgb: 220 38 38;
+    --pos-danger-bg-rgb: 254 242 242;
+
+    /* Non-tokenised helpers (kept in sync with the Tailwind palette) */
+    --pos-bg: #F7F8FA;
+    --pos-surface: #FFFFFF;
+    --pos-surface-elevated: #F9FAFB;
+    --pos-primary: #2563EB;
+    --pos-primary-hover: #1D4ED8;
+    --pos-primary-light: #EFF6FF;
+    --pos-text-main: #111827;
+    --pos-text-secondary: #6B7280;
+    --pos-text-muted: #9CA3AF;
+    --pos-border: #E5E7EB;
+    --pos-border-hover: #D1D5DB;
+    --pos-success: #16A34A;
+    --pos-success-bg: #F0FDF4;
+    --pos-warning: #D97706;
+    --pos-warning-bg: #FFFBEB;
+    --pos-danger: #DC2626;
+    --pos-danger-bg: #FEF2F2;
+  }
+
+  [data-theme='dark'],
+  .dark {
+    /* Dark theme */
+    --pos-bg-rgb: 16 17 20;
+    --pos-surface-rgb: 25 27 32;
+    --pos-surface-elevated-rgb: 34 37 44;
+    --pos-primary-rgb: 79 140 255;
+    --pos-primary-hover-rgb: 59 123 255;
+    --pos-primary-light-rgb: 30 41 59;
+    --pos-text-main-rgb: 249 250 251;
+    --pos-text-secondary-rgb: 156 163 175;
+    --pos-text-muted-rgb: 107 114 128;
+    --pos-border-rgb: 48 52 60;
+    --pos-border-hover-rgb: 68 74 86;
+    --pos-success-rgb: 74 222 128;
+    --pos-success-bg-rgb: 6 78 43;
+    --pos-warning-rgb: 251 191 36;
+    --pos-warning-bg-rgb: 69 46 0;
+    --pos-danger-rgb: 248 113 113;
+    --pos-danger-bg-rgb: 69 19 19;
+
+    --pos-bg: #101114;
+    --pos-surface: #191B20;
+    --pos-surface-elevated: #22252C;
+    --pos-primary: #4F8CFF;
+    --pos-primary-hover: #3B7BFF;
+    --pos-primary-light: #1E293B;
+    --pos-text-main: #F9FAFB;
+    --pos-text-secondary: #9CA3AF;
+    --pos-text-muted: #6B7280;
+    --pos-border: #30343C;
+    --pos-border-hover: #444A56;
+    --pos-success: #4ADE80;
+    --pos-success-bg: #064E2B;
+    --pos-warning: #FBBF24;
+    --pos-warning-bg: #452E00;
+    --pos-danger: #F87171;
+    --pos-danger-bg: #451313;
   }
 
   html,
@@ -15,8 +98,9 @@
   }
 
   body {
-    @apply bg-canvas text-slate-800 antialiased;
+    @apply bg-pos-bg text-pos-text-main antialiased;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'tnum';
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   * {
@@ -29,11 +113,19 @@
     height: 10px;
   }
 
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
   *::-webkit-scrollbar-thumb {
     background: #c9d3cf;
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
+  }
+
+  [data-theme='dark'] *::-webkit-scrollbar-thumb {
+    background: #444A56;
   }
 
   *::-webkit-scrollbar-thumb:hover {
@@ -42,14 +134,14 @@
   }
 
   ::selection {
-    background: #abdfd0;
-    color: #0d1917;
+    background: var(--pos-primary);
+    color: #ffffff;
   }
 
   h1,
   h2,
   h3 {
-    @apply text-slate-900;
+    @apply text-pos-text-main;
     letter-spacing: -0.015em;
   }
 
@@ -62,12 +154,22 @@
   input[type='number'] {
     -moz-appearance: textfield;
   }
+
+  /* Focus ring for keyboard navigation */
+  :focus-visible {
+    outline: 2px solid var(--pos-primary);
+    outline-offset: 2px;
+  }
 }
 
-/* ---------------------------------------------------------- components */
+/* ─────────────────────────────────────────────────────────────
+   Components
+   ───────────────────────────────────────────────────────────── */
+
 @layer components {
   .card {
-    @apply rounded-xl border border-line bg-white shadow-card;
+    @apply rounded-xl border border-pos-border bg-pos-surface shadow-pos-sm;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   }
 
   .card-pad {
@@ -75,30 +177,30 @@
   }
 
   .card-title {
-    @apply text-[13px] font-semibold uppercase tracking-[0.08em] text-slate-500;
+    @apply text-[13px] font-semibold uppercase tracking-[0.08em] text-pos-text-secondary;
   }
 
   .btn {
     @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent
       px-3.5 py-2 text-sm font-semibold transition-colors duration-150
-      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 focus-visible:ring-offset-1
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-pos-primary/20 focus-visible:ring-offset-1
       disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply btn bg-brand-700 text-white shadow-sm hover:bg-brand-800 active:bg-brand-900;
+    @apply btn bg-pos-primary text-white shadow-pos-sm hover:bg-pos-primary-hover active:bg-pos-primary-hover;
   }
 
   .btn-secondary {
-    @apply btn border-line bg-white text-slate-700 shadow-card hover:bg-slate-50 hover:text-slate-900;
+    @apply btn border-pos-border bg-pos-surface text-pos-text-main shadow-pos-sm hover:bg-pos-primary-light hover:text-pos-primary;
   }
 
   .btn-ghost {
-    @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+    @apply btn text-pos-text-secondary hover:bg-pos-primary-light hover:text-pos-primary;
   }
 
   .btn-danger {
-    @apply btn bg-rose-600 text-white shadow-sm hover:bg-rose-700;
+    @apply btn bg-pos-danger text-white shadow-sm hover:bg-pos-danger opacity-100 transition-colors;
   }
 
   .btn-gold {
@@ -110,16 +212,16 @@
   }
 
   .btn-icon {
-    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-white text-slate-500
-      transition-colors hover:bg-slate-50 hover:text-slate-800 focus:outline-none
-      focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:opacity-40;
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg border border-pos-border bg-pos-surface text-pos-text-secondary
+      transition-colors hover:bg-pos-primary-light hover:text-pos-primary focus:outline-none
+      focus-visible:ring-2 focus-visible:ring-pos-primary/20 disabled:opacity-40;
   }
 
   .input {
-    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-slate-900
-      placeholder:text-slate-400 shadow-[inset_0_1px_1px_rgba(13,25,23,.03)]
-      transition-shadow focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15
-      disabled:bg-slate-50 disabled:text-slate-500;
+    @apply w-full rounded-lg border border-pos-border bg-pos-surface px-3 py-2 text-sm text-pos-text-main
+      placeholder-pos-text-muted shadow-[inset_0_1px_1px_rgba(0,0,0,0.03)]
+      transition-shadow focus:border-pos-primary focus:outline-none focus:ring-2 focus:ring-pos-primary/15
+      disabled:bg-pos-surface-elevated disabled:text-pos-text-muted;
   }
 
   .input-sm {
@@ -127,16 +229,16 @@
   }
 
   .input-error {
-    @apply border-rose-400 focus:border-rose-500 focus:ring-rose-500/15;
+    @apply border-pos-danger focus:border-pos-danger focus:ring-pos-danger/15;
   }
 
   .label {
-    @apply mb-1.5 block text-[12.5px] font-medium text-slate-600;
+    @apply mb-1.5 block text-[12.5px] font-medium text-pos-text-secondary;
   }
 
   .label-req::after {
     content: '*';
-    @apply ml-0.5 text-rose-500;
+    @apply ml-0.5 text-pos-danger;
   }
 
   .select {
@@ -144,28 +246,35 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 
+  [data-theme='dark'] .select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%239CA3AF' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
   .badge {
     @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] font-semibold leading-5;
   }
 
   .badge-neutral {
-    @apply badge bg-slate-100 text-slate-600;
+    @apply badge bg-pos-surface-elevated text-pos-text-secondary;
   }
 
   .badge-green {
-    @apply badge bg-brand-50 text-brand-700;
+    @apply badge bg-pos-success-bg text-pos-success;
   }
 
   .badge-gold {
-    @apply badge bg-gold-500/15 text-gold-600;
+    @apply badge bg-pos-warning-bg text-pos-warning;
+  }
+  [data-theme='dark'] .badge-gold {
+    @apply badge bg-gold-900/20 text-gold-400;
   }
 
   .badge-red {
-    @apply badge bg-rose-50 text-rose-600;
+    @apply badge bg-pos-danger-bg text-pos-danger;
   }
 
   .badge-blue {
-    @apply badge bg-sky-50 text-sky-700;
+    @apply badge bg-pos-primary-light text-pos-primary;
   }
 
   .table-shell {
@@ -173,16 +282,16 @@
   }
 
   .table-shell thead th {
-    @apply sticky top-0 z-[1] border-b border-line bg-slate-50/95 px-3 py-2.5 text-left
-      text-[11.5px] font-semibold uppercase tracking-[0.06em] text-slate-500 backdrop-blur;
+    @apply sticky top-0 z-[1] border-b border-pos-border bg-pos-surface/95 px-3 py-2.5 text-left
+      text-[11.5px] font-semibold uppercase tracking-[0.06em] text-pos-text-secondary backdrop-blur;
   }
 
   .table-shell tbody td {
-    @apply border-b border-line/70 px-3 py-2.5 align-middle text-slate-700;
+    @apply border-b border-pos-border/70 px-3 py-2.5 align-middle text-pos-text-secondary;
   }
 
   .table-shell tbody tr {
-    @apply transition-colors hover:bg-brand-50/40;
+    @apply transition-colors hover:bg-pos-primary-light/40;
   }
 
   .table-shell tbody tr:last-child td {
@@ -194,42 +303,75 @@
   }
 
   .divider {
-    @apply border-t border-line;
+    @apply border-t border-pos-border;
+  }
+
+  .border-pos-border-dashed {
+    @apply border-pos-border border-dashed;
   }
 
   .skeleton {
-    @apply relative overflow-hidden rounded-md bg-slate-100;
+    @apply relative overflow-hidden rounded-md bg-pos-surface-elevated;
   }
 
   .skeleton::after {
     content: '';
     @apply absolute inset-0 -translate-x-full animate-shimmer;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  }
+
+  [data-theme='dark'] .skeleton::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
   }
 
   .nav-link {
-    @apply relative flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13.5px] font-medium text-brand-100/70
-      transition-colors hover:bg-white/[0.06] hover:text-white;
+    @apply relative flex items-center gap-2.5 rounded-lg px-3 py-[7px] text-[13.5px] font-medium text-pos-text-secondary
+      transition-colors hover:bg-pos-surface hover:text-pos-text-main;
   }
 
   .nav-link-active {
-    @apply bg-white/[0.09] text-white;
+    @apply bg-pos-primary/10 text-pos-primary;
   }
 
   .nav-link-active::before {
     content: '';
-    @apply absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-gold-400;
+    @apply absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-pos-primary;
   }
 
   .field-error {
-    @apply mt-1 text-[11.5px] font-medium text-rose-600;
+    @apply mt-1 text-[11.5px] font-medium text-pos-danger;
+  }
+
+  /* Printable documents (invoices, receipts, vouchers) always render as
+     white paper with dark ink — even when the app is in dark mode. The
+     local custom-property overrides cascade to every descendant token. */
+  .sheet {
+    --pos-surface-rgb: 255 255 255;
+    --pos-surface-elevated-rgb: 249 250 251;
+    --pos-text-main-rgb: 17 24 39;
+    --pos-text-secondary-rgb: 75 85 99;
+    --pos-text-muted-rgb: 107 114 128;
+    --pos-border-rgb: 229 231 235;
+    --pos-border-hover-rgb: 209 213 219;
+    --pos-primary-rgb: 29 78 216;
+    --pos-primary-hover-rgb: 29 78 216;
+    --pos-primary-light-rgb: 239 246 255;
+    --pos-danger-rgb: 220 38 38;
+    --pos-warning-rgb: 180 83 9;
+    --pos-success-rgb: 22 163 74;
+    background-color: rgb(var(--pos-surface-rgb));
+    color: rgb(var(--pos-text-main-rgb));
   }
 
   .kbd {
-    @apply inline-flex h-[18px] min-w-[18px] items-center justify-center rounded border border-slate-300
-      bg-slate-50 px-1 font-mono text-[10px] font-semibold text-slate-500;
+    @apply inline-flex h-[18px] min-w-[18px] items-center justify-center rounded border border-pos-border
+      bg-pos-surface px-1 font-mono text-[10px] font-semibold text-pos-text-secondary;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Utilities
+   ───────────────────────────────────────────────────────────── */
 
 @layer utilities {
   .scrollbar-none {
@@ -243,6 +385,7 @@
   }
 }
 
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   :where(*, *::before, *::after) {
     animation-delay: 0ms !important;
@@ -254,7 +397,10 @@
   }
 }
 
-/* --------------------------------------------------------------- print */
+/* ─────────────────────────────────────────────────────────────
+   Print
+   ───────────────────────────────────────────────────────────── */
+
 #print-root {
   display: none;
 }
@@ -266,8 +412,6 @@
     height: auto !important;
   }
 
-  /* Hide the app shell and any open modal portal — only the print sheet
-     should reach the printer. */
   body > :not(#print-root) {
     display: none !important;
   }

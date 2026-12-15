@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
@@ -15,6 +16,28 @@ export default {
         mono: ['Cascadia Mono', 'Consolas', 'ui-monospace', 'monospace'],
       },
       colors: {
+        // ── Design system: light + dark via CSS custom properties ────────
+        // Each token maps to an RGB triplet exposed on :root / [data-theme='dark'],
+        // so a single Tailwind class adapts automatically when the theme flips.
+        'pos-bg': 'rgb(var(--pos-bg-rgb) / <alpha-value>)',
+        'pos-surface': 'rgb(var(--pos-surface-rgb) / <alpha-value>)',
+        'pos-surface-elevated': 'rgb(var(--pos-surface-elevated-rgb) / <alpha-value>)',
+        'pos-primary': 'rgb(var(--pos-primary-rgb) / <alpha-value>)',
+        'pos-primary-hover': 'rgb(var(--pos-primary-hover-rgb) / <alpha-value>)',
+        'pos-primary-light': 'rgb(var(--pos-primary-light-rgb) / <alpha-value>)',
+        'pos-text-main': 'rgb(var(--pos-text-main-rgb) / <alpha-value>)',
+        'pos-text-secondary': 'rgb(var(--pos-text-secondary-rgb) / <alpha-value>)',
+        'pos-text-muted': 'rgb(var(--pos-text-muted-rgb) / <alpha-value>)',
+        'pos-border': 'rgb(var(--pos-border-rgb) / <alpha-value>)',
+        'pos-border-hover': 'rgb(var(--pos-border-hover-rgb) / <alpha-value>)',
+        'pos-success': 'rgb(var(--pos-success-rgb) / <alpha-value>)',
+        'pos-success-bg': 'rgb(var(--pos-success-bg-rgb) / <alpha-value>)',
+        'pos-warning': 'rgb(var(--pos-warning-rgb) / <alpha-value>)',
+        'pos-warning-bg': 'rgb(var(--pos-warning-bg-rgb) / <alpha-value>)',
+        'pos-danger': 'rgb(var(--pos-danger-rgb) / <alpha-value>)',
+        'pos-danger-bg': 'rgb(var(--pos-danger-bg-rgb) / <alpha-value>)',
+
+        // ── Legacy brand palette (kept for existing components not yet migrated) ──
         brand: {
           50: '#eef8f5',
           100: '#d5efe7',
@@ -47,13 +70,46 @@ export default {
         },
         canvas: '#f3f5f4',
         line: '#e3e8e6',
+        slate: {
+          50: '#f8fafc',
+          100: '#f1f5f9',
+          200: '#e2e8f0',
+          300: '#cbd5e1',
+          400: '#94a3b8',
+          500: '#64748b',
+          600: '#475569',
+          700: '#334155',
+          800: '#1e293b',
+          900: '#0f172a',
+        },
+        rose: {
+          50: '#fff1f2',
+          100: '#ffe4e6',
+          200: '#fecaca',
+          400: '#f87171',
+          500: '#ef4444',
+          600: '#dc2626',
+          700: '#b91c1c',
+        },
+        amber: {
+          200: '#fde68a',
+          500: '#f59e0b',
+        },
+        sky: {
+          200: '#bae6fd',
+          500: '#3b82f6',
+          700: '#2563eb',
+        },
       },
       boxShadow: {
         card: '0 1px 2px rgba(13,25,23,.04), 0 1px 3px rgba(13,25,23,.06)',
         float: '0 12px 32px -8px rgba(13,25,23,.22), 0 2px 6px rgba(13,25,23,.06)',
         panel: '0 -8px 28px -12px rgba(13,25,23,.18)',
+        'pos-sm': '0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.04)',
+        'pos-md': '0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.06)',
+        'pos-lg': '0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05)',
       },
-      borderRadius: { xl2: '0.875rem' },
+      borderRadius: { xl2: '0.875rem', pos: '12px' },
       keyframes: {
         'fade-in': { from: { opacity: 0 }, to: { opacity: 1 } },
         'slide-up': {
@@ -65,11 +121,16 @@ export default {
           to: { opacity: 1, transform: 'translateX(0)' },
         },
         shimmer: { '100%': { transform: 'translateX(100%)' } },
+        'scale-in': {
+          from: { opacity: 0, transform: 'scale(0.96)' },
+          to: { opacity: 1, transform: 'scale(1)' },
+        },
       },
       animation: {
         'fade-in': 'fade-in .18s ease-out',
         'slide-up': 'slide-up .2s ease-out',
         'slide-in-right': 'slide-in-right .22s ease-out',
+        'scale-in': 'scale-in .15s ease-out',
         shimmer: 'shimmer 1.4s infinite',
       },
     },

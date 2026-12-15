@@ -129,8 +129,8 @@ export default function SalesHistory() {
       header: 'Invoice',
       cell: (s) => (
         <div>
-          <p className="font-mono text-[12px] font-semibold text-slate-900">{s.invoice_no}</p>
-          <p className="text-[10.5px] text-slate-400">{formatDateTime(s.date)}</p>
+          <p className="font-mono text-[12px] font-semibold text-pos-text-main">{s.invoice_no}</p>
+          <p className="text-[10.5px] text-pos-text-muted">{formatDateTime(s.date)}</p>
         </div>
       ),
     },
@@ -141,8 +141,8 @@ export default function SalesHistory() {
         const c = custById.get(s.customer_id)
         return (
           <div>
-            <p className="text-[12px] font-medium text-slate-800">{c?.name || t('Customer not recorded')}</p>
-            <p className="text-[10.5px] text-slate-400">{c?.phone || t('No customer details')}</p>
+            <p className="text-[12px] font-medium text-pos-text-main">{c?.name || t('Customer not recorded')}</p>
+            <p className="text-[10.5px] text-pos-text-muted">{c?.phone || t('No customer details')}</p>
           </div>
         )
       },
@@ -153,8 +153,8 @@ export default function SalesHistory() {
       align: 'center',
       cell: (s) => (
         <div className="text-center">
-          <p className="num text-[12px] font-semibold text-slate-800">{s.items.length}</p>
-          <p className="text-[10px] text-slate-400">{fmtQty(s.items.reduce((n, i) => n + i.qty, 0))}{' '}{t("units")}</p>
+          <p className="num text-[12px] font-semibold text-pos-text-main">{s.items.length}</p>
+          <p className="text-[10px] text-pos-text-muted">{fmtQty(s.items.reduce((n, i) => n + i.qty, 0))}{' '}{t("units")}</p>
         </div>
       ),
     },
@@ -163,9 +163,9 @@ export default function SalesHistory() {
       header: 'Payment',
       cell: (s) => (
         <div>
-          <p className="text-[12px] text-slate-700">{t(paymentLabel(s.payment?.method))}</p>
+          <p className="text-[12px] text-pos-text-secondary">{t(paymentLabel(s.payment?.method))}</p>
           {s.payment?.method === 'split' ? (
-            <p className="text-[10px] text-slate-400">{s.payment.splits.map((x) => t(x.method)).join(' + ')}</p>
+            <p className="text-[10px] text-pos-text-muted">{s.payment.splits.map((x) => t(x.method)).join(' + ')}</p>
           ) : null}
         </div>
       ),
@@ -174,13 +174,13 @@ export default function SalesHistory() {
       key: 'discount',
       header: 'Discount',
       align: 'right',
-      cell: (s) => <span className="num text-[12px] text-slate-600">{fmtINR((s.item_discount || 0) + (s.bill_discount || 0))}</span>,
+      cell: (s) => <span className="num text-[12px] text-pos-text-secondary">{fmtINR((s.item_discount || 0) + (s.bill_discount || 0))}</span>,
     },
     {
       key: 'total',
       header: 'Total',
       align: 'right',
-      cell: (s) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(s.total)}</span>,
+      cell: (s) => <span className="num text-[12.5px] font-semibold text-pos-text-main">{fmtINR(s.total)}</span>,
     },
     {
       key: 'status',
@@ -245,13 +245,13 @@ export default function SalesHistory() {
       </div>
 
       <div className="card overflow-hidden">
-        <div className="space-y-2 border-b border-line px-3 py-2.5">
+        <div className="space-y-2 border-b border-pos-border px-3 py-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <SearchInput value={search} onChange={setSearch} placeholder={t("Search invoice number or customer…")} className="min-w-[220px] flex-1" />
             <div className="flex items-center gap-1.5">
-              <label className="text-[11px] font-medium text-slate-500" htmlFor="from-date">{t("From")}</label>
+              <label className="text-[11px] font-medium text-pos-text-secondary" htmlFor="from-date">{t("From")}</label>
               <input id="from-date" type="date" className="input input-sm w-auto" value={from} onChange={(e) => setFrom(e.target.value)} />
-              <label className="text-[11px] font-medium text-slate-500" htmlFor="to-date">{t("To")}</label>
+              <label className="text-[11px] font-medium text-pos-text-secondary" htmlFor="to-date">{t("To")}</label>
               <input id="to-date" type="date" className="input input-sm w-auto" value={to} onChange={(e) => setTo(e.target.value)} />
             </div>
             <select className="select input-sm w-auto" value={payment} onChange={(e) => setPayment(e.target.value)} aria-label={t("Payment filter")}>
@@ -268,7 +268,7 @@ export default function SalesHistory() {
             </select>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-slate-400">{t("Quick range")}</span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-pos-text-muted">{t("Quick range")}</span>
             {QUICK_RANGES.map((r) => (
               <button
                 key={r.label}
@@ -277,14 +277,14 @@ export default function SalesHistory() {
                 className={cx(
                   'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors',
                   from === dateKey(addDays(new Date(), -r.days)) && to === dateKey(new Date())
-                    ? 'border-brand-700 bg-brand-700 text-white'
-                    : 'border-line text-slate-600 hover:bg-slate-50',
+                    ? 'border-pos-primary bg-pos-primary text-white'
+                    : 'border-pos-border text-pos-text-secondary hover:bg-pos-surface-elevated',
                 )}
               >
                 {t(r.label)}
               </button>
             ))}
-            <span className="ml-auto text-[11px] text-slate-400">
+            <span className="ml-auto text-[11px] text-pos-text-muted">
               {summary.bills}{' '}{t(summary.bills === 1 ? 'bill' : 'bills')} · {fmtINR(summary.revenue)}
             </span>
           </div>
@@ -347,7 +347,7 @@ export default function SalesHistory() {
         {selected ? (
           <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex rounded-lg border border-line bg-slate-50 p-0.5">
+              <div className="inline-flex rounded-lg border border-pos-border bg-pos-surface-elevated p-0.5">
                 {[
                   { key: 'a4', label: 'A4 invoice' },
                   { key: 'receipt', label: '80mm receipt' },
@@ -358,7 +358,7 @@ export default function SalesHistory() {
                     onClick={() => setPrintMode(m.key)}
                     className={cx(
                       'rounded-md px-3 py-1 text-[11.5px] font-semibold transition-colors',
-                      printMode === m.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
+                      printMode === m.key ? 'bg-pos-surface text-pos-text-main shadow-sm' : 'text-pos-text-secondary',
                     )}
                   >
                     {t(m.label)}
@@ -370,7 +370,7 @@ export default function SalesHistory() {
             <PdfIncludeOptions options={pdfInclude} onChange={setPdfInclude} showPrices />
             <div
               ref={invoicePrintRef}
-              className={cx('mx-auto overflow-x-auto rounded-lg bg-white', printMode === 'receipt' && 'max-w-[340px]')}
+              className={cx('mx-auto overflow-x-auto rounded-lg bg-pos-surface', printMode === 'receipt' && 'max-w-[340px]')}
             >
               <InvoiceDocument sale={selected} settings={settings} customer={selectedCustomer} mode={printMode} options={pdfInclude} />
             </div>

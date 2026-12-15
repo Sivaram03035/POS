@@ -26,7 +26,7 @@ const SearchInput = forwardRef(function SearchInput(
   const showClear = local.length > 0
   return (
     <div className={cx('relative', className)}>
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-pos-text-muted" />
       <input
         id={id}
         ref={ref}
@@ -53,7 +53,7 @@ const SearchInput = forwardRef(function SearchInput(
               setLocal('')
               onChange?.('')
             }}
-            className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded p-0.5 text-pos-text-muted hover:bg-pos-surface-elevated hover:text-pos-text-secondary"
             aria-label={t('Clear search', language)}
           >
             <X className="h-3.5 w-3.5" />

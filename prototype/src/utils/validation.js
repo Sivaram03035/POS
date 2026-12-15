@@ -5,7 +5,6 @@
 import { toPaise } from './currency.js'
 import { dateKey } from './date.js'
 
-export const GST_VALUES = [0, 5, 12, 18, 28]
 export const UNITS = ['Piece', 'Packet', 'Box', 'Bundle', 'Roll', 'Bottle', 'Kg', 'Litre', 'Dozen', 'Set']
 
 export const IMPORT_COLUMNS = [
@@ -18,7 +17,6 @@ export const IMPORT_COLUMNS = [
   'purchase_price',
   'selling_price',
   'mrp',
-  'gst_percentage',
   'stock_quantity',
   'minimum_stock',
   'expiry_date',
@@ -34,19 +32,13 @@ export const COLUMN_LABELS = {
   purchase_price: 'Purchase price',
   selling_price: 'Selling price',
   mrp: 'MRP',
-  gst_percentage: 'GST %',
   stock_quantity: 'Stock qty',
   minimum_stock: 'Min stock',
   expiry_date: 'Expiry date',
 }
 
-const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 const PHONE_RE = /^[+]?[\d][\d\s-]{7,15}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-export function isGSTIN(v) {
-  return !v || GSTIN_RE.test(String(v).trim().toUpperCase())
-}
 
 export function isPhone(v) {
   return !v || PHONE_RE.test(String(v).trim())
@@ -92,10 +84,6 @@ const HEADER_ALIASES = {
   sale_price: 'selling_price',
   retail_price: 'selling_price',
   maximum_retail_price: 'mrp',
-  gst: 'gst_percentage',
-  gst_rate: 'gst_percentage',
-  tax: 'gst_percentage',
-  tax_percentage: 'gst_percentage',
   stock: 'stock_quantity',
   quantity: 'stock_quantity',
   qty: 'stock_quantity',
@@ -189,7 +177,6 @@ export function normalizeImportRow(raw, rowNumber) {
   const purchase = parseNumber(raw.purchase_price)
   const selling = parseNumber(raw.selling_price)
   const mrp = parseNumber(raw.mrp)
-  const gst = parseNumber(raw.gst_percentage)
   const stock = parseNumber(raw.stock_quantity)
   const minStock = parseNumber(raw.minimum_stock)
 
@@ -204,10 +191,6 @@ export function normalizeImportRow(raw, rowNumber) {
   if (stock === null) errors.stock_quantity = 'Stock quantity is required'
   else if (stock < 0) errors.stock_quantity = 'Stock quantity cannot be negative'
   if (minStock !== null && minStock < 0) errors.minimum_stock = 'Minimum stock cannot be negative'
-  if (gst !== null && (gst < 0 || gst > 100)) errors.gst_percentage = 'GST must be between 0 and 100'
-  if (gst !== null && !GST_VALUES.includes(Math.round(gst))) {
-    warnings.push(`Unusual GST rate ${gst}% — allowed, but not a standard slab`)
-  }
   if (purchase !== null && selling !== null && purchase > selling) {
     warnings.push('Purchase price is higher than selling price')
   }
@@ -218,7 +201,6 @@ export function normalizeImportRow(raw, rowNumber) {
   d.selling_price = selling === null ? 0 : toPaise(selling)
   d.purchase_price = purchase === null ? 0 : toPaise(purchase)
   d.mrp = mrp === null ? d.selling_price : toPaise(mrp)
-  d.gst_percentage = gst === null ? 0 : Math.min(100, Math.max(0, gst))
   d.stock = stock === null ? 0 : stock
   d.min_stock = minStock === null ? 5 : minStock
   d.expiry_date = normalizeDate(raw.expiry_date)
@@ -307,7 +289,6 @@ export function validateProductForm(form, products = [], editingId = null) {
   const selling = parseNumber(form.selling_price)
   const purchase = parseNumber(form.purchase_price)
   const mrp = parseNumber(form.mrp)
-  const gst = parseNumber(form.gst_percentage)
   const stock = parseNumber(form.stock)
   const minStock = parseNumber(form.min_stock)
 
@@ -317,7 +298,6 @@ export function validateProductForm(form, products = [], editingId = null) {
   if (purchase === null || purchase < 0) errors.purchase_price = 'Enter a valid purchase price'
   // MRP is optional in the form; ProductFormModal falls back to the selling price.
   if (mrp !== null && mrp < 0) errors.mrp = 'MRP cannot be negative'
-  if (gst === null || gst < 0 || gst > 100) errors.gst_percentage = 'GST must be 0–100'
   if (stock === null || stock < 0) errors.stock = 'Stock cannot be negative'
   if (minStock === null || minStock < 0) errors.min_stock = 'Minimum stock cannot be negative'
   if (form.expiry_date && !normalizeDate(form.expiry_date)) errors.expiry_date = 'Invalid date'
@@ -338,7 +318,6 @@ export function validateCustomerForm(form) {
   if (!String(form.phone || '').trim()) errors.phone = 'Phone number is required'
   else if (!isPhone(form.phone)) errors.phone = 'Enter a valid phone number'
   if (!String(form.area || '').trim()) errors.area = 'Customer area is required'
-  if (!isGSTIN(form.gstin)) errors.gstin = 'GSTIN format looks invalid (e.g. 33ABCDE1234F1Z5)'
   if (!isEmail(form.email)) errors.email = 'Enter a valid email'
   return errors
 }
@@ -348,7 +327,6 @@ export function validateSupplierForm(form) {
   if (!String(form.name || '').trim()) errors.name = 'Supplier name is required'
   if (!String(form.phone || '').trim()) errors.phone = 'Phone number is required'
   else if (!isPhone(form.phone)) errors.phone = 'Enter a valid phone number'
-  if (!isGSTIN(form.gstin)) errors.gstin = 'GSTIN format looks invalid'
   if (!isEmail(form.email)) errors.email = 'Enter a valid email'
   return errors
 }
@@ -356,7 +334,6 @@ export function validateSupplierForm(form) {
 export function validateSettings(form) {
   const errors = {}
   if (!String(form.storeName || '').trim()) errors.storeName = 'Store name is required'
-  if (!isGSTIN(form.gstin)) errors.gstin = 'GSTIN format looks invalid'
   if (!isPhone(form.phone)) errors.phone = 'Enter a valid phone number'
   const n = parseNumber(form.nextInvoiceNumber)
   if (n === null || n < 1) errors.nextInvoiceNumber = 'Starting invoice number must be 1 or more'

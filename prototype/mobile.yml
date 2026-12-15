@@ -1,0 +1,213 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - img "Store logo" [ref=e6]
+      - generic [ref=e7]:
+        - paragraph [ref=e8]: POS System
+        - paragraph [ref=e9]: Billing · Books · Business
+    - navigation [ref=e10]:
+      - generic [ref=e11]:
+        - paragraph [ref=e12]: Workspace
+        - generic [ref=e13]:
+          - link "Billing / POS F2" [ref=e15] [cursor=pointer]:
+            - /url: /#/billing
+            - generic [ref=e21]: Billing / POS
+            - generic [ref=e22]: F2
+          - link "Mobile POS" [ref=e24] [cursor=pointer]:
+            - /url: /#/sale/mobile-pos
+          - button "Parties" [ref=e30] [cursor=pointer]
+          - link "Items" [ref=e40] [cursor=pointer]:
+            - /url: /#/items
+          - link "Business Dashboard" [ref=e47] [cursor=pointer]:
+            - /url: /#/dashboard
+          - link "Reports" [ref=e55] [cursor=pointer]:
+            - /url: /#/reports
+          - link "Profit & Loss" [ref=e60] [cursor=pointer]:
+            - /url: /#/profit-loss
+      - generic [ref=e64]:
+        - paragraph [ref=e65]: Sales
+        - generic [ref=e67]:
+          - generic [ref=e68]:
+            - button "Sale" [expanded] [ref=e69] [cursor=pointer]
+            - link "New Sale" [ref=e77] [cursor=pointer]:
+              - /url: /#/billing
+          - generic [ref=e797]:
+            - generic [ref=e798]:
+              - link "Sale Invoice" [ref=e799] [cursor=pointer]:
+                - /url: /#/sale/invoice
+              - link "New Sale Invoice" [ref=e801] [cursor=pointer]:
+                - /url: /#/billing
+            - generic [ref=e803]:
+              - link "Payment-In" [ref=e804] [cursor=pointer]:
+                - /url: /#/sale/payment-in
+              - link "New Payment-In" [ref=e806] [cursor=pointer]:
+                - /url: /#/sale/payment-in
+            - generic [ref=e808]:
+              - link "Sale Return / Credit Note" [ref=e809] [cursor=pointer]:
+                - /url: /#/sale/return
+              - link "New Sale Return / Credit Note" [ref=e811] [cursor=pointer]:
+                - /url: /#/sale/return
+            - generic [ref=e813]:
+              - link "Estimate / Quotation" [ref=e814] [cursor=pointer]:
+                - /url: /#/sale/estimate
+              - link "New Estimate / Quotation" [ref=e816] [cursor=pointer]:
+                - /url: /#/sale/estimate
+            - generic [ref=e818]:
+              - link "Proforma Invoice" [ref=e819] [cursor=pointer]:
+                - /url: /#/sale/proforma
+              - link "New Proforma Invoice" [ref=e821] [cursor=pointer]:
+                - /url: /#/sale/proforma
+            - generic [ref=e823]:
+              - link "Sale Order" [ref=e824] [cursor=pointer]:
+                - /url: /#/sale/order
+              - link "New Sale Order" [ref=e826] [cursor=pointer]:
+                - /url: /#/sale/order
+            - generic [ref=e828]:
+              - link "Delivery Order" [ref=e829] [cursor=pointer]:
+                - /url: /#/sale/challan
+              - link "New Delivery Order" [ref=e831] [cursor=pointer]:
+                - /url: /#/sale/challan
+      - generic [ref=e79]:
+        - paragraph [ref=e80]: Purchases
+        - generic [ref=e83]:
+          - button "Purchase" [ref=e84] [cursor=pointer]
+          - link "New Purchase" [ref=e93] [cursor=pointer]:
+            - /url: /#/purchase/bills
+      - generic [ref=e95]:
+        - paragraph [ref=e96]: Money
+        - generic [ref=e97]:
+          - generic [ref=e98]:
+            - link "Expense" [ref=e99] [cursor=pointer]:
+              - /url: /#/expenses
+            - link "New Expense" [ref=e103] [cursor=pointer]:
+              - /url: /#/expenses/new
+          - generic [ref=e105]:
+            - link "Other Income" [ref=e106] [cursor=pointer]:
+              - /url: /#/incomes
+            - link "New Other Income" [ref=e113] [cursor=pointer]:
+              - /url: /#/incomes/new
+          - link "Debts & Installments" [ref=e116] [cursor=pointer]:
+            - /url: /#/debts
+          - link "Cash & Bank" [ref=e125] [cursor=pointer]:
+            - /url: /#/cash-bank
+      - generic [ref=e129]:
+        - paragraph [ref=e130]: Setup
+        - generic [ref=e131]:
+          - link "Categories" [ref=e133] [cursor=pointer]:
+            - /url: /#/categories
+          - link "Inventory" [ref=e140] [cursor=pointer]:
+            - /url: /#/inventory
+          - link "Excel Import / Export" [ref=e146] [cursor=pointer]:
+            - /url: /#/excel
+          - link "Settings" [ref=e152] [cursor=pointer]:
+            - /url: /#/settings
+    - generic [ref=e158]:
+      - generic [ref=e159]: Local storage
+      - generic [ref=e160]: 1266.4 KB / 5 MB
+  - generic [ref=e163]:
+    - banner [ref=e164]:
+      - generic [ref=e165]:
+        - generic [ref=e166]:
+          - paragraph [ref=e173]: Aaliya Traders
+          - generic [ref=e174]:
+            - heading "Mobile POS" [level=2] [ref=e833]
+            - generic [ref=e176]: ·
+            - generic [ref=e177]: 14 Dec 2026 (Mon)
+        - generic [ref=e178]:
+          - generic [ref=e179]:
+            - paragraph [ref=e180]: Clock
+            - paragraph [ref=e181]: 11:18 PM
+          - generic [ref=e183]:
+            - paragraph [ref=e184]: Bills today
+            - paragraph [ref=e185]: "2"
+        - generic [ref=e187]:
+          - generic [ref=e188]: Language
+          - combobox "Language" [ref=e189]:
+            - option "English" [selected]
+            - option "தமிழ்"
+        - button "Reports" [ref=e190] [cursor=pointer]
+        - button "New bill" [ref=e193] [cursor=pointer]
+    - main [ref=e199]:
+      - generic [ref=e834]:
+        - generic [ref=e835]:
+          - generic [ref=e836]:
+            - heading "Mobile POS" [level=1] [ref=e837]
+            - paragraph [ref=e838]: A touch-friendly till for phones and tablets. Same stock and invoice numbers as the desktop counter.
+          - generic [ref=e839]: Counter mode
+        - generic [ref=e841]:
+          - generic [ref=e842]:
+            - generic [ref=e843]:
+              - searchbox "Scan barcode or search products…" [active] [ref=e845]
+              - button "Clear" [ref=e846] [cursor=pointer]
+            - combobox "Select product" [ref=e853]:
+              - option "Choose a product to add (24)" [selected]
+              - option "Tea Cup · ₹27.00 · 100 Roll"
+              - option "Coffee Cup · ₹40.00 · 100 Roll"
+              - option "Juice Cup · ₹65.00 · 20 Roll"
+              - option "Jigarthanda Cup · ₹190.00 · 35 Roll"
+              - option "Dalcha Cup · ₹110.00 · 60 Roll"
+              - option "Butter Sheet (10 x 10) · ₹85.00 · 30 Packet"
+              - option "Butter Sheet (12 x 12) · ₹85.00 · 30 Packet"
+              - option "Silver Sheet (10 x 10) · ₹65.00 · 1 Packet"
+              - option "Silver Sheet (12 x 12) · ₹65.00 · 45 Packet"
+              - option "White Plate 6' · ₹90.00 · 90 Bundle"
+              - option "Silver Plate 6' · ₹110.00 · 12 Bundle"
+              - option "Silver Plate 7' · ₹125.00 · 0 Bundle" [disabled]
+              - option "Silver Plate 8' · ₹145.00 · 5 Bundle"
+              - option "Silver Plate 9' · ₹165.00 · 5 Bundle"
+              - option "Silver Plate 10' · ₹195.00 · 5 Bundle"
+              - option "Silver Plate 12' · ₹230.00 · 5 Bundle"
+              - option "Aluminium cover (5x7) · ₹300.00 · 0 Kilo" [disabled]
+              - option "Aluminium cover (6x8) · ₹300.00 · 27 Kilo"
+              - option "Aluminium cover (6x9) · ₹300.00 · 0 Kilo" [disabled]
+              - option "Aluminium cover (7x9) · ₹300.00 · 0 Kilo" [disabled]
+              - option "Aluminium cover (7x10) · ₹300.00 · 13 Kilo"
+              - option "Aluminium cover (9x12) · ₹300.00 · 26 Kilo"
+              - option "Aluminium cover (8x10) · ₹300.00 · 0 Kilo" [disabled]
+              - option "Biriyani Container · ₹360.00 · 10 Box"
+          - generic [ref=e854]:
+            - generic [ref=e855]:
+              - paragraph [ref=e859]: Current bill
+              - generic [ref=e860]: 0 items
+            - generic [ref=e862]:
+              - paragraph [ref=e867]: Cart is empty
+              - paragraph [ref=e868]: Tap a product tile to add it.
+            - generic [ref=e869]:
+              - generic [ref=e870]:
+                - paragraph [ref=e871]: Customer details
+                - generic [ref=e875]:
+                  - generic [ref=e876]:
+                    - generic [ref=e877]: Name*
+                    - textbox "Name*" [ref=e878]:
+                      - /placeholder: Customer name
+                  - generic [ref=e879]:
+                    - generic [ref=e880]: Phone*
+                    - textbox "Phone*" [ref=e881]:
+                      - /placeholder: 98400 12345
+                  - generic [ref=e882]:
+                    - generic [ref=e883]: Area*
+                    - textbox "Area*" [ref=e884]:
+                      - /placeholder: Neighbourhood / area
+                - generic [ref=e885]:
+                  - generic [ref=e886]: Preferred bill language
+                  - combobox "Preferred bill language" [ref=e887]:
+                    - option "English" [selected]
+                    - option "தமிழ்"
+              - generic [ref=e888]:
+                - generic [ref=e889]: Subtotal
+                - generic [ref=e890]: ₹0.00
+              - generic [ref=e891]:
+                - generic [ref=e892]: Total
+                - generic [ref=e893]: ₹0.00
+              - generic [ref=e894]:
+                - button "cash" [ref=e895] [cursor=pointer]
+                - button "upi" [ref=e896] [cursor=pointer]
+                - button "card" [ref=e897] [cursor=pointer]
+              - textbox "Cash received" [ref=e898]:
+                - /placeholder: Cash received (₹)
+              - generic [ref=e899]:
+                - button "Clear" [ref=e900] [cursor=pointer]
+                - button "Charge ₹0.00" [disabled] [ref=e901]
+    - contentinfo [ref=e794]:
+      - paragraph [ref=e795]: Store data is saved locally in this browser.
+      - paragraph [ref=e796]: v1.0.0

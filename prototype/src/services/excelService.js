@@ -140,13 +140,12 @@ export function exportSales(sales, customers, { filename } = {}) {
     items: s.items.reduce((n, i) => n + i.qty, 0),
     subtotal: toRupees(s.subtotal),
     discount: toRupees((s.item_discount || 0) + (s.bill_discount || 0)),
-    tax: toRupees(s.tax),
     total: toRupees(s.total),
     payment: paymentLabel(s.payment?.method),
     status: s.status,
     cashier: s.cashier,
   }))
-  const header = ['invoice_no', 'date', 'customer', 'items', 'subtotal', 'discount', 'tax', 'total', 'payment', 'status', 'cashier']
+  const header = ['invoice_no', 'date', 'customer', 'items', 'subtotal', 'discount', 'total', 'payment', 'status', 'cashier']
   const aoa = [header, ...rows.map((r) => header.map((h) => r[h]))]
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, sheetFromAoA(aoa, [18, 20, 26, 8, 12, 12, 10, 12, 12, 16, 12]), 'Sales')
@@ -161,7 +160,6 @@ export function exportPurchases(purchases, suppliers, { filename } = {}) {
     supplier: p.supplier_name || supById.get(p.supplier_id) || '—',
     items: p.items.reduce((n, i) => n + i.qty, 0),
     subtotal: toRupees(p.subtotal),
-    tax: toRupees(p.tax),
     total: toRupees(p.total),
     status: p.payment_status || 'paid',
   }))
@@ -185,13 +183,12 @@ export function exportCustomers(customers, sales, { filename } = {}) {
     code: c.code,
     name: c.name,
     phone: c.phone,
-    gstin: c.gstin || '',
     email: c.email || '',
     address: c.address || '',
     bills: totals.get(c.id)?.bills || 0,
     total_purchases: toRupees(totals.get(c.id)?.spend || 0),
   }))
-  const header = ['code', 'name', 'phone', 'gstin', 'email', 'address', 'bills', 'total_purchases']
+  const header = ['code', 'name', 'phone', 'email', 'address', 'bills', 'total_purchases']
   const aoa = [header, ...rows.map((r) => header.map((h) => r[h]))]
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, sheetFromAoA(aoa, [12, 26, 16, 20, 26, 40, 8, 16]), 'Customers')
@@ -224,12 +221,11 @@ export function exportDailySales(sales, { filename } = {}) {
   const map = new Map()
   ;(sales || []).forEach((s) => {
     const key = formatDate(s.date)
-    const row = map.get(key) || { date: key, bills: 0, units: 0, subtotal: 0, discount: 0, tax: 0, total: 0 }
+    const row = map.get(key) || { date: key, bills: 0, units: 0, subtotal: 0, discount: 0, total: 0 }
     row.bills += 1
     row.units += s.items.reduce((n, i) => n + i.qty, 0)
     row.subtotal += s.subtotal
     row.discount += (s.bill_discount || 0) + (s.item_discount || 0)
-    row.tax += s.tax
     row.total += s.total
     map.set(key, row)
   })
@@ -241,10 +237,9 @@ export function exportDailySales(sales, { filename } = {}) {
       units: r.units,
       subtotal: toRupees(r.subtotal),
       discount: toRupees(r.discount),
-      tax: toRupees(r.tax),
       total: toRupees(r.total),
     }))
-  const header = ['date', 'bills', 'units', 'subtotal', 'discount', 'tax', 'total']
+  const header = ['date', 'bills', 'units', 'subtotal', 'discount', 'total']
   const aoa = [header, ...rows.map((r) => header.map((h) => r[h]))]
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, sheetFromAoA(aoa, [18, 8, 8, 14, 12, 12, 14]), 'Daily sales')

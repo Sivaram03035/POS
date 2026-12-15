@@ -66,10 +66,10 @@ const PRESETS = [
 function ChartTip({ active, payload, label, money = true }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border border-line bg-white px-3 py-2 shadow-float">
-      <p className="mb-0.5 text-[11px] font-semibold text-slate-500">{label}</p>
+    <div className="rounded-lg border border-pos-border bg-pos-surface px-3 py-2 shadow-float">
+      <p className="mb-0.5 text-[11px] font-semibold text-pos-text-secondary">{label}</p>
       {payload.map((p) => (
-        <p key={p.dataKey} className="num text-[12px] font-semibold text-slate-900">
+        <p key={p.dataKey} className="num text-[12px] font-semibold text-pos-text-main">
           {p.name}: {money ? `₹${Number(p.value).toLocaleString('en-IN')}` : Number(p.value).toLocaleString('en-IN')}
         </p>
       ))}
@@ -226,8 +226,8 @@ export default function Reports() {
             className={cx(
               'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors',
               tab === item.key
-                ? 'border-brand-700 bg-brand-700 text-white'
-                : 'border-line bg-white text-slate-600 hover:bg-slate-50',
+                ? 'border-pos-primary bg-pos-primary text-white'
+                : 'border-pos-border bg-pos-surface text-pos-text-secondary hover:bg-pos-surface-elevated',
             )}
             aria-pressed={tab === item.key}
           >
@@ -246,7 +246,7 @@ export default function Reports() {
               onClick={() => applyPreset(p.key)}
               className={cx(
                 'rounded-full border px-3 py-1 text-[11.5px] font-medium transition-colors',
-                preset === p.key ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-slate-600 hover:bg-slate-50',
+                preset === p.key ? 'border-pos-primary bg-pos-primary text-white' : 'border-pos-border bg-pos-surface text-pos-text-secondary hover:bg-pos-surface-elevated',
               )}
             >
               {t(p.label)}
@@ -254,11 +254,11 @@ export default function Reports() {
           ))}
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <label className="text-[11px] font-medium text-slate-500" htmlFor="report-from">{t("From")}</label>
+          <label className="text-[11px] font-medium text-pos-text-secondary" htmlFor="report-from">{t("From")}</label>
           <input id="report-from" type="date" className="input input-sm w-auto" value={from} onChange={(e) => { setFrom(e.target.value); setPreset('custom') }} />
-          <label className="text-[11px] font-medium text-slate-500" htmlFor="report-to">{t("To")}</label>
+          <label className="text-[11px] font-medium text-pos-text-secondary" htmlFor="report-to">{t("To")}</label>
           <input id="report-to" type="date" className="input input-sm w-auto" value={to} onChange={(e) => { setTo(e.target.value); setPreset('custom') }} />
-          <span className="rounded-md bg-slate-100 px-2 py-1 text-[10.5px] font-medium text-slate-500">
+          <span className="rounded-md bg-pos-surface-elevated px-2 py-1 text-[10.5px] font-medium text-pos-text-secondary">
             {summary.bills}{' '}{t("bills")}{rangeReturns.length ? t(` · ${rangeReturns.length} returns`) : ''}
           </span>
         </div>
@@ -274,10 +274,10 @@ export default function Reports() {
           </div>
 
           <div className="card overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-pos-border px-4 py-3">
               <div>
-                <h3 className="text-[14px] font-semibold text-slate-900">{t("Item sales report")}</h3>
-                <p className="text-[11.5px] text-slate-500">{t("Units, revenue and margin for every product sold in the selected range")}</p>
+                <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Item sales report")}</h3>
+                <p className="text-[11.5px] text-pos-text-secondary">{t("Units, revenue and margin for every product sold in the selected range")}</p>
               </div>
               <SearchInput
                 value={itemQuery}
@@ -312,23 +312,23 @@ export default function Reports() {
                     {itemRows.map((row) => (
                       <tr key={row.productId}>
                         <td>
-                          <p className="text-[12px] font-medium text-slate-800">{productName(row, language, products)}</p>
-                          <p className="text-[10px] text-slate-400">{t(row.category)} · {row.sku}</p>
+                          <p className="text-[12px] font-medium text-pos-text-main">{productName(row, language, products)}</p>
+                          <p className="text-[10px] text-pos-text-muted">{t(row.category)} · {row.sku}</p>
                         </td>
-                        <td className="num text-center text-[11.5px] text-slate-500">{row.bills}</td>
+                        <td className="num text-center text-[11.5px] text-pos-text-secondary">{row.bills}</td>
                         <td className="num text-center text-[11.5px]">{fmtQty(row.qty)}</td>
-                        <td className="num text-right text-[11.5px] text-slate-600">{row.discount ? `−${fmtINR(row.discount)}` : '—'}</td>
+                        <td className="num text-right text-[11.5px] text-pos-text-secondary">{row.discount ? `−${fmtINR(row.discount)}` : '—'}</td>
                         <td className="num text-right text-[12px] font-semibold">{fmtINR(row.revenue)}</td>
-                        <td className={cx('num text-right text-[11.5px]', row.profit >= 0 ? 'text-brand-700' : 'text-rose-600')}>{fmtINR(row.profit)}</td>
-                        <td className="text-right text-[11px] text-slate-500">{row.margin}%</td>
-                        <td className="text-right text-[11px] text-slate-500">
+                        <td className={cx('num text-right text-[11.5px]', row.profit >= 0 ? 'text-pos-primary' : 'text-pos-danger')}>{fmtINR(row.profit)}</td>
+                        <td className="text-right text-[11px] text-pos-text-secondary">{row.margin}%</td>
+                        <td className="text-right text-[11px] text-pos-text-secondary">
                           {itemTotals.revenue ? `${Math.round((row.revenue / itemTotals.revenue) * 1000) / 10}%` : '—'}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr className="border-t border-line bg-slate-50/60 font-semibold">
+                    <tr className="border-t border-pos-border bg-pos-surface-elevated/60 font-semibold">
                       <td className="text-[12px]">{t("Range total")}</td>
                       <td className="text-center text-[11.5px]">{summary.bills}</td>
                       <td className="num text-center text-[11.5px]">{fmtQty(itemTotals.qty)}</td>
@@ -378,14 +378,14 @@ export default function Reports() {
         <div className="space-y-4">
           <div className="grid gap-4 xl:grid-cols-3">
             <div className="card xl:col-span-2">
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-pos-border px-4 py-3">
                 <div>
-                  <h3 className="text-[14px] font-semibold text-slate-900">{t("Daily revenue")}</h3>
-                  <p className="text-[11.5px] text-slate-500">{t("Up to the last 45 selling days in range")}</p>
+                  <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Daily revenue")}</h3>
+                  <p className="text-[11.5px] text-pos-text-secondary">{t("Up to the last 45 selling days in range")}</p>
                 </div>
                 <div className="text-right">
-                  <p className="num text-[13px] font-semibold text-slate-900">{fmtINR(summary.revenue)}</p>
-                  <p className="text-[10.5px] text-slate-500">
+                  <p className="num text-[13px] font-semibold text-pos-text-main">{fmtINR(summary.revenue)}</p>
+                  <p className="text-[10.5px] text-pos-text-secondary">
                     {bestDay ? t(`Best day ${bestDay.date.slice(8, 10)}/${bestDay.date.slice(5, 7)} · ${fmtINR(bestDay.revenue)}`) : ''}
                   </p>
                 </div>
@@ -410,9 +410,9 @@ export default function Reports() {
             </div>
 
             <div className="card">
-              <div className="border-b border-line px-4 py-3">
-                <h3 className="text-[14px] font-semibold text-slate-900">{t("Payment mix")}</h3>
-                <p className="text-[11.5px] text-slate-500">{t("Split bills counted per tender")}</p>
+              <div className="border-b border-pos-border px-4 py-3">
+                <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Payment mix")}</h3>
+                <p className="text-[11.5px] text-pos-text-secondary">{t("Split bills counted per tender")}</p>
               </div>
               <div className="px-4 py-3">
                 <div className="h-[150px]">
@@ -431,9 +431,9 @@ export default function Reports() {
                   {payments.map((p, i) => (
                     <div key={p.key} className="flex items-center gap-2 text-[12px]">
                       <span className="h-2 w-2 rounded-full" style={{ background: COLORS[i % COLORS.length] }} />
-                      <span className="flex-1 text-slate-600">{t(p.label)}</span>
-                      <span className="num font-semibold text-slate-900">{fmtINR(p.amount)}</span>
-                      <span className="w-9 text-right text-[10.5px] text-slate-400">{p.pct}%</span>
+                      <span className="flex-1 text-pos-text-secondary">{t(p.label)}</span>
+                      <span className="num font-semibold text-pos-text-main">{fmtINR(p.amount)}</span>
+                      <span className="w-9 text-right text-[10.5px] text-pos-text-muted">{p.pct}%</span>
                     </div>
                   ))}
                 </div>
@@ -443,9 +443,9 @@ export default function Reports() {
 
           <div className="grid gap-4 xl:grid-cols-2">
             <div className="card">
-              <div className="border-b border-line px-4 py-3">
-                <h3 className="text-[14px] font-semibold text-slate-900">{t("Monthly trend")}</h3>
-                <p className="text-[11.5px] text-slate-500">{t("Last six months in range")}</p>
+              <div className="border-b border-pos-border px-4 py-3">
+                <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Monthly trend")}</h3>
+                <p className="text-[11.5px] text-pos-text-secondary">{t("Last six months in range")}</p>
               </div>
               <div className="h-[240px] px-2 pb-2 pt-4">
                 <ResponsiveContainer width="100%" height="100%">
@@ -461,9 +461,9 @@ export default function Reports() {
             </div>
 
             <div className="card">
-              <div className="border-b border-line px-4 py-3">
-                <h3 className="text-[14px] font-semibold text-slate-900">{t("Revenue by hour")}</h3>
-                <p className="text-[11.5px] text-slate-500">{t("Helps plan counter staffing")}</p>
+              <div className="border-b border-pos-border px-4 py-3">
+                <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Revenue by hour")}</h3>
+                <p className="text-[11.5px] text-pos-text-secondary">{t("Helps plan counter staffing")}</p>
               </div>
               <div className="h-[240px] px-2 pb-2 pt-4">
                 <ResponsiveContainer width="100%" height="100%">
@@ -481,9 +481,9 @@ export default function Reports() {
 
           <div className="grid gap-4 xl:grid-cols-2">
             <div className="card">
-              <div className="border-b border-line px-4 py-3">
-                <h3 className="text-[14px] font-semibold text-slate-900">{t("Category performance")}</h3>
-                <p className="text-[11.5px] text-slate-500">{t("Revenue share by department")}</p>
+              <div className="border-b border-pos-border px-4 py-3">
+                <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Category performance")}</h3>
+                <p className="text-[11.5px] text-pos-text-secondary">{t("Revenue share by department")}</p>
               </div>
               <div className="h-[260px] px-2 pb-2 pt-4">
                 <ResponsiveContainer width="100%" height="100%">
@@ -499,9 +499,9 @@ export default function Reports() {
             </div>
 
             <div className="card">
-              <div className="border-b border-line px-4 py-3">
-                <h3 className="text-[14px] font-semibold text-slate-900">{t("Top products")}</h3>
-                <p className="text-[11.5px] text-slate-500">{t("By revenue in the selected range")}</p>
+              <div className="border-b border-pos-border px-4 py-3">
+                <h3 className="text-[14px] font-semibold text-pos-text-main">{t("Top products")}</h3>
+                <p className="text-[11.5px] text-pos-text-secondary">{t("By revenue in the selected range")}</p>
               </div>
               <div className="overflow-auto">
                 <table className="table-shell">
@@ -518,13 +518,13 @@ export default function Reports() {
                     {byProduct.slice(0, 8).map((p) => (
                       <tr key={p.productId}>
                         <td>
-                          <p className="text-[12px] font-medium text-slate-800">{productName(p, language, products)}</p>
-                          <p className="text-[10px] text-slate-400">{t(p.category)} · {p.sku}</p>
+                          <p className="text-[12px] font-medium text-pos-text-main">{productName(p, language, products)}</p>
+                          <p className="text-[10px] text-pos-text-muted">{t(p.category)} · {p.sku}</p>
                         </td>
                         <td className="num text-center text-[11.5px]">{fmtQty(p.qty)}</td>
                         <td className="num text-right text-[12px] font-semibold">{fmtINR(p.revenue)}</td>
-                        <td className={cx('num text-right text-[11.5px]', p.profit >= 0 ? 'text-brand-700' : 'text-rose-600')}>{fmtINR(p.profit)}</td>
-                        <td className="text-right text-[11px] text-slate-500">{p.margin}%</td>
+                        <td className={cx('num text-right text-[11.5px]', p.profit >= 0 ? 'text-pos-primary' : 'text-pos-danger')}>{fmtINR(p.profit)}</td>
+                        <td className="text-right text-[11px] text-pos-text-secondary">{p.margin}%</td>
                       </tr>
                     ))}
                   </tbody>

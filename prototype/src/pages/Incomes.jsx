@@ -142,8 +142,8 @@ export default function Incomes() {
       </div>
 
       <div className="mt-5 card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <p className="text-[12.5px] font-semibold text-slate-700">{t("Income receipts")}</p>
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
+          <p className="text-[12.5px] font-semibold text-pos-text-secondary">{t("Income receipts")}</p>
           <div className="ml-auto">
             <SearchInput value={query} onChange={setQuery} placeholder={t("Search income…")} className="w-full sm:w-64" />
           </div>
@@ -155,18 +155,18 @@ export default function Incomes() {
               header: 'Receipt',
               cell: (income) => (
                 <div>
-                  <p className="font-mono text-[12px] font-semibold text-slate-900">{income.voucher_no}</p>
-                  <p className="text-[10.5px] text-slate-400">
+                  <p className="font-mono text-[12px] font-semibold text-pos-text-main">{income.voucher_no}</p>
+                  <p className="text-[10.5px] text-pos-text-muted">
                     {formatDate(income.date)} · {formatTime(income.date)}
                   </p>
                 </div>
               ),
             },
-            { key: 'category', header: 'Category', cell: (income) => <span className="text-[12px] text-slate-700">{t(income.category)}</span> },
+            { key: 'category', header: 'Category', cell: (income) => <span className="text-[12px] text-pos-text-secondary">{t(income.category)}</span> },
             {
               key: 'notes',
               header: 'Notes',
-              cell: (income) => <span className="text-[12px] text-slate-500">{income.notes || '—'}</span>,
+              cell: (income) => <span className="text-[12px] text-pos-text-secondary">{income.notes || '—'}</span>,
             },
             {
               key: 'payment',
@@ -177,7 +177,7 @@ export default function Incomes() {
               key: 'amount',
               header: 'Amount',
               align: 'right',
-              cell: (income) => <span className="num text-[12.5px] font-semibold text-brand-700">+ {fmtINR(income.amount)}</span>,
+              cell: (income) => <span className="num text-[12.5px] font-semibold text-pos-primary">+ {fmtINR(income.amount)}</span>,
             },
             {
               key: 'actions',
@@ -187,7 +187,7 @@ export default function Incomes() {
                 <button
                   type="button"
                   onClick={() => setDeleting(income)}
-                  className="btn-icon h-7 w-7 hover:!bg-rose-50 hover:!text-rose-600"
+                  className="btn-icon h-7 w-7 hover:!bg-pos-danger-bg hover:!text-pos-danger"
                   aria-label={t('Delete {name}').replace('{name}', income.voucher_no)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -276,7 +276,7 @@ export default function Incomes() {
             wrapperClassName="sm:col-span-2"
           />
           {error ? (
-            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700 sm:col-span-2">
+            <p className="rounded-lg border border-pos-danger bg-pos-danger-bg px-3 py-2 text-[12px] font-medium text-pos-danger sm:col-span-2">
               {error}
             </p>
           ) : null}

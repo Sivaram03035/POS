@@ -60,7 +60,6 @@ const blankParty = {
   phone: '',
   area: '',
   email: '',
-  gstin: '',
   address: '',
   opening_balance: '0'
 };
@@ -144,7 +143,7 @@ export default function HomeParties() {
     filter(
       (row) =>
       !q ||
-      `${row.name} ${row.phone || ''} ${row.email || ''} ${row.gstin || ''}`.
+      `${row.name} ${row.phone || ''} ${row.email || ''}`.
       toLowerCase().
       includes(q)
     ),
@@ -198,7 +197,6 @@ export default function HomeParties() {
       phone: row.phone || '',
       area: row.area || '',
       email: row.email || '',
-      gstin: row.gstin || '',
       address: row.address || '',
       opening_balance: rupeesInput(row.opening_balance || 0)
     });
@@ -213,7 +211,7 @@ export default function HomeParties() {
     }
     if (form.kind === 'customer') {
       const errors = validateCustomerForm(form);
-      const message = errors.name || errors.phone || errors.area || errors.gstin || errors.email;
+      const message = errors.name || errors.phone || errors.area || errors.email;
       if (message) {
         setError(message);
         return;
@@ -281,13 +279,13 @@ export default function HomeParties() {
       />
 
       {!settings.partiesBannerDismissed ?
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-700 ring-1 ring-brand-200">
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-pos-primary/20 bg-pos-primary-light/70 px-3.5 py-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-pos-surface text-pos-primary ring-1 ring-pos-primary/20">
             <BookUser className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-brand-900">{t("Bring your address book with you")}</p>
-            <p className="text-[11.5px] leading-snug text-brand-800/70">{t("Import customers and suppliers from device contacts once, then keep balances and activity in one list.")}</p>
+            <p className="text-[13px] font-semibold text-pos-primary">{t("Bring your address book with you")}</p>
+            <p className="text-[11.5px] leading-snug text-pos-primary/70">{t("Import customers and suppliers from device contacts once, then keep balances and activity in one list.")}</p>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="sm" icon={Upload} onClick={importContacts}>{t("Import from device")}</Button>
@@ -335,8 +333,8 @@ export default function HomeParties() {
       </div>
 
       <div className="mt-5 card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-          <div className="flex rounded-lg bg-slate-100 p-0.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
+          <div className="flex rounded-lg bg-pos-surface-elevated p-0.5">
             {TABS.map((entry) =>
             <button
               key={entry.key}
@@ -344,7 +342,7 @@ export default function HomeParties() {
               onClick={() => setTab(entry.key)}
               className={cx(
                 'rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
-                tab === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500 hover:text-slate-800'
+                tab === entry.key ? 'bg-pos-surface text-pos-text-main shadow-card' : 'text-pos-text-secondary hover:text-pos-text-main'
               )}
             >
                 {t(entry.label)}
@@ -387,15 +385,15 @@ export default function HomeParties() {
                   className={cx(
                     'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold',
                     row.kind === 'supplier' ?
-                    'bg-gold-500/15 text-gold-700' :
-                    'bg-brand-50 text-brand-700'
+                    'bg-pos-warning-bg text-pos-warning' :
+                    'bg-pos-primary-light text-pos-primary'
                   )}
                 >
                         {initials(row.name)}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-[12.5px] font-semibold text-slate-900">{row.name}</p>
-                        <p className="truncate text-[11px] text-slate-400">
+                        <p className="truncate text-[12.5px] font-semibold text-pos-text-main">{row.name}</p>
+                        <p className="truncate text-[11px] text-pos-text-muted">
                           {row.phone || row.email || (row.kind === 'supplier' ? 'Supplier' : 'Customer')}
                         </p>
                       </div>
@@ -415,7 +413,7 @@ export default function HomeParties() {
               key: 'last_activity',
               header: 'Last activity',
               cell: (row) =>
-              <span className="text-[12px] text-slate-500">
+              <span className="text-[12px] text-pos-text-secondary">
                       {row.last_activity ? formatDate(row.last_activity) : 'No activity yet'}
                     </span>
 
@@ -426,15 +424,15 @@ export default function HomeParties() {
               align: 'right',
               cell: (row) =>
               <div className="text-right">
-                      <p className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(row.balance)}</p>
+                      <p className="num text-[12.5px] font-semibold text-pos-text-main">{fmtINR(row.balance)}</p>
                       <p
                   className={cx(
                     'text-[10.5px] font-semibold',
                     row.balance_label === "You'll Give" ?
-                    'text-rose-600' :
+                    'text-pos-danger' :
                     row.balance_label === "You'll Get" ?
-                    'text-brand-700' :
-                    'text-slate-400'
+                    'text-pos-primary' :
+                    'text-pos-text-muted'
                   )}
                 >
                         {t(row.balance_label)}
@@ -459,7 +457,7 @@ export default function HomeParties() {
                       <button
                   type="button"
                   onClick={() => setDeleting(row)}
-                  className="btn-icon h-7 w-7 hover:!bg-rose-50 hover:!text-rose-600"
+                  className="btn-icon h-7 w-7 hover:!bg-pos-danger-bg hover:!text-pos-danger"
                   aria-label={t('Delete {name}').replace('{name}', row.name)}
                 >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -500,21 +498,21 @@ export default function HomeParties() {
               header: 'Date',
               cell: (row) =>
               <div>
-                      <p className="text-[12px] font-medium text-slate-800">{formatDate(row.date)}</p>
-                      <p className="text-[10.5px] text-slate-400">{formatDateTime(row.date).split(', ')[1] || ''}</p>
+                      <p className="text-[12px] font-medium text-pos-text-main">{formatDate(row.date)}</p>
+                      <p className="text-[10.5px] text-pos-text-muted">{formatDateTime(row.date).split(', ')[1] || ''}</p>
                     </div>
 
             },
-            { key: 'type', header: 'Type', cell: (row) => <span className="text-[12px] text-slate-600">{row.type}</span> },
+            { key: 'type', header: 'Type', cell: (row) => <span className="text-[12px] text-pos-text-secondary">{row.type}</span> },
             {
               key: 'ref',
               header: 'Voucher',
-              cell: (row) => <span className="font-mono text-[11.5px] text-slate-700">{row.ref}</span>
+              cell: (row) => <span className="font-mono text-[11.5px] text-pos-text-secondary">{row.ref}</span>
             },
             {
               key: 'party',
               header: 'Party',
-              cell: (row) => <span className="text-[12px] text-slate-700">{t(row.party)}</span>
+              cell: (row) => <span className="text-[12px] text-pos-text-secondary">{t(row.party)}</span>
             },
             {
               key: 'amount',
@@ -524,7 +522,7 @@ export default function HomeParties() {
               <span
                 className={cx(
                   'num text-[12.5px] font-semibold',
-                  row.flow === 'in' ? 'text-brand-700' : 'text-slate-800'
+                  row.flow === 'in' ? 'text-pos-primary' : 'text-pos-text-main'
                 )}
               >
                       {row.flow === 'in' ? '+' : '−'} {fmtINR(row.amount)}
@@ -562,8 +560,8 @@ export default function HomeParties() {
               header: 'Item',
               cell: (row) =>
               <div>
-                      <p className="text-[12.5px] font-semibold text-slate-900">{productName(row, language)}</p>
-                      <p className="text-[10.5px] text-slate-400">{t(row.category)} · {t(row.unit)}</p>
+                      <p className="text-[12.5px] font-semibold text-pos-text-main">{productName(row, language)}</p>
+                      <p className="text-[10.5px] text-pos-text-muted">{t(row.category)} · {t(row.unit)}</p>
                     </div>
 
             },
@@ -581,13 +579,13 @@ export default function HomeParties() {
               key: 'selling_price',
               header: 'Selling price',
               align: 'right',
-              cell: (row) => <span className="num text-[12px] text-slate-700">{fmtINR(row.selling_price)}</span>
+              cell: (row) => <span className="num text-[12px] text-pos-text-secondary">{fmtINR(row.selling_price)}</span>
             },
             {
               key: 'stock_value',
               header: 'Stock value',
               align: 'right',
-              cell: (row) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(row.stock_value)}</span>
+              cell: (row) => <span className="num text-[12.5px] font-semibold text-pos-text-main">{fmtINR(row.stock_value)}</span>
             }]
             }
             rows={itemPage.pageRows}
@@ -612,21 +610,21 @@ export default function HomeParties() {
         null}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur-md lg:left-[248px]">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-pos-border bg-pos-surface/95 backdrop-blur-md lg:left-[248px]">
         <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 px-4 py-2.5 lg:px-6">
           <Button variant="secondary" size="sm" icon={ShoppingBag} onClick={() => navigate('/purchase/bills')}>{t("Add Purchase")}</Button>
           <div className="relative">
             <button
               type="button"
               onClick={() => setQuickOpen((value) => !value)}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-700 text-white shadow-float transition-colors hover:bg-brand-800"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-pos-primary text-white shadow-float transition-colors hover:bg-pos-primary-hover"
               aria-label={t("Quick create")}
               aria-expanded={quickOpen}
             >
               <Plus className={cx('h-5 w-5 transition-transform', quickOpen && 'rotate-45')} />
             </button>
             {quickOpen ?
-            <div className="absolute bottom-[calc(100%+8px)] left-1/2 z-10 w-56 -translate-x-1/2 overflow-hidden rounded-xl border border-line bg-white shadow-float">
+            <div className="absolute bottom-[calc(100%+8px)] left-1/2 z-10 w-56 -translate-x-1/2 overflow-hidden rounded-xl border border-pos-border bg-pos-surface shadow-float">
                 {quickActions.map((action) =>
               <button
                 key={action.to}
@@ -635,9 +633,9 @@ export default function HomeParties() {
                   setQuickOpen(false);
                   navigate(action.to);
                 }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12.5px] text-slate-700 hover:bg-slate-50"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12.5px] text-pos-text-secondary hover:bg-pos-surface-elevated"
               >
-                    <action.icon className="h-3.5 w-3.5 text-slate-400" />
+                    <action.icon className="h-3.5 w-3.5 text-pos-text-muted" />
                     {t(action.label)}
                   </button>
               )}
@@ -647,7 +645,7 @@ export default function HomeParties() {
                   setQuickOpen(false);
                   openAdd('customer');
                 }}
-                className="flex w-full items-center gap-2 border-t border-line px-3 py-2 text-left text-[12.5px] font-semibold text-brand-700 hover:bg-brand-50"
+                className="flex w-full items-center gap-2 border-t border-pos-border px-3 py-2 text-left text-[12.5px] font-semibold text-pos-primary hover:bg-pos-primary-light"
               >
                   <Users className="h-3.5 w-3.5" />{t("New party")}</button>
               </div> :
@@ -674,7 +672,7 @@ export default function HomeParties() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <p className="label">{t("Party type")}</p>
-            <div className="flex rounded-lg bg-slate-100 p-0.5">
+            <div className="flex rounded-lg bg-pos-surface-elevated p-0.5">
               {[
               { key: 'customer', label: 'Customer' },
               { key: 'supplier', label: 'Supplier' }].
@@ -688,7 +686,7 @@ export default function HomeParties() {
                 onClick={() => setForm({ ...form, kind: entry.key })}
                 className={cx(
                   'flex-1 rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors',
-                  form.kind === entry.key ? 'bg-white text-slate-900 shadow-card' : 'text-slate-500',
+                  form.kind === entry.key ? 'bg-pos-surface text-pos-text-main shadow-card' : 'text-pos-text-secondary',
                   editing && 'cursor-not-allowed',
                 )}
               >
@@ -729,12 +727,6 @@ export default function HomeParties() {
             placeholder={t("name@business.in")}
           />
           <Input
-            label={t("GSTIN")}
-            value={form.gstin}
-            onChange={(e) => setForm({ ...form, gstin: e.target.value.toUpperCase() })}
-            placeholder={t("33AAAAA0000A1Z5")}
-          />
-          <Input
             label={t("Opening balance (₹)")}
             inputMode="decimal"
             value={form.opening_balance}
@@ -749,7 +741,7 @@ export default function HomeParties() {
             wrapperClassName="sm:col-span-2"
           />
           {error ?
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700 sm:col-span-2">
+          <p className="rounded-lg border border-pos-danger bg-pos-danger-bg px-3 py-2 text-[12px] font-medium text-pos-danger sm:col-span-2">
               {error}
             </p> :
           null}

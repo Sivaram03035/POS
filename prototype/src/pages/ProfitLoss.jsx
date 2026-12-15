@@ -91,9 +91,9 @@ export default function ProfitLoss() {
         actions={<Button variant="secondary" size="sm" icon={Download} onClick={exportReport}>{t("Export")}</Button>}
       />
       <div className="card mb-4 flex flex-wrap items-end gap-3 p-3">
-        <label className="grid gap-1 text-[11px] font-medium text-slate-500">{t("From")}<input type="date" className="input input-sm" value={from} onChange={(event) => setFrom(event.target.value)} />
+        <label className="grid gap-1 text-[11px] font-medium text-pos-text-secondary">{t("From")}<input type="date" className="input input-sm" value={from} onChange={(event) => setFrom(event.target.value)} />
         </label>
-        <label className="grid gap-1 text-[11px] font-medium text-slate-500">{t("To")}<input type="date" className="input input-sm" value={to} onChange={(event) => setTo(event.target.value)} />
+        <label className="grid gap-1 text-[11px] font-medium text-pos-text-secondary">{t("To")}<input type="date" className="input input-sm" value={to} onChange={(event) => setTo(event.target.value)} />
         </label>
       </div>
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -102,30 +102,30 @@ export default function ProfitLoss() {
         <StatCard label={t('Net profit / loss', language)} value={fmtINR(result.netProfit)} icon={result.netProfit >= 0 ? ArrowUpRight : ArrowDownRight} accent={result.netProfit >= 0 ? 'blue' : 'rose'} hint={t("Gross profit − expenses + other income")} />
       </div>
       <div className="card overflow-hidden">
-        <div className="border-b border-line px-4 py-3">
-          <h2 className="text-[13px] font-semibold text-slate-900">{t("Profit & Loss statement")}</h2>
-          <p className="text-[11px] text-slate-500">{from} — {to}</p>
+        <div className="border-b border-pos-border px-4 py-3">
+          <h2 className="text-[13px] font-semibold text-pos-text-main">{t("Profit & Loss statement")}</h2>
+          <p className="text-[11px] text-pos-text-secondary">{from} — {to}</p>
         </div>
-        <div className="divide-y divide-line/70">
+        <div className="divide-y divide-pos-border/70">
           {rows.map(([label, amount, description], index) => (
-            <div key={label} className={`flex items-center justify-between gap-4 px-4 py-3 ${index === 2 ? 'bg-slate-50 font-semibold' : ''}`}>
+            <div key={label} className={`flex items-center justify-between gap-4 px-4 py-3 ${index === 2 ? 'bg-pos-surface-elevated font-semibold' : ''}`}>
               <div>
-                <p className="text-[12.5px] text-slate-800">{label}</p>
-                <p className="text-[10.5px] text-slate-400">{t(description)}</p>
+                <p className="text-[12.5px] text-pos-text-main">{label}</p>
+                <p className="text-[10.5px] text-pos-text-muted">{t(description)}</p>
               </div>
-              <span className={`num text-[13px] font-semibold ${amount < 0 ? 'text-rose-600' : 'text-slate-800'}`}>{amount < 0 ? '−' : ''}{fmtINR(Math.abs(amount))}</span>
+              <span className={`num text-[13px] font-semibold ${amount < 0 ? 'text-pos-danger' : 'text-pos-text-main'}`}>{amount < 0 ? '−' : ''}{fmtINR(Math.abs(amount))}</span>
             </div>
           ))}
-          <div className={`flex items-center justify-between gap-4 px-4 py-4 ${result.netProfit >= 0 ? 'bg-brand-50/60' : 'bg-rose-50/70'}`}>
+          <div className={`flex items-center justify-between gap-4 px-4 py-4 ${result.netProfit >= 0 ? 'bg-pos-primary-light/60' : 'bg-pos-danger-bg/70'}`}>
             <div>
-              <p className="text-[13px] font-bold text-slate-900">{t('Net profit / loss', language)}</p>
-              <p className="text-[10.5px] text-slate-500">{t("Gross profit less expenses, plus other income")}</p>
+              <p className="text-[13px] font-bold text-pos-text-main">{t('Net profit / loss', language)}</p>
+              <p className="text-[10.5px] text-pos-text-secondary">{t("Gross profit less expenses, plus other income")}</p>
             </div>
-            <span className={`num text-[16px] font-bold ${result.netProfit >= 0 ? 'text-brand-800' : 'text-rose-700'}`}>{result.netProfit < 0 ? '−' : ''}{fmtINR(Math.abs(result.netProfit))}</span>
+            <span className={`num text-[16px] font-bold ${result.netProfit >= 0 ? 'text-pos-primary' : 'text-pos-danger'}`}>{result.netProfit < 0 ? '−' : ''}{fmtINR(Math.abs(result.netProfit))}</span>
           </div>
         </div>
       </div>
-      <p className="mt-3 text-[10.5px] text-slate-400">{t("Returned items reduce revenue and their original product cost is removed from cost of goods sold.")}</p>
+      <p className="mt-3 text-[10.5px] text-pos-text-muted">{t("Returned items reduce revenue and their original product cost is removed from cost of goods sold.")}</p>
     </div>
   )
 }

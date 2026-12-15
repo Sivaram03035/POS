@@ -12,7 +12,7 @@ import {
   Truck } from
 'lucide-react';
 import { useAppStore } from '../store/useAppStore.js';
-import { computeBillTotals } from '../utils/gst.js';
+import { computeBillTotals } from '../utils/billing.js';
 import { exportPurchases } from '../services/excelService.js';
 import { fmtINR, fmtQty, parseMoneyToPaise, rupeesInput, toPaise } from '../utils/currency.js';
 import { dateKey, formatDateTime, todayKey } from '../utils/date.js';
@@ -42,7 +42,6 @@ function newLine(product) {
     name: product.name,
     barcode: product.barcode,
     unit: product.unit,
-    gstRate: product.gst_percentage,
     qty: 1,
     price: rupeesInput(product.purchase_price)
   };
@@ -101,10 +100,9 @@ export default function Purchases() {
   const linesForTotals = lines.map((l) => ({
     price: parseMoneyToPaise(l.price),
     qty: Number(l.qty) || 0,
-    gstRate: l.gstRate,
     discountPct: 0
   }));
-  const totals = computeBillTotals(linesForTotals, { inclusive: settings.priceIncludesTax });
+  const totals = computeBillTotals(linesForTotals);
 
   const openCreate = () => {
     setSupplierId(suppliers[0]?.id || '');
@@ -152,7 +150,6 @@ export default function Purchases() {
         unit: l.unit,
         qty: Number(l.qty),
         price: toPaise(l.price),
-        gstRate: l.gstRate
       }))
     });
     setSaving(false);
@@ -170,8 +167,8 @@ export default function Purchases() {
     header: 'Purchase',
     cell: (p) =>
     <div>
-          <p className="font-mono text-[12px] font-semibold text-slate-900">{p.purchase_no}</p>
-          <p className="text-[10.5px] text-slate-400">{formatDateTime(p.date)}</p>
+          <p className="font-mono text-[12px] font-semibold text-pos-text-main">{p.purchase_no}</p>
+          <p className="text-[10.5px] text-pos-text-muted">{formatDateTime(p.date)}</p>
         </div>
 
   },
@@ -180,8 +177,8 @@ export default function Purchases() {
     header: 'Supplier',
     cell: (p) =>
     <div>
-          <p className="text-[12px] font-medium text-slate-800">{p.supplier_name}</p>
-          <p className="text-[10.5px] text-slate-400">{supById.get(p.supplier_id)?.contact_person || '—'}</p>
+          <p className="text-[12px] font-medium text-pos-text-main">{p.supplier_name}</p>
+          <p className="text-[10.5px] text-pos-text-muted">{supById.get(p.supplier_id)?.contact_person || '—'}</p>
         </div>
 
   },
@@ -191,12 +188,12 @@ export default function Purchases() {
     align: 'center',
     cell: (p) =>
     <div className="text-center">
-          <p className="num text-[12px] font-semibold text-slate-800">{p.items.length}</p>
-          <p className="text-[10px] text-slate-400">{fmtQty(p.qty)}{' '}{t("units")}</p>
+          <p className="num text-[12px] font-semibold text-pos-text-main">{p.items.length}</p>
+          <p className="text-[10px] text-pos-text-muted">{fmtQty(p.qty)}{' '}{t("units")}</p>
         </div>
 
   },
-  { key: 'total', header: 'Total', align: 'right', cell: (p) => <span className="num text-[12.5px] font-semibold text-slate-900">{fmtINR(p.total)}</span> },
+  { key: 'total', header: 'Total', align: 'right', cell: (p) => <span className="num text-[12.5px] font-semibold text-pos-text-main">{fmtINR(p.total)}</span> },
   {
     key: 'status',
     header: 'Status',
@@ -245,13 +242,13 @@ export default function Purchases() {
       </div>
 
       {!products.length || !suppliers.length ?
-      <div className="card mb-4 border-amber-200 bg-amber-50/60 px-4 py-3 text-[12px] text-amber-800">{t("Add at least one product and one supplier before recording a purchase.")}</div> :
+      <div className="card mb-4 border-pos-warning bg-pos-warning-bg px-4 py-3 text-[12px] text-pos-warning">{t("Add at least one product and one supplier before recording a purchase.")}</div> :
       null}
 
       <div className="card overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-pos-border px-3 py-2.5">
           <SearchInput value={query} onChange={setQuery} placeholder={t("Search purchase number, supplier or note…")} className="min-w-[240px] flex-1" />
-          <span className="text-[11px] text-slate-400">{rows.length}{' '}{t("orders")}</span>
+          <span className="text-[11px] text-pos-text-muted">{rows.length}{' '}{t("orders")}</span>
         </div>
         <DataTable
           columns={columns}
@@ -300,8 +297,8 @@ export default function Purchases() {
             </Select>
           </div>
 
-          <div className="rounded-lg border border-line">
-            <div className="flex flex-wrap items-center gap-2 border-b border-line bg-slate-50/70 px-3 py-2">
+          <div className="rounded-lg border border-pos-border">
+            <div className="flex flex-wrap items-center gap-2 border-b border-pos-border bg-pos-surface-elevated/70 px-3 py-2">
               <select className="select input-sm w-auto min-w-[220px] flex-1" value={pickId} onChange={(e) => {setPickId(e.target.value);addProduct(e.target.value);setPickId('');}} aria-label={t("Add product to purchase")}>
                 <option value="">{t("Add a product…")}</option>
                 {products.
@@ -313,21 +310,21 @@ export default function Purchases() {
                     </option>
                 )}
               </select>
-              <span className="text-[11px] text-slate-400">{lines.length}{' '}{t(lines.length === 1 ? 'line' : 'lines')}</span>
+              <span className="text-[11px] text-pos-text-muted">{lines.length}{' '}{t(lines.length === 1 ? 'line' : 'lines')}</span>
             </div>
 
             {lines.length === 0 ?
             <div className="px-4 py-8 text-center">
-                <p className="text-[12.5px] font-medium text-slate-600">{t("No lines yet")}</p>
-                <p className="mt-0.5 text-[11.5px] text-slate-400">{t("Pick a product above to start this purchase.")}</p>
+                <p className="text-[12.5px] font-medium text-pos-text-secondary">{t("No lines yet")}</p>
+                <p className="mt-0.5 text-[11.5px] text-pos-text-muted">{t("Pick a product above to start this purchase.")}</p>
               </div> :
 
-            <div className="divide-y divide-line/70">
+            <div className="divide-y divide-pos-border/70">
                 {lines.map((l, i) =>
               <div key={l.key} className="flex flex-wrap items-center gap-2 px-3 py-2">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-semibold text-slate-800">{productName(l, language, products)}</p>
-                      <p className="text-[10px] text-slate-400">
+                      <p className="truncate text-[12px] font-semibold text-pos-text-main">{productName(l, language, products)}</p>
+                      <p className="text-[10px] text-pos-text-muted">
                         {l.barcode}{' '}{t("· current stock")}{' '}{fmtQty(products.find((p) => p.id === l.productId)?.stock ?? 0)}
                       </p>
                     </div>
@@ -359,10 +356,10 @@ export default function Purchases() {
                     aria-label={t(`Purchase price for ${productName(l, language, products)}`)}
                   />
                     </div>
-                    <p className="num w-24 text-right text-[12px] font-semibold text-slate-900">
+                    <p className="num w-24 text-right text-[12px] font-semibold text-pos-text-main">
                       {fmtINR(totals.lines[i]?.lineTotal || 0)}
                     </p>
-                    <button type="button" className="btn-icon h-7 w-7 hover:!border-rose-200 hover:!bg-rose-50 hover:!text-rose-600" onClick={() => removeLine(l.key)} aria-label={t(`Remove ${productName(l, language, products)}`)}>
+                    <button type="button" className="btn-icon h-7 w-7 hover:!border-pos-danger hover:!bg-pos-danger-bg hover:!text-pos-danger" onClick={() => removeLine(l.key)} aria-label={t(`Remove ${productName(l, language, products)}`)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -370,15 +367,15 @@ export default function Purchases() {
               </div>
             }
 
-            <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1 border-t border-line bg-slate-50/70 px-3 py-2 text-[12px]">
-              <span className="text-[13px] font-semibold text-slate-900">{t("Total")}{' '}<span className="num text-brand-800">{fmtINR(totals.total)}</span>
+            <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1 border-t border-pos-border bg-pos-surface-elevated/70 px-3 py-2 text-[12px]">
+              <span className="text-[13px] font-semibold text-pos-text-main">{t("Total")}{' '}<span className="num text-pos-primary">{fmtINR(totals.total)}</span>
               </span>
             </div>
           </div>
 
           <Textarea label={t("Notes")} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("Invoice reference, transport details, batch numbers…")} />
 
-          {error ? <p className="rounded-lg bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{error}</p> : null}
+          {error ? <p className="rounded-lg bg-pos-danger-bg text-pos-danger">{error}</p> : null}
         </div>
       </Modal>
 
@@ -411,11 +408,11 @@ export default function Purchases() {
         {detail ?
         <div className="space-y-3">
             {pdfInclude.customer !== false && (
-              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-slate-50/60 px-3 py-2 text-[12px]">
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-pos-border bg-pos-surface-elevated/60 px-3 py-2 text-[12px]">
                 <Badge tone={detail.payment_status === 'paid' ? 'green' : 'gold'}>{t(detail.payment_status === 'paid' ? 'Paid' : 'Pending')}</Badge>
-                <span className="text-slate-500">{t("Supplier:")}{' '}<span className="font-medium text-slate-800">{detail.supplier_name}</span></span>
-                <span className="text-slate-500">{t("Items:")}{' '}<span className="font-medium text-slate-800">{detail.items.length}</span></span>
-                <span className="ml-auto num font-semibold text-slate-900">{fmtINR(detail.total)}</span>
+                <span className="text-pos-text-secondary">{t("Supplier:")}{' '}<span className="font-medium text-pos-text-main">{detail.supplier_name}</span></span>
+                <span className="text-pos-text-secondary">{t("Items:")}{' '}<span className="font-medium text-pos-text-main">{detail.items.length}</span></span>
+                <span className="ml-auto num font-semibold text-pos-text-main">{fmtINR(detail.total)}</span>
               </div>
             )}
             <PdfIncludeOptions
@@ -425,7 +422,7 @@ export default function Purchases() {
               showPrices
             />
             {pdfInclude.items !== false && (
-              <div className="overflow-hidden rounded-lg border border-line">
+              <div className="overflow-hidden rounded-lg border border-pos-border">
               <table className="table-shell">
                 <thead>
                   <tr>
@@ -443,8 +440,8 @@ export default function Purchases() {
                   {detail.items.map((it) =>
                 <tr key={it.productId}>
                       <td>
-                        <p className="text-[12px] font-medium text-slate-800">{productName(it, language, products)}</p>
-                        <p className="font-mono text-[10px] text-slate-400">{it.barcode}</p>
+                        <p className="text-[12px] font-medium text-pos-text-main">{productName(it, language, products)}</p>
+                        <p className="font-mono text-[10px] text-pos-text-muted">{it.barcode}</p>
                       </td>
                       <td className="num text-center text-[12px]">{fmtQty(it.qty) + (it.unit ? ` ${t(it.unit)}` : '')}</td>
                       {pdfInclude.prices !== false && (
@@ -459,7 +456,7 @@ export default function Purchases() {
                 {pdfInclude.prices !== false && (
                   <tfoot>
                     <tr>
-                      <td className="num text-right text-[13px] font-semibold text-slate-900">{fmtINR(detail.total)}</td>
+                      <td className="num text-right text-[13px] font-semibold text-pos-text-main">{fmtINR(detail.total)}</td>
                     </tr>
                   </tfoot>
                 )}
@@ -467,8 +464,8 @@ export default function Purchases() {
             </div>
             )}
             {pdfInclude.footer !== false && detail.notes ? (
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11.5px] text-slate-600">
-                <span className="font-semibold text-slate-700">{t("Notes:")}{' '}</span>
+          <p className="rounded-lg bg-pos-surface-elevated px-3 py-2 text-[11.5px] text-pos-text-secondary">
+                <span className="font-semibold text-pos-text-secondary">{t("Notes:")}{' '}</span>
                 {detail.notes}
               </p>
             ) : null}
