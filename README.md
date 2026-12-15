@@ -31,4 +31,4 @@ no network calls. Its screens and services map one-to-one onto that stack when
 the API and Electron shell are added.
 
 The catalogue seed was derived from the store's own stock list PDF, which lives
-in `prototype/` and is never modified.
+in `frontend/` and is never modified.

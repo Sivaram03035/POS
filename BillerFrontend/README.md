@@ -11,7 +11,7 @@ Dedicated counter-biller web application built from the Admin `Frontend/` design
 - **Credit Collections (`#/collections`)**: Collect open/overdue customer credit installments.
 - **Customers (`#/customers`)**: Search, add, edit phone/area/language preference, start a bill.
 - **Counter Shift (`#/shift`)**: Biller/counter identity, opening cash float, live drawer reconciliation, lock screen, and shift handoff.
-- **LAN / WiFi Sync**: Connects via WebSocket & REST to `services/api` (`:8000`) so sales, stock, customers, returns, collections, and parked bills sync in real time with the Admin Frontend (`:5173`).
+- **LAN / WiFi Sync**: Connects via WebSocket & REST to `services/api` (`:8000`) so sales, stock, customers, returns, collections, and parked bills sync in real time with the Admin Frontend (`:5173`)
 
 ## Running on LAN / WiFi
 
