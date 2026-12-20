@@ -7,7 +7,8 @@ import { t } from '../../utils/language.js'
 /** Printable invoice. `mode` switches between A4 invoice and 80mm receipt. */
 export default function InvoiceDocument({ sale, settings, customer, mode = 'a4', options = {}, className = '' }) {
   if (!sale) return null
-  const receipt = mode === 'receipt'
+  const is58 = mode === 'receipt-58'
+  const receipt = mode === 'receipt' || is58
   // Optional sections let the counter choose what goes into a shared PDF.
   const show = (key) => options[key] !== false
   const language = sale.document_language === 'ta' ? 'ta' : 'en'
@@ -46,7 +47,7 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
 
   return (
     <div className={cx('sheet bg-pos-surface text-pos-text-main', className)}>
-      <div className={cx('sheet-body', receipt ? 'px-1 py-1 text-[10px] leading-snug' : 'p-8 text-[12px]')}>
+      <div className={cx('sheet-body', receipt ? (is58 ? 'mx-auto max-w-[58mm] px-1 py-1 text-[9px] leading-snug' : 'px-1 py-1 text-[10px] leading-snug') : 'p-8 text-[12px]')}>
         {/* header */}
         <div className={cx('flex items-start justify-between gap-6', receipt && 'flex-col items-center gap-1 text-center')}>
           <div className={cx(receipt && 'w-full')}>
@@ -131,9 +132,9 @@ export default function InvoiceDocument({ sale, settings, customer, mode = 'a4',
                 <tr key={`${it.productId}-${i}`} className={cx('border-b', receipt ? 'border-dashed border-pos-border' : 'border-pos-border/60')}>
                   <td className="py-1.5 pr-1">
                     <p className="font-medium text-pos-text-main">{language === 'ta' && it.name_ta ? it.name_ta : it.name}</p>
-                    <p className="text-[9.5px] text-pos-text-secondary">
-                      {[it.barcode, lineDiscountPct(it) > 0 ? `${lineDiscountPct(it)}% off` : ''].filter(Boolean).join(' · ')}
-                    </p>
+                    {lineDiscountPct(it) > 0 ? (
+                      <p className="text-[9.5px] text-pos-text-secondary">{`${lineDiscountPct(it)}% off`}</p>
+                    ) : null}
                   </td>
                   <td className="py-1.5 text-center text-tabnum">
                     {fmtQty(it.qty) + (it.unit ? ` ${t(it.unit, language)}` : '')}

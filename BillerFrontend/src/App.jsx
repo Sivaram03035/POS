@@ -3,6 +3,9 @@ import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-d
 import { Compass, Loader2 } from 'lucide-react'
 import { ToastProvider } from './context/ToastContext.jsx'
 import { useAppStore } from './store/useAppStore.js'
+import { useAuthStore } from './store/useAuthStore.js'
+import { hydrateHubUrlFromDesktop } from './services/lanSyncService.js'
+import Login from './pages/Login.jsx'
 import AppLayout from './components/layout/AppLayout.jsx'
 import Billing from './pages/Billing.jsx'
 import MobilePos from './pages/MobilePos.jsx'
@@ -56,27 +59,48 @@ function NotFound() {
 export default function App() {
   const hydrated = useAppStore((s) => s.hydrated)
   const hydrate = useAppStore((s) => s.hydrate)
+  const authUser = useAuthStore((s) => s.user)
+  const authChecking = useAuthStore((s) => s.checking)
+  const initAuth = useAuthStore((s) => s.init)
+  const shift = useAppStore((s) => s.shift)
+  const mustStartShift = authUser?.role === 'biller' && (!shift?.startedAt || Boolean(shift?.closedAt))
 
   useEffect(() => {
-    hydrate()
-  }, [hydrate])
+    let cancelled = false
+    // Wait for the packaged desktop config before auth/sync start, otherwise
+    // a remote terminal briefly uses localhost and can fail to connect.
+    hydrateHubUrlFromDesktop().finally(() => {
+      if (!cancelled) {
+        initAuth()
+        hydrate()
+      }
+    })
+    return () => { cancelled = true }
+  }, [initAuth, hydrate])
 
-  if (!hydrated) return <BootScreen />
+  if (!hydrated || authChecking) return <BootScreen />
+  if (!authUser) {
+    return (
+      <ToastProvider>
+        <Login />
+      </ToastProvider>
+    )
+  }
 
   return (
     <ToastProvider>
       <HashRouter>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route index element={<Navigate to="/billing" replace />} />
-            <Route path="billing" element={<Billing />} />
-            <Route path="mobile-pos" element={<MobilePos />} />
-            <Route path="bills" element={<CounterBills />} />
-            <Route path="returns" element={<CounterReturns />} />
-            <Route path="collections" element={<CounterCollections />} />
-            <Route path="customers" element={<CounterCustomers />} />
+            <Route index element={<Navigate to={mustStartShift ? '/shift' : '/billing'} replace />} />
+            <Route path="billing" element={mustStartShift ? <Navigate to="/shift" replace /> : <Billing />} />
+            <Route path="mobile-pos" element={mustStartShift ? <Navigate to="/shift" replace /> : <MobilePos />} />
+            <Route path="bills" element={mustStartShift ? <Navigate to="/shift" replace /> : <CounterBills />} />
+            <Route path="returns" element={mustStartShift ? <Navigate to="/shift" replace /> : <CounterReturns />} />
+            <Route path="collections" element={mustStartShift ? <Navigate to="/shift" replace /> : <CounterCollections />} />
+            <Route path="customers" element={mustStartShift ? <Navigate to="/shift" replace /> : <CounterCustomers />} />
             <Route path="shift" element={<CounterShift />} />
-            <Route path="*" element={<NotFound />} />
+            <Route path="*" element={mustStartShift ? <Navigate to="/shift" replace /> : <NotFound />} />
           </Route>
         </Routes>
       </HashRouter>

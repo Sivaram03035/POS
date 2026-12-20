@@ -32,6 +32,7 @@ import StatCard from '../components/common/StatCard.jsx'
 import { Input, Select, Textarea } from '../components/common/Field.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { t } from '../utils/language.js'
+import { transliterateToTamil } from '../utils/transliterate.js'
 
 const blank = { name: '', name_ta: '', phone: '', area: '', email: '', address: '', preferred_language: 'en' }
 
@@ -51,6 +52,7 @@ export default function CounterCustomers() {
   const [form, setForm] = useState(blank)
   const [errors, setErrors] = useState({})
   const [detail, setDetail] = useState(null)
+  const [tamilManual, setTamilManual] = useState(false)
 
   const companySales = useMemo(
     () => sales.filter((s) => inCompany(s, activeCompanyId)),
@@ -95,12 +97,14 @@ export default function CounterCustomers() {
 
   const openAdd = () => {
     setEditing(null)
+    setTamilManual(false)
     setForm(blank)
     setErrors({})
     setModalOpen(true)
   }
 
   const openEdit = (c) => {
+    setTamilManual(String(c.name_ta || '').trim().length > 0)
     setEditing(c)
     setForm({
       name: c.name,
@@ -268,8 +272,29 @@ export default function CounterCustomers() {
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input label={t('Name')} required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} error={errors.name} data-modal-autofocus />
-          <Input label={t('Tamil name')} value={form.name_ta} onChange={(e) => setForm((f) => ({ ...f, name_ta: e.target.value }))} />
+          <Input
+            label={t('Name')}
+            required
+            value={form.name}
+            onChange={(e) => {
+              const name = e.target.value
+              setForm((f) => ({
+                ...f,
+                name,
+                ...(!tamilManual ? { name_ta: transliterateToTamil(name) } : {}),
+              }))
+            }}
+            error={errors.name}
+            data-modal-autofocus
+          />
+          <Input
+            label={t('Tamil name')}
+            value={form.name_ta}
+            onChange={(e) => {
+              setTamilManual(true)
+              setForm((f) => ({ ...f, name_ta: e.target.value }))
+            }}
+          />
           <Input label={t('Phone')} required value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} error={errors.phone} />
           <Input label={t('Area')} required value={form.area} onChange={(e) => setForm((f) => ({ ...f, area: e.target.value }))} error={errors.area} />
           <Input label={t('Email')} value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />

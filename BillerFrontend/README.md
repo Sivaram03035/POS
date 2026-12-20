@@ -1,35 +1,54 @@
 # POS Biller Frontend (Counter Terminal)
 
-Dedicated counter-biller web application built from the Admin `Frontend/` design system, with all owner/admin financials (cost prices, margins, purchases, expenses, P&L, Excel import/export, store reset) excluded.
+Counter-facing billing app for the POS system. Built with the same stack as admin (React 18 + Vite + Tailwind CSS + Zustand) but scoped to counter workflows and sanitized data.
 
-## Included Biller Workflows
+## What it includes
 
-- **Billing / POS (`#/billing`)**: USB HID barcode scanner (`F2`), product grid, category chips, per-line & bill discounts, Walk-in or customer lookup/add, parked/held bills, Cash / UPI / Card / Split / Credit payment modal, 80mm thermal & A4 invoice print, WhatsApp PDF share.
-- **Touch POS (`#/mobile-pos`)**: Touch-friendly layout for WiFi tablets & phones.
-- **Today's Bills (`#/bills`)**: Counter invoice lookup, 80mm/A4 reprint, WhatsApp share, quick jump to returns.
-- **Sales Returns (`#/returns`)**: Item return & refund processing with instant stock restoration.
-- **Credit Collections (`#/collections`)**: Collect open/overdue customer credit installments.
-- **Customers (`#/customers`)**: Search, add, edit phone/area/language preference, start a bill.
-- **Counter Shift (`#/shift`)**: Biller/counter identity, opening cash float, live drawer reconciliation, lock screen, and shift handoff.
-- **LAN / WiFi Sync**: Connects via WebSocket & REST to `services/api` (`:8000`) so sales, stock, customers, returns, collections, and parked bills sync in real time with the Admin Frontend (`:5173`)
+- Billing / POS (`#/billing`): barcode/scan/search, cart, discounts, walk-in or customer, parked bills, Cash/UPI/Card/Split/Credit, A4/80mm/58mm print, WhatsApp share
+- Touch POS (`#/mobile-pos`)
+- Today's Bills (`#/bills`): lookup, reprint (A4/80mm/58mm), share, return
+- Sales Returns (`#/returns`)
+- Credit Collections (`#/collections`)
+- Customers (`#/customers`)
+- Counter Shift (`#/shift`): opening float, handoff/lock
+- LAN/WiFi sync with admin
 
-## Running on LAN / WiFi
+Owner/admin-only features (purchases, suppliers, expenses, other income, P&L, cost/margins, Excel import/export, store reset) are intentionally excluded. Synced state is sanitized (no purchase cost/margins/opening cash-bank).
 
-From the repo root (`d:\Startup projects\POS`), run:
+## Run
+
+```bash
+cd billerfrontend
+npm install
+npm run dev -- --host 0.0.0.0 --port 5174
+```
+
+Build/preview:
+```bash
+npm run build
+npm run preview
+```
+
+Open `http://localhost:5174/#/login`.
+
+## Backend connection (DB sync)
+
+The biller app uses the DB-backed FastAPI server (`services/api/app.main:app`).
+
+1. Start the API (and run migrations) — see [`../services/api/README.md`](../services/api/README.md).
+2. Log in with a biller user (created/managed in Admin -> Users & Counters).
+3. Set the hub URL to `http://<server-ip>:8000` in the LAN Sync UI when using another device.
+
+The app derives the default hub URL from the current host (`:8000`) and stores overrides in `localStorage` (`pos.lan.hubUrl`, legacy `pos_lan_url`). Auth token is stored as `pos_biller_token`.
+
+Biller pulls `/api/sync/biller-state` and receives live `state_sync` updates over WebSocket; counter actions post to sync endpoints (`/api/sync/sales`, `/returns`, `/debt-collect`, `/customers`, `/parked`).
+
+## LAN / WiFi
+
+For a full local stack on Windows, use the repo-root script:
 
 ```powershell
 .\start-lan.ps1
 ```
 
-Or run each service separately:
-
-```powershell
-# 1. LAN Sync Hub (port 8000, bound to 0.0.0.0)
-uvicorn main:app --app-dir services/api --host 0.0.0.0 --port 8000
-
-# 2. Admin Frontend (port 5173, bound to 0.0.0.0)
-npm --prefix Frontend run dev
-
-# 3. Biller Frontend (port 5174, bound to 0.0.0.0)
-npm --prefix BillerFrontend run dev
-```
+It starts the DB-backed API (`:8000`) plus admin (`:5173`) and biller (`:5174`) dev servers. Open the biller URL from a phone/tablet on the same network using the machine IP.

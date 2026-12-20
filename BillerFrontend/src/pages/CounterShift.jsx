@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Banknote,
   Clock3,
@@ -12,6 +13,7 @@ import {
   UserCheck,
 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore.js'
+import { useAuthStore } from '../store/useAuthStore.js'
 import { inCompany } from '../services/expenseService.js'
 import { fmtINR, fmtQty, parseMoneyToPaise, rupeesInput } from '../utils/currency.js'
 import { formatDateTime } from '../utils/date.js'
@@ -26,6 +28,8 @@ import { t } from '../utils/language.js'
 
 export default function CounterShift() {
   const toast = useToast()
+  const location = useLocation()
+  const navigate = useNavigate()
   const shift = useAppStore((s) => s.shift)
   const sales = useAppStore((s) => s.sales)
   const returns = useAppStore((s) => s.returns)
@@ -34,13 +38,26 @@ export default function CounterShift() {
   const lockShift = useAppStore((s) => s.lockShift)
   const closeAndStartNewShift = useAppStore((s) => s.closeAndStartNewShift)
 
-  const [billerName, setBillerName] = useState(shift?.billerName || 'Cashier 1')
-  const [counterName, setCounterName] = useState(shift?.counterName || 'Counter 1')
+  const authUser = useAuthStore((s) => s.user)
+  const authCounter = useAuthStore((s) => s.counter)
+  const isAdmin = authUser?.role === 'admin'
+  const dbBillerName = authUser?.full_name || shift?.billerName || 'Cashier 1'
+  const dbCounterName = authCounter?.name || shift?.counterName || 'Counter 1'
+
+  const [billerName, setBillerName] = useState(dbBillerName)
+  const [counterName, setCounterName] = useState(dbCounterName)
   const [openingFloatStr, setOpeningFloatStr] = useState(rupeesInput(shift?.openingFloat || 0))
   const [closeOpen, setCloseOpen] = useState(false)
-  const [nextBiller, setNextBiller] = useState(shift?.billerName || 'Cashier 1')
-  const [nextCounter, setNextCounter] = useState(shift?.counterName || 'Counter 1')
+  const [nextBiller, setNextBiller] = useState(dbBillerName)
+  const [nextCounter, setNextCounter] = useState(dbCounterName)
   const [nextFloatStr, setNextFloatStr] = useState('0')
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('close') === '1') {
+      setCloseOpen(true)
+      navigate('/shift', { replace: true })
+    }
+  }, [location.search, navigate])
 
   const shiftStats = useMemo(() => {
     const startedMs = shift?.startedAt ? new Date(shift.startedAt).getTime() : 0
@@ -111,6 +128,7 @@ export default function CounterShift() {
   const saveShiftDetails = () => {
     const floatPaise = Math.max(0, parseMoneyToPaise(openingFloatStr))
     startShift({ counterName, billerName, openingFloat: floatPaise })
+    navigate('/billing')
     toast.success('Shift updated', `${billerName} on ${counterName}`)
   }
 
@@ -205,13 +223,16 @@ export default function CounterShift() {
             <Input
               label="Biller / Cashier name"
               value={billerName}
-              onChange={(e) => setBillerName(e.target.value)}
+              disabled
+              readOnly
               placeholder="e.g. Arun"
             />
             <Input
               label="Counter terminal"
               value={counterName}
-              onChange={(e) => setCounterName(e.target.value)}
+              disabled={!isAdmin}
+              readOnly={!isAdmin}
+              onChange={(e) => isAdmin && setCounterName(e.target.value)}
               placeholder="e.g. Counter 1"
             />
             <div className="sm:col-span-2">
@@ -227,7 +248,7 @@ export default function CounterShift() {
 
           <div className="flex justify-end">
             <Button variant="primary" size="sm" onClick={saveShiftDetails}>
-              Update & restart shift timer
+              Start shift
             </Button>
           </div>
         </div>
@@ -311,20 +332,38 @@ export default function CounterShift() {
       <Modal
         open={closeOpen}
         onClose={() => setCloseOpen(false)}
-        title="Close & Handoff Shift"
-        description={`Count ${fmtINR(shiftStats.expectedDrawerCash)} in the cash drawer before handing over.`}
+        title="Close shift and log out"
+        description={`Count ${fmtINR(shiftStats.expectedDrawerCash)} in the cash drawer before closing.`}
         size="sm"
         footer={
           <>
             <Button variant="ghost" onClick={() => setCloseOpen(false)}>Cancel</Button>
-            <Button variant="primary" onClick={handleCloseShift}>Close shift & start next</Button>
+            <Button
+              variant="primary"
+              onClick={async () => {
+                handleCloseShift()
+                await useAuthStore.getState().logout()
+              }}
+            >
+              Close shift and log out
+            </Button>
           </>
         }
       >
         <div className="space-y-3">
-          <Input label="Next biller name" value={nextBiller} onChange={(e) => setNextBiller(e.target.value)} data-modal-autofocus />
-          <Input label="Counter name" value={nextCounter} onChange={(e) => setNextCounter(e.target.value)} />
-          <Input label="Opening float for next shift (₹)" inputMode="decimal" value={nextFloatStr} onChange={(e) => setNextFloatStr(e.target.value)} />
+          <Input label="Counter name" value={nextCounter} disabled readOnly />
+          <div>
+            <label className="mb-1 block text-[12px] font-medium text-pos-text-secondary">
+              Closing Amount (₹)
+            </label>
+            <input
+              type="text"
+              inputMode="decimal"
+              className="input"
+              value={nextFloatStr}
+              onChange={(e) => setNextFloatStr(e.target.value)}
+            />
+          </div>
         </div>
       </Modal>
     </div>

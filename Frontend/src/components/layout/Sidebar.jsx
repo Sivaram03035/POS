@@ -4,21 +4,13 @@ import { ChevronDown, Plus, X } from 'lucide-react'
 import { NAV_GROUPS } from '../../config/nav.js'
 import { useAppStore } from '../../store/useAppStore.js'
 import { t } from '../../utils/language.js'
-import { storageInfo } from '../../services/storageService.js'
 import { cx } from '../../utils/cx.js'
 import fenroraLogo from '../../assets/fenrora-logo.png'
 
 export default function Sidebar({ open, onClose }) {
   const language = useAppStore((s) => s.settings.language || 'en')
   const location = useLocation()
-  const salesCount = useAppStore((s) => s.sales.length)
-  const productsCount = useAppStore((s) => s.products.length)
-  const [info, setInfo] = useState(() => storageInfo())
   const [expanded, setExpanded] = useState({})
-
-  useEffect(() => {
-    setInfo(storageInfo())
-  }, [salesCount, productsCount])
 
   useEffect(() => {
     setExpanded({})
@@ -168,19 +160,6 @@ export default function Sidebar({ open, onClose }) {
           </div>
         ))}
       </nav>
-
-      <div className="border-t border-pos-border px-4 py-4 shrink-0">
-        <div className="flex items-center justify-between px-1 text-[10px] text-pos-text-muted">
-          <span>{t("Local storage")}</span>
-          <span className="num">{info.kb}{' '}{t("KB / 5 MB")}</span>
-        </div>
-        <div className="mt-1 h-1 overflow-hidden rounded-full bg-pos-border">
-          <div
-            className="h-full rounded-full bg-pos-primary"
-            style={{ width: `${Math.max(2, info.percent)}%` }}
-          />
-        </div>
-      </div>
     </aside>
   )
 }

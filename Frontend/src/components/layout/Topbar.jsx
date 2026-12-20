@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Bell,
   CalendarDays,
+  LogOut,
   Menu,
   ScanBarcode,
   Search,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import { pageTitle } from '../../config/nav.js'
 import { useAppStore } from '../../store/useAppStore.js'
+import { useAuthStore } from '../../store/useAuthStore.js'
 import { inCompany } from '../../services/expenseService.js'
 import { debtRows } from '../../services/debtService.js'
 import { formatDate, nowClock } from '../../utils/date.js'
@@ -168,6 +170,9 @@ export default function Topbar({ onMenu, theme, toggleTheme }) {
           </Button>
           <Button variant="primary" size="sm" icon={ScanBarcode} onClick={() => navigate('/billing')}>
             {t('New bill', language)}
+          </Button>
+          <Button variant="secondary" size="sm" icon={LogOut} onClick={() => useAuthStore.getState().logout()}>
+            {t('Logout', language)}
           </Button>
         </div>
       </div>

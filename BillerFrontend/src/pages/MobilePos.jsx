@@ -317,7 +317,7 @@ export default function MobilePos() {
               </div>
             ) : null}
 
-            <Button variant="primary" className="w-full" icon={Wallet} onClick={complete} loading={saving} disabled={!lines.length || (!walkIn && !customerId)}>
+            <Button variant="success" className="w-full" icon={Wallet} onClick={complete} loading={saving} disabled={!lines.length || (!walkIn && !customerId)}>
               {t('Complete bill')} · {fmtINR(totals.total)}
             </Button>
           </div>

@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cx } from '../../utils/cx.js'
+
+let openModalCount = 0
 import { useLanguage } from '../../hooks/useLanguage.js'
 import { t } from '../../utils/language.js'
 
@@ -40,7 +42,7 @@ export default function Modal({
       if (e.key === 'Escape') onClose?.()
     }
     document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
+    openModalCount += 1
     document.body.style.overflow = 'hidden'
     // Focus the auto-focus element if present, otherwise the panel itself,
     // but never steal focus from an element that already has it.
@@ -53,7 +55,10 @@ export default function Modal({
     }
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
+      openModalCount = Math.max(0, openModalCount - 1)
+      if (openModalCount === 0) {
+        document.body.style.overflow = ''
+      }
     }
   }, [open, onClose])
 

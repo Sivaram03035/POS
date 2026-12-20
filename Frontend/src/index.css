@@ -11,40 +11,40 @@
    ───────────────────────────────────────────────────────────── */
 
 @layer base {
-  :root {
-    /* Light theme */
-    --pos-bg-rgb: 247 248 250;
+    :root {
+    /* Light theme - off-white/soft gray bg, charcoal text, ocean/navy primary, emerald paid/checkout */
+    --pos-bg-rgb: 244 246 248; /* #F4F6F8 soft gray */
     --pos-surface-rgb: 255 255 255;
     --pos-surface-elevated-rgb: 249 250 251;
-    --pos-primary-rgb: 37 99 235;
-    --pos-primary-hover-rgb: 29 78 216;
-    --pos-primary-light-rgb: 239 246 255;
-    --pos-text-main-rgb: 17 24 39;
-    --pos-text-secondary-rgb: 107 114 128;
-    --pos-text-muted-rgb: 156 163 175;
-    --pos-border-rgb: 229 231 235;
-    --pos-border-hover-rgb: 209 213 219;
-    --pos-success-rgb: 22 163 74;
-    --pos-success-bg-rgb: 240 253 244;
+    --pos-primary-rgb: 15 76 129; /* #0F4C81 ocean/navy */
+    --pos-primary-hover-rgb: 12 60 102; /* #0C3C66 */
+    --pos-primary-light-rgb: 235 242 249; /* #EBF2F9 */
+    --pos-text-main-rgb: 31 41 51; /* #1F2933 charcoal */
+    --pos-text-secondary-rgb: 75 85 99; /* #4B5563 */
+    --pos-text-muted-rgb: 107 114 128; /* #6B7280 */
+    --pos-border-rgb: 148 163 184; /* #94A3B8 - darker, high-clarity input/component border */
+    --pos-border-hover-rgb: 100 116 139; /* #64748B */
+    --pos-success-rgb: 4 120 87; /* #047857 emerald - strong contrast with white */
+    --pos-success-bg-rgb: 236 253 245; /* #ECFDF5 */
     --pos-warning-rgb: 217 119 6;
     --pos-warning-bg-rgb: 255 251 235;
     --pos-danger-rgb: 220 38 38;
     --pos-danger-bg-rgb: 254 242 242;
 
     /* Non-tokenised helpers (kept in sync with the Tailwind palette) */
-    --pos-bg: #F7F8FA;
+    --pos-bg: #F4F6F8;
     --pos-surface: #FFFFFF;
     --pos-surface-elevated: #F9FAFB;
-    --pos-primary: #2563EB;
-    --pos-primary-hover: #1D4ED8;
-    --pos-primary-light: #EFF6FF;
-    --pos-text-main: #111827;
-    --pos-text-secondary: #6B7280;
-    --pos-text-muted: #9CA3AF;
-    --pos-border: #E5E7EB;
-    --pos-border-hover: #D1D5DB;
-    --pos-success: #16A34A;
-    --pos-success-bg: #F0FDF4;
+    --pos-primary: #0F4C81;
+    --pos-primary-hover: #0C3C66;
+    --pos-primary-light: #EBF2F9;
+    --pos-text-main: #1F2933;
+    --pos-text-secondary: #4B5563;
+    --pos-text-muted: #6B7280;
+    --pos-border: #94A3B8;
+    --pos-border-hover: #64748B;
+    --pos-success: #047857;
+    --pos-success-bg: #ECFDF5;
     --pos-warning: #D97706;
     --pos-warning-bg: #FFFBEB;
     --pos-danger: #DC2626;
@@ -57,16 +57,16 @@
     --pos-bg-rgb: 16 17 20;
     --pos-surface-rgb: 25 27 32;
     --pos-surface-elevated-rgb: 34 37 44;
-    --pos-primary-rgb: 79 140 255;
-    --pos-primary-hover-rgb: 59 123 255;
+    --pos-primary-rgb: 96 165 250; /* lighter ocean blue for dark bg contrast */
+    --pos-primary-hover-rgb: 147 197 253;
     --pos-primary-light-rgb: 30 41 59;
-    --pos-text-main-rgb: 249 250 251;
+    --pos-text-main-rgb: 243 244 246;
     --pos-text-secondary-rgb: 156 163 175;
     --pos-text-muted-rgb: 107 114 128;
-    --pos-border-rgb: 48 52 60;
-    --pos-border-hover-rgb: 68 74 86;
-    --pos-success-rgb: 74 222 128;
-    --pos-success-bg-rgb: 6 78 43;
+    --pos-border-rgb: 55 65 81;
+    --pos-border-hover-rgb: 75 85 99;
+    --pos-success-rgb: 52 211 153; /* emerald-400 for dark */
+    --pos-success-bg-rgb: 6 78 59;
     --pos-warning-rgb: 251 191 36;
     --pos-warning-bg-rgb: 69 46 0;
     --pos-danger-rgb: 248 113 113;
@@ -75,16 +75,16 @@
     --pos-bg: #101114;
     --pos-surface: #191B20;
     --pos-surface-elevated: #22252C;
-    --pos-primary: #4F8CFF;
-    --pos-primary-hover: #3B7BFF;
+    --pos-primary: #60A5FA;
+    --pos-primary-hover: #93C5FD;
     --pos-primary-light: #1E293B;
-    --pos-text-main: #F9FAFB;
+    --pos-text-main: #F3F4F6;
     --pos-text-secondary: #9CA3AF;
     --pos-text-muted: #6B7280;
-    --pos-border: #30343C;
-    --pos-border-hover: #444A56;
-    --pos-success: #4ADE80;
-    --pos-success-bg: #064E2B;
+    --pos-border: #374151;
+    --pos-border-hover: #4B5563;
+    --pos-success: #34D399;
+    --pos-success-bg: #064E3B;
     --pos-warning: #FBBF24;
     --pos-warning-bg: #452E00;
     --pos-danger: #F87171;
@@ -203,6 +203,10 @@
     @apply btn bg-pos-danger text-white shadow-sm hover:bg-pos-danger opacity-100 transition-colors;
   }
 
+  .btn-success {
+    @apply btn bg-pos-success text-white shadow-pos-sm hover:opacity-90 active:opacity-100;
+  }
+
   .btn-gold {
     @apply btn bg-gold-500 text-ink-900 shadow-sm hover:bg-gold-400;
   }
@@ -218,7 +222,7 @@
   }
 
   .input {
-    @apply w-full rounded-lg border border-pos-border bg-pos-surface px-3 py-2 text-sm text-pos-text-main
+    @apply w-full rounded-lg border border-pos-border bg-white px-3 py-2 text-sm text-pos-text-main
       placeholder-pos-text-muted shadow-[inset_0_1px_1px_rgba(0,0,0,0.03)]
       transition-shadow focus:border-pos-primary focus:outline-none focus:ring-2 focus:ring-pos-primary/15
       disabled:bg-pos-surface-elevated disabled:text-pos-text-muted;
@@ -226,6 +230,10 @@
 
   .input-sm {
     @apply rounded-md px-2 py-1.5 text-[13px];
+  }
+
+  [data-theme='dark'] .input {
+    background-color: rgb(var(--pos-surface-elevated-rgb));
   }
 
   .input-error {
@@ -358,7 +366,7 @@
     --pos-primary-light-rgb: 239 246 255;
     --pos-danger-rgb: 220 38 38;
     --pos-warning-rgb: 180 83 9;
-    --pos-success-rgb: 22 163 74;
+    --pos-success-rgb: 5 150 105;
     background-color: rgb(var(--pos-surface-rgb));
     color: rgb(var(--pos-text-main-rgb));
   }

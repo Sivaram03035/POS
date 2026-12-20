@@ -1,6 +1,55 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.iml
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+/services/api/.env
+installation_id
+
+# Python (FastAPI backend)
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+/services/api/.venv/
+/services/api/dist/
+/services/api/build/
+/services/api/__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / frontend
+node_modules/
+.pnpm-store/
+dist/
+dist-ssr/
+*.local
 
 # Playwright
-node_modules/
 /test-results/
 /playwright-report/
 /blob-report/
@@ -8,3 +57,30 @@ node_modules/
 /playwright/.auth/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+.playwright-mcp/
+
+# Desktop / Electron / installers
+/build/
+/release/
+/packaging/admin/service/*.exe
+/release/admin/*.exe
+/release/admin/*.sha256
+/desktop/admin/node_modules/
+/desktop/admin/icon.ico
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.asar
+
+# Archives / local bundles
+release.zip
+*.zip
+*.7z
+
+# Database / local data
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+pgdata/

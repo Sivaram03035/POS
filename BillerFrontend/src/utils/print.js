@@ -1,7 +1,9 @@
 /** Print helpers. A4 invoice, thermal receipt and label sheets use CSS pages. */
 export function printDocument(mode = 'a4', receiptWidth = '80') {
+  const is58 = mode === 'receipt-58'
+  const isReceipt = mode === 'receipt' || is58
   const root = document.documentElement
-  root.dataset.print = mode === 'receipt' ? 'receipt' : 'a4'
+  root.dataset.print = isReceipt ? 'receipt' : 'a4'
 
   // Inject dynamic @page rule for receipt width (58mm or 80mm)
   const styleId = 'print-receipt-width'
@@ -11,12 +13,12 @@ export function printDocument(mode = 'a4', receiptWidth = '80') {
     styleEl.id = styleId
     document.head.appendChild(styleEl)
   }
-  const width = mode === 'receipt' ? receiptWidth : '210' // A4 width in mm
-  const pageName = mode === 'receipt' ? 'receipt' : 'auto'
+  const width = is58 ? '58' : isReceipt ? (receiptWidth || '80') : '210' // A4 width in mm
+  const pageName = isReceipt ? 'receipt' : 'auto'
   styleEl.textContent = `
     @page ${pageName} {
       size: ${width}mm auto;
-      margin: ${mode === 'receipt' ? '2mm' : '12mm'};
+      margin: ${isReceipt ? '2mm' : '12mm'};
     }
   `
 

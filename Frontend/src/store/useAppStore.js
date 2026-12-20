@@ -4,22 +4,12 @@
  */
 import { create } from 'zustand'
 import { useCartStore } from './useCartStore.js'
-import { buildDemoDataset, DEFAULT_SETTINGS } from '../data/demoData.js'
 import { LEGACY_BUNDLED_LOGO } from '../data/logo.js'
 import {
-  defaultCompanies,
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_PAYMENT_TYPES,
 } from '../data/businessData.js'
-import {
-  buildBackup,
-  readStoredState,
-  snapshotState,
-  validateBackup,
-  writeStoredState,
-  clearStoredState,
-} from '../services/storageService.js'
-import { createLanSyncClient } from '../services/lanSyncService.js'
+import { createLanSyncClient, getHubUrl } from '../services/lanSyncService.js'
 import { applyStockMoves, makeMovement, adjustmentDelta } from '../services/inventoryService.js'
 import { buildSale, buildReturn, validateStock } from '../services/billingService.js'
 import { debtDueDate, saleBalance } from '../services/debtService.js'
@@ -58,7 +48,28 @@ const LEGACY_PLACEHOLDER_LOGO =
 /** Coerce a stored/backed-up blob into a complete, safe state shape. */
 export function normalizeState(raw) {
   const source = raw && typeof raw === 'object' ? raw : {}
-  const settings = { ...DEFAULT_SETTINGS, ...(source.settings || {}) }
+  const settings = {
+    storeName: String(source.settings?.storeName || '').trim() || 'My Store',
+    tagline: String(source.settings?.tagline || '').trim(),
+    address: String(source.settings?.address || source.settings?.storeAddress || '').trim(),
+    phone: String(source.settings?.phone || source.settings?.storePhone || '').trim(),
+    invoicePrefix: String(source.settings?.invoicePrefix || 'INV').trim().toUpperCase(),
+    nextInvoiceNumber: Math.max(1, Number(source.settings?.nextInvoiceNumber) || 1),
+    receiptWidth: String(source.settings?.receiptWidth || '80'),
+    currency: String(source.settings?.currency || 'INR'),
+    language: String(source.settings?.language || 'en'),
+    lowStockThreshold: Math.max(0, Math.floor(Number(source.settings?.lowStockThreshold) || 5)),
+    cashier: String(source.settings?.cashier || 'Counter 1').trim(),
+    thankYouMessage: String(source.settings?.thankYouMessage || 'Thank you for shopping with us.').trim(),
+    terms: String(source.settings?.terms || '').trim(),
+    enableRoundOff: Boolean(
+      source.settings?.enableRoundOff ?? source.settings?.roundOff ?? false,
+    ),
+    storeLogo: String(source.settings?.storeLogo || ''),
+    partiesBannerDismissed: Boolean(source.settings?.partiesBannerDismissed),
+    created_at: String(source.settings?.created_at || nowISO()),
+    updated_at: nowISO(),
+  }
   // Refresh bundled sample logos as their assets improve, but never overwrite
   // a logo the store uploaded or a logo the store deliberately removed.
   if (typeof settings.storeLogo === 'string') {
@@ -66,13 +77,13 @@ export function normalizeState(raw) {
       settings.storeLogo.startsWith(LEGACY_PLACEHOLDER_LOGO) ||
       settings.storeLogo === LEGACY_BUNDLED_LOGO
     ) {
-      settings.storeLogo = DEFAULT_SETTINGS.storeLogo
+      settings.storeLogo = ''
     }
   }
   const companies = (
     Array.isArray(source.companies) && source.companies.length
       ? source.companies
-      : defaultCompanies(settings)
+      : []
   ).map((company, index) => ({
     id: company.id || `co-${String(index + 1).padStart(3, '0')}`,
     name: String(company.name || settings.storeName || 'My Business').trim(),
@@ -85,7 +96,23 @@ export function normalizeState(raw) {
     primary: company.primary ?? index === 0,
     created_at: company.created_at || nowISO(),
   }))
-  const primaryCompanyId = companies.find((c) => c.primary)?.id || companies[0].id
+  if (!companies.length) {
+    companies.push({
+      id: 'co-001',
+      name: settings.storeName || 'My Business',
+      tagline: settings.tagline || '',
+      email: '',
+      phone: '',
+      address: '',
+      opening_cash: 0,
+      opening_bank: 0,
+      primary: true,
+      created_at: nowISO(),
+    })
+  }
+  const primaryCompanyId = companies.length
+    ? companies.find((c) => c.primary)?.id || companies[0].id
+    : 'co-001'
   const activeCompanyId = companies.some((c) => c.id === source.activeCompanyId)
     ? source.activeCompanyId
     : primaryCompanyId
@@ -195,9 +222,9 @@ export function normalizeState(raw) {
 
   return {
     schemaVersion: SCHEMA_VERSION,
-    seeded: source.seeded !== false,
-    demo: source.demo !== false,
-    products: (Array.isArray(source.products) ? source.products : []).map((product) => ({
+    seeded: false,
+    demo: false,
+    products: stamp((Array.isArray(source.products) ? source.products : [])).map((product) => ({
       ...product,
       discount_type: product.discount_type === 'amount' ? 'amount' : 'percent',
       discount_value: Math.max(0, Math.round(Number(product.discount_value) || 0)),
@@ -256,8 +283,8 @@ function getLanClient() {
       useAppStore.getState().applyRemoteState(remote)
     },
     onSeedRequested: () => {
-      const snap = snapshotState(useAppStore.getState())
-      lanClient?.seedState(snap, false)
+      // Backend is the source of truth: no local demo/sample state to push.
+      // Real store state is created through the UI and synced to the hub.
     },
     onStatusChange: (lanStatus) => {
       useAppStore.setState({ lanStatus })
@@ -268,7 +295,7 @@ function getLanClient() {
 
 export const useAppStore = create((set, get) => ({
   hydrated: false,
-  storageError: null,
+  syncReady: false,
   lanStatus: {
     connected: false,
     connecting: false,
@@ -279,19 +306,35 @@ export const useAppStore = create((set, get) => ({
     lastSyncAt: null,
     error: null,
   },
-  ...normalizeState(buildDemoDataset()),
+  ...normalizeState({}),
 
   hydrate() {
     if (get().hydrated) return
-    const stored = readStoredState()
-    const data = stored ? normalizeState(stored) : normalizeState(buildDemoDataset())
-    set({ ...data, hydrated: true })
-    if (!stored) {
-      const result = writeStoredState(get(), { immediate: true })
-      if (!result.ok) set({ storageError: result.error })
-    }
-    if (typeof window !== 'undefined' && typeof WebSocket !== 'undefined') {
-      getLanClient().start()
+    // Keep syncReady false until the saved backend state has been fetched (or
+    // confirmed absent). Otherwise the initial empty snapshot is pushed back
+    // to the hub and wipes the database after an upgrade.
+    set({ ...normalizeState({}), hydrated: true, syncReady: false })
+    if (typeof window !== 'undefined') {
+      const token = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_admin_token') : null
+      if (token && typeof fetch !== 'undefined') {
+        const base = getHubUrl()
+        fetch(`${base}/api/sync/state`, { headers: { Authorization: `Bearer ${token}` } })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.has_state && d?.state) {
+              get().applyRemoteState(d.state)
+            } else if (d) {
+              // Backend is reachable but genuinely empty: allow first push.
+              set({ syncReady: true })
+            }
+          })
+          .catch(() => {})
+      } else {
+        set({ syncReady: true })
+      }
+      if (typeof WebSocket !== 'undefined') {
+        getLanClient().start()
+      }
     }
   },
 
@@ -300,8 +343,7 @@ export const useAppStore = create((set, get) => ({
     applyingRemoteState = true
     try {
       const normalized = normalizeState(remote)
-      set({ ...normalized, hydrated: true })
-      writeStoredState(get(), { immediate: true })
+      set({ ...normalized, hydrated: true, syncReady: true })
     } finally {
       applyingRemoteState = false
     }
@@ -309,17 +351,6 @@ export const useAppStore = create((set, get) => ({
 
   reconnectLan(url) {
     getLanClient().reconnect(url)
-  },
-
-  saveNow() {
-    return writeStoredState(get(), { immediate: true })
-  },
-
-  resetDemo() {
-    const data = normalizeState(buildDemoDataset())
-    set({ ...data, hydrated: true, storageError: null })
-    const result = writeStoredState(get(), { immediate: true })
-    return result.ok ? { ok: true } : { ok: false, error: result.error }
   },
 
   /* ------------------------------------------------------------ products */
@@ -342,6 +373,7 @@ export const useAppStore = create((set, get) => ({
       expiry_date: payload.expiry_date || '',
       discount_type: payload.discount_type === 'amount' ? 'amount' : 'percent',
       discount_value: Math.max(0, Math.round(Number(payload.discount_value) || 0)),
+      company_id: payload.company_id || state.activeCompanyId,
       created_at: nowISO(),
       updated_at: nowISO(),
     }
@@ -1476,56 +1508,18 @@ export const useAppStore = create((set, get) => ({
     const settings = { ...state.settings, ...patch, updated_at: nowISO() }
     const companies = patch.storeName
       ? state.companies.map((company) =>
-          company.id === state.activeCompanyId ? { ...company, name: String(patch.storeName).trim() } : company,
+          company.id === state.activeCompanyId
+            ? {
+                ...company,
+                name: String(patch.storeName).trim(),
+                tagline: patch.tagline !== undefined ? String(patch.tagline || '') : company.tagline,
+                phone: patch.phone !== undefined ? String(patch.phone || '') : company.phone,
+                address: patch.address !== undefined ? String(patch.address || '') : company.address,
+              }
+            : company,
         )
       : state.companies
     set({ settings, companies })
-  },
-
-  /* -------------------------------------------------------------- backup */
-  createBackup() {
-    return buildBackup(get())
-  },
-
-  restoreBackup(obj) {
-    const check = validateBackup(obj)
-    if (!check.ok) return check
-    const data = normalizeState(check.data)
-    set({ ...data, hydrated: true, storageError: null })
-    const write = writeStoredState(get(), { immediate: true })
-    return write.ok ? { ok: true, data } : { ok: false, error: write.error }
-  },
-
-  clearAllData() {
-    clearStoredState()
-    const settings = { ...DEFAULT_SETTINGS, storeName: 'My Department Store', nextInvoiceNumber: 1 }
-    const companies = defaultCompanies(settings)
-    const data = normalizeState({
-      products: [],
-      categories: [],
-      customers: [],
-      suppliers: [],
-      purchases: [],
-      sales: [],
-      returns: [],
-      stockMovements: [],
-      companies: [companies[0]],
-      activeCompanyId: companies[0].id,
-      expenseCategories: DEFAULT_EXPENSE_CATEGORIES,
-      paymentTypes: DEFAULT_PAYMENT_TYPES,
-      expenses: [],
-      incomes: [],
-      documents: [],
-      payments: [],
-      settings,
-      counters: { return: 0, purchase: 0, expense: 0, income: 0, paymentIn: 0, paymentOut: 0 },
-      seeded: false,
-      demo: false,
-      meta: {},
-    })
-    set({ ...data, hydrated: true })
-    const result = writeStoredState(get(), { immediate: true })
-    return result.ok ? { ok: true } : { ok: false, error: result.error }
   },
 }))
 
@@ -1591,32 +1585,48 @@ function movementFor(list, productId, qty, balance, note) {
   )
 }
 
-/* persist every change (debounced) */
-useAppStore.subscribe((state, prevState) => {
-  if (!state.hydrated) return
-  if (state.lanStatus !== prevState.lanStatus && state.sales === prevState.sales && state.products === prevState.products && state.settings === prevState.settings && state.customers === prevState.customers && state.purchases === prevState.purchases && state.returns === prevState.returns && state.expenses === prevState.expenses && state.incomes === prevState.incomes && state.payments === prevState.payments && state.documents === prevState.documents && state.parkedBills === prevState.parkedBills && state.categories === prevState.categories && state.suppliers === prevState.suppliers && state.stockMovements === prevState.stockMovements) {
-    return
-  }
-  writeStoredState(state, {
-    // The actual write happens 250 ms later, so a quota failure has to be
-    // reported from inside the commit rather than from a return value.
-    onError: (error) => {
-      if (useAppStore.getState().storageError !== error) {
-        useAppStore.setState({ storageError: error })
-      }
-    },
-    onSuccess: () => {
-      if (useAppStore.getState().storageError) {
-        useAppStore.setState({ storageError: null })
-      }
-    },
-  })
-  if (!applyingRemoteState && lanClient?.getStatus().connected) {
-    lanClient.pushAdminStateDebounced(() => snapshotState(useAppStore.getState()))
-  }
-})
-
 export const selectSettings = (s) => s.settings
 export const selectProducts = (s) => s.products
 export const selectSales = (s) => s.sales
 export const selectorToday = () => todayKey()
+
+const PERSIST_KEYS = [
+  'products',
+  'categories',
+  'customers',
+  'suppliers',
+  'purchases',
+  'sales',
+  'returns',
+  'stockMovements',
+  'parkedBills',
+  'companies',
+  'activeCompanyId',
+  'expenseCategories',
+  'paymentTypes',
+  'expenses',
+  'incomes',
+  'documents',
+  'payments',
+  'settings',
+  'counters',
+  'meta',
+]
+
+function extractPersistableState(state) {
+  const out = {}
+  for (const k of PERSIST_KEYS) out[k] = state[k]
+  return out
+}
+
+if (typeof window !== 'undefined') {
+  useAppStore.subscribe((state, prevState) => {
+    if (applyingRemoteState || !state.hydrated || !state.syncReady) return
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_admin_token') : null
+    if (!token) return
+    const changed = PERSIST_KEYS.some((k) => state[k] !== prevState[k])
+    if (changed) {
+      getLanClient().pushAdminStateDebounced(() => extractPersistableState(useAppStore.getState()))
+    }
+  })
+}

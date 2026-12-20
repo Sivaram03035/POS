@@ -7,7 +7,7 @@
  */
 export const EXTRA_TA = {
   'Opening the store…': 'கடை திறக்கிறது…',
-  'Loading products, bills and settings from this browser.': 'இந்த உலாவியிலிருந்து பொருட்கள், பில்கள் மற்றும் அமைப்புகள் ஏற்றப்படுகின்றன.',
+  'Syncing store state from the backend.': 'பக்கவாட்டி சேமிப்பு back-end இருந்து ஏற்றப்படுகிறது.',
   'This page does not exist': 'இந்தப் பக்கம் இல்லை',
   'Go to dashboard': 'கண்ணோட்டத்திற்குச் செல்',
   'Switch ₹ / %': '₹ / % மாற்று',
@@ -525,7 +525,7 @@ export const EXTRA_TA = {
   '1 · Choose invoice': '1 · பில் தேர்ந்தெடுக்கவும்',
   '14-day total': '14-நாள் மொத்தம்',
   '2 · Select quantities': '2 · அளவுகளைத் தேர்ந்தெடுக்கவும்',
-  '2,000–10,000 rows import in a few seconds. LocalStorage is the only limit (~5 MB).': '2,000–10,000 வரிசைகள் சில வினாடிகளில் இறக்குமதியாகும். LocalStorage மட்டுமே வரம்பு (~5 MB).',
+  '2,000–10,000 rows import in a few seconds. The backend database is the source of truth.': '2,000–10,000 வரிசைகள் சில வினாடிகளில் இறக்குமதியாகவும். Backend தரவுத்தளம் ஏற்ற છે.',
   '3 · Refund': '3 · பணத்தைத் திருப்பிச் செலுத்து',
   '58 mm thermal': '58 மிமீ தெர்மல்',
   '80 mm thermal': '80 மிமீ தெர்மல்',
@@ -725,6 +725,7 @@ export const EXTRA_TA = {
   'New Purchase': 'புதிய கொள்முதல்',
   'New Sale': 'புதிய விற்பனை',
   'Product detail': 'பொருள் விவரம்',
+  'Regenerate Tamil': 'தமிழ் மீண்டும் உருவாக்கு',
 
   /* ---- empty states, dialog copy and helper text ---- */
   'Products added here are stored in this browser only.': 'இங்கு சேர்க்கப்படும் பொருட்கள் இந்த உலாவியில் மட்டுமே சேமிக்கப்படும்.',

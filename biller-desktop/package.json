@@ -1,0 +1,36 @@
+{
+  "name": "pos-biller-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "POS Biller Desktop Application (Electron)",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "cross-env POS_DEV=1 electron .",
+    "build:frontend": "npm --prefix ../billerfrontend run build",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.pos.biller",
+    "productName": "POS Biller",
+    "directories": {
+      "output": "build/pack"
+    },
+    "files": [
+      "electron/**/*",
+      {
+        "from": "../billerfrontend/dist",
+        "to": "renderer"
+      }
+    ],
+    "win": {
+      "target": "dir"
+    }
+  }
+}

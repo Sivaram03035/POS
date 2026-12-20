@@ -10,6 +10,7 @@ const VARIANTS = {
   ghost: 'btn-ghost',
   danger: 'btn-danger',
   gold: 'btn-gold',
+  success: 'btn-success',
 }
 
 /**

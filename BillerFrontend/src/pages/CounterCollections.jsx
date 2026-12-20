@@ -190,7 +190,7 @@ export default function CounterCollections() {
       align: 'right',
       cell: (row) =>
         row.balance > 0 ? (
-          <Button variant="primary" size="sm" icon={Banknote} onClick={() => openCollect(row)}>
+          <Button variant="success" size="sm" icon={Banknote} onClick={() => openCollect(row)}>
             {t('Collect')}
           </Button>
         ) : (
@@ -271,7 +271,7 @@ export default function CounterCollections() {
         footer={
           <>
             <Button variant="ghost" onClick={() => setCollecting(null)} disabled={saving}>{t('Cancel')}</Button>
-            <Button variant="primary" icon={Banknote} onClick={submitCollect} loading={saving}>
+            <Button variant="success" icon={Banknote} onClick={submitCollect} loading={saving}>
               {t('Record collection')}
             </Button>
           </>

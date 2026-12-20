@@ -312,7 +312,7 @@ async def sync_record_sale(payload: SalePayload) -> dict[str, Any]:
     """Atomically validate stock, allocate sequential invoice number, record sale, and broadcast."""
     async with hub.lock:
         if hub.state is None:
-            raise HTTPException(status_code=409, detail="Store state not initialized yet. Open Admin terminal first or load sample data.")
+            raise HTTPException(status_code=409, detail="Store state not initialized yet. Open the Admin terminal first.")
 
         sale_in = copy.deepcopy(payload.sale)
         sales = hub.state.setdefault("sales", [])

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { AlertCircle, Lock, Unlock } from 'lucide-react'
+import { Lock, Unlock } from 'lucide-react'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
 import Button from '../common/Button.jsx'
@@ -13,7 +13,6 @@ export default function AppLayout() {
   const [navOpen, setNavOpen] = useState(false)
   const location = useLocation()
   const { theme, toggleTheme } = useTheme()
-  const storageError = useAppStore((s) => s.storageError)
   const language = useAppStore((s) => s.settings.language || 'en')
   const storeName = useAppStore((s) => s.settings.storeName || 'Store')
   const shift = useAppStore((s) => s.shift)
@@ -48,13 +47,6 @@ export default function AppLayout() {
 
       <div className="lg:pl-[240px]">
         <Topbar onMenu={() => setNavOpen(true)} theme={theme} toggleTheme={toggleTheme} />
-
-        {storageError ? (
-          <div className="mx-4 mt-3 flex items-start gap-2 rounded-lg border border-pos-danger bg-pos-danger-bg px-3 py-2 text-[12.5px] text-pos-danger lg:mx-6">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>{storageError}</p>
-          </div>
-        ) : null}
 
         <main className="mx-auto w-full max-w-[1700px] px-4 py-6 lg:px-8 lg:py-8">
           <Outlet />

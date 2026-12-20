@@ -1,8 +1,13 @@
 import { fmtINR } from './currency.js'
 import { formatDateTime, formatDate } from './date.js'
+import { generatePdfBlob } from './pdf.js'
 
-export function whatsappShareUrl(message) {
-  return `https://wa.me/?text=${encodeURIComponent(String(message || ''))}`
+export { generatePdfBlob }
+
+export function whatsappShareUrl(message, phone = '') {
+  const digits = String(phone || '').replace(/\D/g, '')
+  const target = digits.length === 10 ? `91${digits}` : digits
+  return `https://wa.me/${target}?text=${encodeURIComponent(String(message || ''))}`
 }
 
 /**
@@ -19,98 +24,51 @@ export function shareOnWhatsApp(message) {
 }
 
 /**
- * Detect if we're on a mobile device where navigator.share with files works.
- */
-function isMobile() {
-  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-}
-
-/**
- * Generate a PDF from an element or message text and return the blob + filename.
- * Does NOT trigger download or sharing - caller decides what to do with the blob.
- */
-export async function generatePdfBlob(message, filename, element) {
-  let temporaryElement
-  try {
-    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-      import('html2canvas'),
-      import('jspdf'),
-    ])
-    let source = element
-    if (!source) {
-      temporaryElement = document.createElement('pre')
-      temporaryElement.textContent = String(message || '').replace(/\*/g, '')
-      Object.assign(temporaryElement.style, {
-        position: 'fixed',
-        left: '-10000px',
-        top: '0',
-        width: '760px',
-        boxSizing: 'border-box',
-        padding: '36px',
-        margin: '0',
-        background: '#fff',
-        color: '#172033',
-        font: '16px/1.6 Arial, sans-serif',
-        whiteSpace: 'pre-wrap',
-        overflowWrap: 'anywhere',
-      })
-      document.body.appendChild(temporaryElement)
-      source = temporaryElement
-    }
-
-    const canvas = await html2canvas(source, {
-      backgroundColor: '#ffffff',
-      scale: 2,
-      useCORS: true,
-      windowWidth: Math.max(source.scrollWidth, source.clientWidth),
-    })
-    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
-    const margin = 10
-    const pageWidth = pdf.internal.pageSize.getWidth()
-    const pageHeight = pdf.internal.pageSize.getHeight()
-    const imageWidth = pageWidth - margin * 2
-    const imageHeight = (canvas.height * imageWidth) / canvas.width
-    const contentHeight = pageHeight - margin * 2
-    const image = canvas.toDataURL('image/png')
-
-    for (let offset = 0, page = 0; offset < imageHeight; offset += contentHeight, page += 1) {
-      if (page) pdf.addPage()
-      pdf.addImage(image, 'PNG', margin, margin - offset, imageWidth, imageHeight)
-    }
-
-    const safeFilename = String(filename || 'document.pdf').replace(/[\\/:*?"<>|]+/g, '_')
-    const blob = pdf.output('blob')
-    return { blob, filename: safeFilename }
-  } finally {
-    temporaryElement?.remove()
-  }
-}
-
-/**
  * Share a PDF via WhatsApp with the best available method:
- * - Mobile: Use navigator.share with the PDF file (opens native share sheet)
- * - Desktop: Open WhatsApp Web in new tab, return blob for manual download/attach
- * Returns: { status: 'shared' | 'cancelled' | 'desktop-fallback', blob?, filename? }
+ * - Browsers with file sharing (mobile or desktop): open the native share sheet
+ *   with the PDF attached, so WhatsApp receives the actual document.
+ * - Others: open WhatsApp Web with the message and return the blob for a manual
+ *   download/attach.
+ * Returns: { status: 'shared' | 'cancelled' | 'desktop-fallback' | 'desktop-blocked', blob?, filename? }
  */
-export async function sharePdfViaWhatsApp(message, filename, element) {
+export async function sharePdfViaWhatsApp(message, filename, element, phone = '') {
   const { blob, filename: safeFilename } = await generatePdfBlob(message, filename, element)
   const file = new File([blob], safeFilename, { type: 'application/pdf' })
 
-  // Mobile: try native share with file
-  if (isMobile() && navigator.share && navigator.canShare?.({ files: [file] })) {
+  // Web Share API with files is available on some desktop browsers too. Try the
+  // richest payload first, then a files-only payload — some engines reject the
+  // combined text/files shape but still accept a document attachment.
+  const supportsShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  const attempts = []
+  if (supportsShare) {
+    const canShare = (data) => {
+      try {
+        return navigator.canShare ? Boolean(navigator.canShare(data)) : true
+      } catch {
+        return false
+      }
+    }
+    const withText = { files: [file], title: safeFilename, text: String(message || '') }
+    const filesOnly = { files: [file], title: safeFilename }
+    if (canShare(withText)) attempts.push(withText)
+    if (canShare(filesOnly) && attempts[0] !== filesOnly) attempts.push(filesOnly)
+  }
+
+  for (const payload of attempts) {
     try {
-      await navigator.share({ files: [file], title: safeFilename, text: String(message || '') })
+      await navigator.share(payload)
       return { status: 'shared' }
     } catch (error) {
       if (error?.name === 'AbortError') {
         return { status: 'cancelled', blob, filename: safeFilename }
       }
-      // Fall through to desktop fallback on other errors
+      // Try the next payload, then fall through to the manual path.
     }
   }
 
-  // Desktop fallback: open WhatsApp Web in new tab, caller handles blob download
-  const waTab = window.open(whatsappShareUrl(message), '_blank', 'noopener,noreferrer')
+  // Manual fallback: open WhatsApp Web in a new tab and let the caller offer the
+  // downloaded PDF for attachment.
+  const waTab = window.open(whatsappShareUrl(message, phone), '_blank', 'noopener,noreferrer')
   return {
     status: waTab ? 'desktop-fallback' : 'desktop-blocked',
     blob,
@@ -166,8 +124,8 @@ export function paymentShareMessage(payment, storeName = 'Store') {
  * Share plain text via WhatsApp (no PDF generation).
  * Opens WhatsApp Web in a new tab with the message pre-filled.
  */
-export async function shareTextViaWhatsApp(message) {
-  const url = whatsappShareUrl(message)
+export async function shareTextViaWhatsApp(message, phone = '') {
+  const url = whatsappShareUrl(message, phone)
   const tab = window.open(url, '_blank', 'noopener,noreferrer')
   return tab ? { status: 'opened' } : { status: 'blocked' }
 }
@@ -180,11 +138,11 @@ export async function shareTextViaWhatsApp(message) {
  * `options.filename` = filename for PDF
  * `options.pdfOptions` = { customer, items, payment, footer, prices } for PDF
  */
-export async function shareViaWhatsApp({ format, content, element, filename, pdfOptions }) {
+export async function shareViaWhatsApp({ format, content, element, filename, pdfOptions, phone = '' }) {
   if (format === 'text') {
-    return shareTextViaWhatsApp(content)
+    return shareTextViaWhatsApp(content, phone)
   }
   // PDF format - generate with pdfOptions applied to element
   // For now, pdfOptions are handled by the caller via InvoiceDocument options prop
-  return sharePdfViaWhatsApp(content, filename, element)
+  return sharePdfViaWhatsApp(content, filename, element, phone)
 }

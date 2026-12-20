@@ -165,7 +165,7 @@ export default function PaymentModal({
       footer={
       <>
           <Button variant="ghost" onClick={onClose} disabled={submitting}>{t("Back to bill")}</Button>
-          <Button variant="primary" icon={Wallet} onClick={submit} loading={submitting}>
+          <Button variant="success" icon={Wallet} onClick={submit} loading={submitting}>
             {t(method === 'debt' ? 'Record credit sale' : 'Complete sale')} · {fmtINR(payableTotal)}
           </Button>
         </>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, Laptop, MonitorSmartphone, RefreshCw, Wifi, WifiOff } from 'lucide-react'
+import { Check, Copy, Laptop, MonitorSmartphone, RefreshCw, Search, Wifi, WifiOff } from 'lucide-react'
 import Modal from './Modal.jsx'
 import Button from './Button.jsx'
 import Badge from './Badge.jsx'
@@ -11,6 +11,8 @@ import { cx } from '../../utils/cx.js'
 export default function LanSyncModal({ open, onClose, lanStatus, onReconnect, role = 'admin' }) {
   const [urlInput, setUrlInput] = useState(() => getHubUrl())
   const [copied, setCopied] = useState('')
+  const [discovering, setDiscovering] = useState(false)
+  const [foundServers, setFoundServers] = useState([])
 
   useEffect(() => {
     if (open) setUrlInput(lanStatus?.hubUrl || getHubUrl())
@@ -23,6 +25,21 @@ export default function LanSyncModal({ open, onClose, lanStatus, onReconnect, ro
       setTimeout(() => setCopied(''), 1800)
     } catch {
       /* ignore */
+    }
+  }
+
+  const discover = async () => {
+    if (!window.posDesktop?.discoverServers) return
+    setDiscovering(true)
+    setFoundServers([])
+    try {
+      const servers = (await window.posDesktop.discoverServers()) || []
+      setFoundServers(servers)
+      if (servers[0]) setUrlInput(`http://${servers[0].host}:${servers[0].port || 8000}`)
+    } catch {
+      setFoundServers([])
+    } finally {
+      setDiscovering(false)
     }
   }
 
@@ -139,9 +156,38 @@ export default function LanSyncModal({ open, onClose, lanStatus, onReconnect, ro
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             placeholder={defaultHubUrl()}
-            hint={`Default: ${defaultHubUrl()} (automatically matches the host WiFi IP)`}
+            hint="Use http://<LAN-IP>:8000 of the PC running POS services."
           />
         </div>
+
+        {typeof window !== 'undefined' && window.posDesktop?.discoverServers && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Search}
+              onClick={discover}
+              disabled={discovering}
+            >
+              {discovering ? 'Searching…' : 'Find POS server'}
+            </Button>
+            {foundServers.map((server) => (
+              <button
+                key={`${server.host}:${server.port}`}
+                type="button"
+                onClick={() => setUrlInput(`http://${server.host}:${server.port || 8000}`)}
+                className="rounded-md border border-pos-border bg-pos-surface px-2 py-1 text-[11px] text-pos-text-main hover:border-pos-primary"
+              >
+                {server.name || server.host} · {server.host}
+              </button>
+            ))}
+            {!discovering && foundServers.length === 0 && (
+              <span className="text-[11px] text-pos-text-muted">
+                None found — enter the server PC's LAN IP above.
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Connected terminals */}
         <div>

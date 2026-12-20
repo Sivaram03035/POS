@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext.jsx'
 import { Input, Select } from './Field.jsx'
 import Button from './Button.jsx'
 import { t } from '../../utils/language.js'
+import { transliterateToTamil } from '../../utils/transliterate.js'
 
 /** Return the customer display name in the current language when a Tamil name exists. */
 function customerName(customer, language) {
@@ -19,6 +20,7 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
   const addCustomer = useAppStore((s) => s.addCustomer)
   const toast = useToast()
   const [form, setForm] = useState({ name: '', name_ta: '', phone: '', area: '', preferred_language: 'en' })
+  const [tamilManual, setTamilManual] = useState(false)
   const [errors, setErrors] = useState({})
   const [editing, setEditing] = useState(!selectedCustomerId)
   const selected = customers.find((customer) => customer.id === selectedCustomerId)
@@ -92,7 +94,12 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
           required
           value={form.name}
           onChange={(event) => {
-            setForm((value) => ({ ...value, name: event.target.value }))
+            const name = event.target.value
+            setForm((value) => ({
+              ...value,
+              name,
+              ...(!tamilManual ? { name_ta: transliterateToTamil(name) } : {}),
+            }))
             setErrors((value) => ({ ...value, name: '' }))
           }}
           error={errors.name}
@@ -102,6 +109,7 @@ export default function CustomerPicker({ customers, selectedCustomerId, onSelect
           label={t('Tamil name', language)}
           value={form.name_ta}
           onChange={(event) => {
+            setTamilManual(true)
             setForm((value) => ({ ...value, name_ta: event.target.value }))
             setErrors((value) => ({ ...value, name_ta: '' }))
           }}

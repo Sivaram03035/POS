@@ -35,6 +35,7 @@ import { Input, Select, Textarea } from '../components/common/Field.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { cx } from '../utils/cx.js';
 import { t } from '../utils/language.js';
+import { transliterateToTamil } from '../utils/transliterate.js';
 
 const blank = { name: '', name_ta: '', phone: '', area: '', email: '', address: '', preferred_language: 'en' };
 
@@ -55,6 +56,7 @@ export default function Customers() {
   const [errors, setErrors] = useState({});
   const [detail, setDetail] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [tamilManual, setTamilManual] = useState(false);
 
   const stats = useMemo(() => {
     const map = new Map();
@@ -87,6 +89,7 @@ export default function Customers() {
 
   const openAdd = () => {
     setEditing(null);
+    setTamilManual(false);
     setForm(blank);
     setErrors({});
     setModalOpen(true);
@@ -94,6 +97,7 @@ export default function Customers() {
 
   const openEdit = (c) => {
     setEditing(c);
+    setTamilManual(String(c.name_ta || '').trim().length > 0);
     setForm({
       name: c.name,
       name_ta: c.name_ta || '',
@@ -247,8 +251,32 @@ export default function Customers() {
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input label={t("Name")} required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} error={errors.name} autoFocus wrapperClassName="sm:col-span-2" />
-          <Input label={t("Tamil name")} value={form.name_ta} onChange={(e) => setForm((f) => ({ ...f, name_ta: e.target.value }))} error={errors.name_ta} placeholder={t("Customer name in Tamil")} />
+          <Input
+            label={t("Name")}
+            required
+            value={form.name}
+            onChange={(e) => {
+              const name = e.target.value
+              setForm((f) => ({
+                ...f,
+                name,
+                ...(!tamilManual ? { name_ta: transliterateToTamil(name) } : {}),
+              }))
+            }}
+            error={errors.name}
+            autoFocus
+            wrapperClassName="sm:col-span-2"
+          />
+          <Input
+            label={t("Tamil name")}
+            value={form.name_ta}
+            onChange={(e) => {
+              setTamilManual(true)
+              setForm((f) => ({ ...f, name_ta: e.target.value }))
+            }}
+            error={errors.name_ta}
+            placeholder={t("Customer name in Tamil")}
+          />
           <Input label={t("Phone")} required value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} error={errors.phone} placeholder="98400 12345" />
           <Input label={t("Area")} required value={form.area} onChange={(e) => setForm((f) => ({ ...f, area: e.target.value }))} error={errors.area} placeholder={t("Neighbourhood / area")} />
           <Select

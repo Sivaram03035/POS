@@ -492,10 +492,9 @@ export default function ExcelImportExport() {
           <div className="card p-4">
             <h3 className="text-[12.5px] font-semibold text-pos-text-main">{t("Import tips for large files")}</h3>
             <ul className="mt-2 space-y-1.5 text-[11.5px] leading-relaxed text-pos-text-secondary">
-              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("2,000–10,000 rows import in a few seconds. LocalStorage is the only limit (~5 MB).")}</li>
+              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("2,000–10,000 rows import in a few seconds. The backend database is the source of truth.")}</li>
               <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Barcodes stored as numbers in Excel keep every digit — no scientific notation.")}</li>
               <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Use ASCII barcodes. Duplicate barcodes inside the file are rejected.")}</li>
-              <li className="flex gap-1.5"><ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Export a JSON backup from Settings before a huge import.")}</li>
             </ul>
           </div>
 

@@ -19,25 +19,82 @@ export function defaultHubUrl() {
 
 export function getHubUrl() {
   try {
-    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(HUB_URL_STORAGE_KEY) : ''
-    if (saved && /^https?:\/\//i.test(saved.trim())) return saved.trim().replace(/\/+$/, '')
+    const saved = typeof localStorage !== 'undefined'
+      ? (localStorage.getItem(HUB_URL_STORAGE_KEY) || localStorage.getItem('pos_lan_url'))
+      : ''
+    if (saved) {
+      const clean = String(saved).trim().replace(/\/+$/, '')
+      if (clean) return /^https?:\/\//i.test(clean) ? clean : `http://${clean}`
+    }
   } catch {
     /* ignore */
   }
   return defaultHubUrl()
 }
 
+function normalizeServerUrl(url) {
+  const raw = String(url || '').trim().replace(/\/+$/, '')
+  if (!raw) return ''
+  let value = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`
+  try {
+    const parsed = new URL(value)
+    if (!parsed.port) parsed.port = parsed.protocol === 'https:' ? '443' : '8000'
+    parsed.pathname = ''
+    parsed.search = ''
+    parsed.hash = ''
+    return parsed.toString().replace(/\/+$/, '')
+  } catch {
+    return value
+  }
+}
+
 export function setHubUrl(url) {
-  const clean = String(url || '').trim().replace(/\/+$/, '')
+  const clean = normalizeServerUrl(url)
   try {
     if (typeof localStorage !== 'undefined') {
       if (!clean) localStorage.removeItem(HUB_URL_STORAGE_KEY)
       else localStorage.setItem(HUB_URL_STORAGE_KEY, clean)
     }
+    if (clean && typeof window !== 'undefined' && window.posDesktop?.saveConfig) {
+      const parsed = new URL(clean)
+      window.posDesktop.saveConfig({
+        serverHost: parsed.hostname,
+        serverPort: Number(parsed.port || (parsed.protocol === 'https:' ? 443 : 8000)),
+        serverConfigured: true,
+      }).catch(() => {})
+    }
   } catch {
     /* ignore */
   }
   return clean || defaultHubUrl()
+}
+
+export async function hydrateHubUrlFromDesktop() {
+  if (typeof window === 'undefined' || !window.posDesktop?.getConfig) return getHubUrl()
+  try {
+    const cfg = await window.posDesktop.getConfig()
+    let host = String(cfg?.serverHost || '').trim()
+    if (/^https?:\/\//i.test(host)) {
+      host = new URL(host).hostname
+    } else {
+      host = host.split('/')[0].split(':')[0]
+    }
+    if (host) {
+      const port = Number(cfg.serverPort) || 8000
+      const url = `${cfg.serverProtocol === 'https' ? 'https' : 'http'}://${host}:${port}`
+      // The packaged desktop config is authoritative: a stale localhost value
+      // in localStorage must not keep a remote biller from reaching the server.
+      if (typeof localStorage !== 'undefined') localStorage.setItem(HUB_URL_STORAGE_KEY, url)
+      return url
+    }
+  } catch {
+    /* ignore */
+  }
+  return getHubUrl()
+}
+
+if (typeof window !== 'undefined' && window.posDesktop?.getConfig) {
+  hydrateHubUrlFromDesktop()
 }
 
 function toWsUrl(httpUrl, role, name) {
@@ -205,9 +262,12 @@ export function createLanSyncClient({
     if (typeof fetch === 'undefined') return { ok: false, offline: true }
     const hubUrl = getHubUrl()
     try {
+      const token = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_admin_token') : null
+      const headers = { 'Content-Type': 'application/json' }
+      if (token) headers.Authorization = `Bearer ${token}`
       const res = await fetch(`${hubUrl}${path}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ ...body, clientId }),
       })
       const data = await res.json().catch(() => ({}))
@@ -228,7 +288,6 @@ export function createLanSyncClient({
   const seedState = (state, force = false) => postJson('/api/sync/seed', { state, force })
 
   const pushAdminStateDebounced = (getSnapshot) => {
-    if (!status.connected) return
     if (pushTimer) clearTimeout(pushTimer)
     pushTimer = setTimeout(async () => {
       const state = getSnapshot()

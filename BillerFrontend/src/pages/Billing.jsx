@@ -4,8 +4,10 @@ import {
   AlertTriangle,
   ArrowRight,
   Barcode as BarcodeIcon,
+  Camera,
   ChevronRight,
   Clock3,
+  Download,
   MessageCircle,
   Package,
   Printer,
@@ -24,14 +26,16 @@ import { inCompany } from '../services/expenseService.js';
 import { fmtINR } from '../utils/currency.js';
 import { invoiceNoFor } from '../utils/invoice.js';
 import { useBarcodeScanner } from '../hooks/index.js';
-import { printDocument } from '../utils/print.js';
+import { downloadPdf, generatePdf, printPdf } from '../utils/pdf.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import Button from '../components/common/Button.jsx';
 import Badge from '../components/common/Badge.jsx';
 import SearchInput from '../components/common/SearchInput.jsx';
+import CameraBarcodeModal from '../components/modals/CameraBarcodeModal.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import Modal from '../components/common/Modal.jsx';
 import PrintSheet from '../components/common/PrintSheet.jsx';
+import PdfSheet from '../components/common/PdfSheet.jsx';
 import InvoiceDocument from '../components/common/InvoiceDocument.jsx';
 import PdfIncludeOptions from '../components/common/PdfIncludeOptions.jsx';
 import { Input } from '../components/common/Field.jsx';
@@ -101,6 +105,44 @@ export default function Billing() {
   const [quantityDrafts, setQuantityDrafts] = useState({});
   const searchRef = useRef(null);
   const invoicePrintRef = useRef(null);
+  const pdfSheetRef = useRef(null);
+  const [pdfBusy, setPdfBusy] = useState('');
+
+  const buildInvoicePdf = async () => {
+    if (!invoiceSale || !pdfSheetRef.current) return null;
+    return generatePdf({
+      element: pdfSheetRef.current,
+      filename: `${invoiceSale.invoice_no}.pdf`,
+      mode: printMode,
+    });
+  };
+
+  const handleDownloadPdf = async () => {
+    setPdfBusy('download');
+    try {
+      const pdf = await buildInvoicePdf();
+      if (!pdf) return;
+      downloadPdf(pdf.blob, pdf.filename);
+      toast.success(t('PDF downloaded'), t('The bill was saved as a PDF file.', settings.language));
+    } catch (error) {
+      toast.error(t('Could not generate PDF'), error?.message);
+    } finally {
+      setPdfBusy('');
+    }
+  };
+
+  const handlePrintPdf = async () => {
+    setPdfBusy('print');
+    try {
+      const pdf = await buildInvoicePdf();
+      if (!pdf) return;
+      await printPdf(pdf.blob);
+    } catch (error) {
+      toast.error(t('Could not print PDF'), error?.message);
+    } finally {
+      setPdfBusy('');
+    }
+  };
 
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const lines = useMemo(
@@ -170,6 +212,7 @@ export default function Billing() {
   };
 
   useBarcodeScanner(handleScan, { enabled: true });
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   const activeCustomer = customers.find((c) => c.id === customerId);
 
@@ -417,6 +460,14 @@ export default function Billing() {
                 hint={t('F2')}
               />
               <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={Camera}
+                  onClick={() => setCameraOpen(true)}
+                >
+                  {t('Camera')}
+                </Button>
                 <div className="flex items-center gap-1.5 rounded-lg border border-pos-border-dashed px-3 py-2.5 text-[11px] text-pos-text-muted">
                   <ScanLine className="h-3.5 w-3.5 text-pos-primary" />
                   {t('Barcode scanner ready')}
@@ -647,7 +698,7 @@ export default function Billing() {
             ) : null}
 
             <Button
-              variant="primary"
+              variant="success"
               className="mt-4 w-full py-3 text-[15px]"
               onClick={openPayment}
               disabled={!lines.length || errorCount > 0 || (!walkIn && !activeCustomer)}
@@ -694,10 +745,19 @@ export default function Billing() {
             </Button>
             <Button
               variant="secondary"
-              icon={Printer}
-              onClick={() => printDocument(printMode, settings.receiptWidth)}
+              icon={Download}
+              loading={pdfBusy === 'download'}
+              onClick={handleDownloadPdf}
             >
-              {t('Print / Save PDF')}
+              {t('Download PDF')}
+            </Button>
+            <Button
+              variant="secondary"
+              icon={Printer}
+              loading={pdfBusy === 'print'}
+              onClick={handlePrintPdf}
+            >
+              {t('Print PDF')}
             </Button>
             <Button
               variant="secondary"
@@ -708,8 +768,9 @@ export default function Billing() {
                 setShareModalData({
                   defaultMessage: message,
                   defaultFilename: `${invoiceSale.invoice_no}.pdf`,
-                  elementRef: invoicePrintRef.current,
+                  elementRef: pdfSheetRef.current,
                   pdfIncludeOptions: pdfInclude,
+                  phone: customer?.phone || invoiceSale?.customer_phone || '',
                 });
                 setShareModalOpen(true);
               }}
@@ -734,6 +795,7 @@ export default function Billing() {
               <div className="inline-flex rounded-lg border border-pos-border bg-pos-surface p-0.5">
                 {[
                   { key: 'receipt', label: '80mm receipt' },
+                  { key: 'receipt-58', label: '58mm receipt' },
                   { key: 'a4', label: 'A4 invoice' },
                 ].map((m) => (
                   <button
@@ -752,7 +814,7 @@ export default function Billing() {
                 ))}
               </div>
               <p className="text-[10.5px] text-pos-text-muted">
-                {t('Choose “Save as PDF” in the browser print dialog to download.')}
+                {t('PDF ready from the selected layout.', settings.language)}
               </p>
             </div>
             <PdfIncludeOptions options={pdfInclude} onChange={setPdfInclude} showPrices />
@@ -785,6 +847,20 @@ export default function Billing() {
             options={pdfInclude}
           />
         </PrintSheet>
+      ) : null}
+
+      {invoiceSale ? (
+        <PdfSheet active={invoiceOpen} mode={printMode}>
+          <div ref={pdfSheetRef} className="bg-white">
+            <InvoiceDocument
+              sale={invoiceSale}
+              settings={settings}
+              customer={customers.find((c) => c.id === invoiceSale.customer_id)}
+              mode={printMode}
+              options={pdfInclude}
+            />
+          </div>
+        </PdfSheet>
       ) : null}
 
       <Modal
@@ -937,6 +1013,7 @@ export default function Billing() {
             element: shareModalData?.elementRef,
             filename: shareModalData?.defaultFilename,
             pdfOptions: shareModalData?.pdfIncludeOptions,
+            phone: shareModalData?.phone,
           });
         }}
         defaultMessage={shareModalData?.defaultMessage}
@@ -944,6 +1021,11 @@ export default function Billing() {
         elementRef={shareModalData?.elementRef}
         pdfIncludeOptions={shareModalData?.pdfIncludeOptions}
         title={t('Share invoice via WhatsApp')}
+      />
+      <CameraBarcodeModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onDetected={handleScan}
       />
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, Sparkles } from 'lucide-react';
+import { Camera, RefreshCw, Sparkles } from 'lucide-react';
 import Modal from '../common/Modal.jsx';
+import CameraBarcodeModal from './CameraBarcodeModal.jsx';
 import Button from '../common/Button.jsx';
 import { Input, Select, Textarea } from '../common/Field.jsx';
 import { useAppStore } from '../../store/useAppStore.js';
@@ -8,6 +9,7 @@ import { validateProductForm, UNITS } from '../../utils/validation.js';
 import { rupeesInput, parseMoneyToPaise, toPaise, fmtINR } from '../../utils/currency.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import { t } from '../../utils/language.js';
+import { transliterateToTamil } from '../../utils/transliterate.js';
 
 const blank = {
   name: '',
@@ -37,14 +39,21 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
   const products = useAppStore((s) => s.products);
   const categories = useAppStore((s) => s.categories);
   const settings = useAppStore((s) => s.settings);
+  const activeCompanyId = useAppStore((s) => s.activeCompanyId);
   const addProduct = useAppStore((s) => s.addProduct);
   const updateProduct = useAppStore((s) => s.updateProduct);
   const toast = useToast();
 
   const [form, setForm] = useState(blank);
   const [errors, setErrors] = useState({});
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [productIdEdited, setProductIdEdited] = useState(false);
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [addingUnit, setAddingUnit] = useState(false);
+  const [newUnitName, setNewUnitName] = useState('');
+  const [tamilManual, setTamilManual] = useState(false);
 
   const suggestProductId = (name) => {
     const base = String(name || '').
@@ -70,6 +79,7 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
     if (!open) return;
     if (product) {
       setProductIdEdited(true);
+      setTamilManual(String(product.name_ta || '').trim().length > 0);
       setForm({
         name: product.name,
         name_ta: product.name_ta || '',
@@ -103,7 +113,25 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
   const selling = parseMoneyToPaise(form.selling_price);
   const margin = selling ? Math.round((selling - purchase) / selling * 1000) / 10 : 0;
 
-  const categoryOptions = [...new Set([...categories.map((c) => c.name), 'Uncategorised', ...products.map((p) => p.category)])].sort();
+  const categoryOptions = [...new Set([...categories.map((c) => c.name), 'Uncategorised', ...products.map((p) => p.category).filter(Boolean)])].sort();
+  const unitOptions = [...new Set([...UNITS, ...products.map((p) => p.unit).filter(Boolean), form.unit].filter(Boolean))];
+
+  const addCategoryInline = () => {
+    const name = newCategoryName.trim();
+    if (!name) return;
+    try { useAppStore.getState().addCategory({ name }); } catch (err) { /* duplicate ok */ }
+    setForm((f) => ({ ...f, category: name }));
+    setNewCategoryName('');
+    setAddingCategory(false);
+  };
+
+  const addUnitInline = () => {
+    const name = newUnitName.trim();
+    if (!name) return;
+    setForm((f) => ({ ...f, unit: name }));
+    setNewUnitName('');
+    setAddingUnit(false);
+  };
 
   const submit = (e) => {
     e.preventDefault();
@@ -131,7 +159,8 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
       discount_value:
       form.discount_type === 'amount' ?
       toPaise(form.discount_value) :
-      Math.max(0, Math.min(100, Number(form.discount_value) || 0))
+      Math.max(0, Math.min(100, Number(form.discount_value) || 0)),
+      company_id: product?.company_id || activeCompanyId,
     };
     try {
       if (product) {
@@ -179,6 +208,7 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
               setForm((current) => ({
                 ...current,
                 name,
+                ...(!tamilManual ? { name_ta: transliterateToTamil(name) } : {}),
                 ...(!product && !productIdEdited ? { product_id: suggestProductId(name) } : {})
               }));
             }}
@@ -191,11 +221,29 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
           <Input
             label={t("Product name (Tamil)")}
             value={form.name_ta}
-            onChange={set('name_ta')}
+            onChange={(e) => {
+              setTamilManual(true);
+              setForm((f) => ({ ...f, name_ta: e.target.value }));
+            }}
             placeholder={t("தமிழில் பொருளின் பெயர்")}
             className="sm:col-span-2"
             wrapperClassName="sm:col-span-2"
           />
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="sm:col-span-2 self-start"
+            onClick={() => {
+              const generated = transliterateToTamil(form.name);
+              if (generated) {
+                setTamilManual(false);
+                setForm((f) => ({ ...f, name_ta: generated }));
+              }
+            }}
+          >
+            {t('Regenerate Tamil')}
+          </Button>
           <Input
             label={t("Product ID / SKU")}
             required
@@ -221,6 +269,14 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
               <button
                 type="button"
                 className="btn-icon shrink-0"
+                title={t("Scan barcode with camera")}
+                onClick={() => setCameraOpen(true)}
+              >
+                <Camera className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                className="btn-icon shrink-0"
                 title={t("Generate barcode")}
                 onClick={() => setForm((f) => ({ ...f, barcode: randomBarcode() }))}
               >
@@ -229,21 +285,43 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
             </div>
             {errors.barcode ? <p className="field-error">{errors.barcode}</p> : null}
           </div>
-          <Select label={t("Category")} value={form.category} onChange={set('category')}>
-            {categoryOptions.map((c) =>
-            <option key={c} value={c}>
-                {c}
-              </option>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="label !mb-0" htmlFor="product-category">{t("Category")}</label>
+              <button type="button" className="text-[11px] font-medium text-pos-primary hover:underline" onClick={() => setAddingCategory((v) => !v)}>
+                {addingCategory ? t('Cancel') : '+ ' + t('New category')}
+              </button>
+            </div>
+            {addingCategory ? (
+              <div className="flex gap-1.5">
+                <input id="product-category-new" className="input" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder={t('e.g. Beverages')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCategoryInline(); } }} />
+                <Button type="button" variant="secondary" size="sm" onClick={addCategoryInline}>{t('Add')}</Button>
+              </div>
+            ) : (
+              <select id="product-category" className="select" value={form.category} onChange={set('category')}>
+                {categoryOptions.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
             )}
-          </Select>
+          </div>
           <Input label={t("Brand")} value={form.brand} onChange={set('brand')} placeholder={t("Aaliya")} />
-          <Select label={t("Unit")} value={form.unit} onChange={set('unit')}>
-            {UNITS.map((u) =>
-            <option key={u} value={u}>
-                {t(u)}
-              </option>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="label !mb-0" htmlFor="product-unit">{t("Unit")}</label>
+              <button type="button" className="text-[11px] font-medium text-pos-primary hover:underline" onClick={() => setAddingUnit((v) => !v)}>
+                {addingUnit ? t('Cancel') : '+ ' + t('New unit')}
+              </button>
+            </div>
+            {addingUnit ? (
+              <div className="flex gap-1.5">
+                <input id="product-unit-new" className="input" value={newUnitName} onChange={(e) => setNewUnitName(e.target.value)} placeholder={t('e.g. Pack, Jar, Strip')} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addUnitInline(); } }} />
+                <Button type="button" variant="secondary" size="sm" onClick={addUnitInline}>{t('Add')}</Button>
+              </div>
+            ) : (
+              <select id="product-unit" className="select" value={form.unit} onChange={set('unit')}>
+                {unitOptions.map((u) => <option key={u} value={u}>{t(u)}</option>)}
+              </select>
             )}
-          </Select>
+          </div>
         </div>
 
         <div className="rounded-lg border border-pos-border bg-pos-surface-elevated/60 p-3">
@@ -284,6 +362,14 @@ export default function ProductFormModal({ open, onClose, product, initialCatego
           <Input label={t("Expiry date")} type="date" value={form.expiry_date} onChange={set('expiry_date')} error={errors.expiry_date} />
         </div>
       </form>
+      <CameraBarcodeModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onDetected={(code) => {
+          setForm((f) => ({ ...f, barcode: code }));
+          setErrors((e) => ({ ...e, barcode: undefined }));
+        }}
+      />
     </Modal>);
 
 }

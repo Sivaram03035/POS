@@ -96,6 +96,7 @@ export const NAV_GROUPS = [
       { to: '/categories', label: 'Categories', icon: Tags },
       { to: '/inventory', label: 'Inventory', icon: Warehouse },
       { to: '/excel', label: 'Excel Import / Export', icon: FileSpreadsheet },
+      { to: '/users', label: 'Users & Counters', icon: Users },
       { to: '/settings', label: 'Settings', icon: Settings },
     ],
   },

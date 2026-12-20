@@ -1,40 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   AlertTriangle,
-  Building2,
-  CheckCircle2,
-  Database,
-  Download,
-  HardDrive,
   Printer,
   ReceiptText,
-  RefreshCw,
-  RotateCcw,
   Save,
-  ShieldCheck,
   Store,
-  Trash2,
   Upload,
-  Users,
-  Wallet,
   X,
 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore.js'
-import { useCartStore } from '../store/useCartStore.js'
-import {
-  backupFilename,
-  downloadJSON,
-  readJSONFile,
-  storageInfo,
-} from '../services/storageService.js'
 import { UNITS, validateSettings } from '../utils/validation.js'
 import { buildInvoiceNo } from '../utils/invoice.js'
-import { fmtQty } from '../utils/currency.js'
 import { formatDateTime } from '../utils/date.js'
 import PageHeader from '../components/common/PageHeader.jsx'
 import Button from '../components/common/Button.jsx'
 import Badge from '../components/common/Badge.jsx'
-import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
 import { Input, Select, Textarea } from '../components/common/Field.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
@@ -86,7 +66,7 @@ function Toggle({ checked, onChange, label, description, disabled = false }) {
       >
         <span
           className={cx(
-            'absolute top-0.5 h-4 w-4 rounded-full bg-pos-surface shadow-sm transition-transform',
+            'absolute left-0 top-0.5 h-4 w-4 rounded-full bg-pos-surface shadow-sm transition-transform',
             checked ? 'translate-x-[18px]' : 'translate-x-0.5',
           )}
         />
@@ -102,35 +82,17 @@ function Toggle({ checked, onChange, label, description, disabled = false }) {
 export default function Settings() {
   const toast = useToast()
   const settings = useAppStore((s) => s.settings)
-  const products = useAppStore((s) => s.products)
-  const sales = useAppStore((s) => s.sales)
-  const customers = useAppStore((s) => s.customers)
-  const suppliers = useAppStore((s) => s.suppliers)
-  const purchases = useAppStore((s) => s.purchases)
-  const stockMovements = useAppStore((s) => s.stockMovements)
   const updateSettings = useAppStore((s) => s.updateSettings)
-  const saveNow = useAppStore((s) => s.saveNow)
-  const createBackup = useAppStore((s) => s.createBackup)
-  const restoreBackup = useAppStore((s) => s.restoreBackup)
-  const resetDemo = useAppStore((s) => s.resetDemo)
-  const clearAllData = useAppStore((s) => s.clearAllData)
 
   const [form, setForm] = useState(() => toForm(settings))
   const [errors, setErrors] = useState(blankErrors)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [restoring, setRestoring] = useState(false)
-  const [resetOpen, setResetOpen] = useState(false)
-  const [clearOpen, setClearOpen] = useState(false)
-  const [storage, setStorage] = useState(() => storageInfo())
   const [logoPreview, setLogoPreview] = useState(settings.storeLogo || '')
-  const restoreRef = useRef(null)
-
-  const refreshStorage = () => setStorage(storageInfo())
 
   useEffect(() => {
-    refreshStorage()
-  }, [products.length, sales.length, purchases.length, customers.length, stockMovements.length])
+    window.scrollTo({ top: 0 })
+  }, [])
 
   const set = (field, value) => {
     setForm((f) => ({ ...f, [field]: value }))
@@ -143,7 +105,6 @@ export default function Settings() {
     setErrors(blankErrors)
     setDirty(false)
     setLogoPreview(useAppStore.getState().settings.storeLogo || '')
-    refreshStorage()
   }
 
   const handleLogoUpload = (e) => {
@@ -186,57 +147,15 @@ export default function Settings() {
       lowStockThreshold: Math.max(0, Math.floor(Number(form.lowStockThreshold) || 0)),
       receiptWidth: String(form.receiptWidth),
     })
-    const write = saveNow()
     setSaving(false)
     setDirty(false)
-    refreshStorage()
-    if (!write.ok) {
-      toast.error('Saved in memory only', write.error)
-      return
-    }
     toast.success('Settings saved', 'New bills and invoices use these details immediately.')
-  }
-
-  const onDownloadBackup = () => {
-    const backup = createBackup()
-    downloadJSON(backupFilename(), backup)
-    toast.success('Backup downloaded', `${backup.counts.products} products, ${backup.counts.sales} bills and all history in one JSON file.`)
-  }
-
-  const onRestore = async (file) => {
-    if (!file) return
-    // Clear the picker now so retrying with the same file still fires a change.
-    if (restoreRef.current) restoreRef.current.value = ''
-    setRestoring(true)
-    try {
-      const obj = await readJSONFile(file)
-      const res = restoreBackup(obj)
-      if (!res.ok) {
-        toast.error('Backup could not be restored', res.error)
-        setRestoring(false)
-        return
-      }
-      syncFromStore()
-      toast.success('Backup restored', 'Products, bills, history and settings are back in place.')
-    } catch (err) {
-      toast.error('Could not read that file', err.message)
-    }
-    setRestoring(false)
   }
 
   const previewNo = buildInvoiceNo({
     prefix: form.invoicePrefix || 'INV',
     number: Math.max(1, Number(form.nextInvoiceNumber) || 1),
   })
-
-  const counts = [
-    ['Products', products.length, Database],
-    ['Sales', sales.length, ReceiptText],
-    ['Customers', customers.length, Users],
-    ['Suppliers', suppliers.length, Building2],
-    ['Purchases', purchases.length, Wallet],
-    ['Stock movements', stockMovements.length, RefreshCw],
-  ]
 
   return (
     <div>
@@ -246,7 +165,6 @@ export default function Settings() {
         actions={
           <>
             {dirty ? <Badge tone="gold">{t("Unsaved changes")}</Badge> : <Badge tone="green">{t("All changes saved")}</Badge>}
-            <Button variant="secondary" size="sm" icon={Download} onClick={onDownloadBackup}>{t("Download backup")}</Button>
             <Button variant="primary" size="sm" icon={Save} onClick={save} loading={saving} disabled={!dirty}>{t("Save changes")}</Button>
           </>
         }
@@ -442,152 +360,8 @@ export default function Settings() {
               </div>
             </div>
           </section>
-
-          <section className="card overflow-hidden">
-            <div className="flex items-center gap-2.5 border-b border-pos-border px-4 py-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pos-danger-bg text-pos-danger">
-                <Database className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="text-[14px] font-semibold text-pos-text-main">{t("Backup & data")}</h2>
-                <p className="text-[11.5px] text-pos-text-secondary">{t("Everything lives in this browser. Keep a JSON backup before big changes.")}</p>
-              </div>
-            </div>
-            <div className="divide-y divide-pos-border/70">
-              <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <Download className="h-4 w-4 shrink-0 text-pos-text-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-pos-text-main">{t("Download a full backup")}</p>
-                  <p className="text-[11px] text-pos-text-secondary">{t("Products, sales, returns, purchases, customers and settings as one JSON file.")}</p>
-                </div>
-                <Button variant="secondary" size="sm" onClick={onDownloadBackup}>{t("Download")}</Button>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <Upload className="h-4 w-4 shrink-0 text-pos-text-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-pos-text-main">{t("Restore from backup")}</p>
-                  <p className="text-[11px] text-pos-text-secondary">{t("Replaces the current store with the contents of the file you choose.")}</p>
-                </div>
-                <Button variant="secondary" size="sm" loading={restoring} onClick={() => restoreRef.current?.click()}>{t("Choose file")}</Button>
-                <input
-                  ref={restoreRef}
-                  type="file"
-                  accept=".json,application/json"
-                  className="hidden"
-                  onChange={(e) => onRestore(e.target.files?.[0])}
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <RotateCcw className="h-4 w-4 shrink-0 text-pos-text-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-pos-text-main">{t("Reset to sample data")}</p>
-                  <p className="text-[11px] text-pos-text-secondary">{t("Clears this browser's store and reloads the latest bundled sample products, customers and bills.")}</p>
-                </div>
-                <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)}>{t("Reset sample data")}</Button>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <Trash2 className="h-4 w-4 shrink-0 text-pos-text-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12.5px] font-semibold text-pos-danger">{t("Clear all data")}</p>
-                  <p className="text-[11px] text-pos-text-secondary">{t("Empties the browser store for a real trading start. Download a backup first.")}</p>
-                </div>
-                <Button variant="danger" size="sm" onClick={() => setClearOpen(true)}>{t("Clear data")}</Button>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <div className="space-y-4">
-          <section className="card overflow-hidden">
-            <div className="border-b border-pos-border px-4 py-3">
-              <h2 className="flex items-center gap-2 text-[14px] font-semibold text-pos-text-main">
-                <HardDrive className="h-4 w-4 text-pos-primary" />{' '}{t("Browser storage")}</h2>
-              <p className="text-[11.5px] text-pos-text-secondary">{t("Store data is saved locally in this browser.")}</p>
-            </div>
-            <div className="px-4 py-3">
-              <div className="flex items-baseline justify-between">
-                <span className="num text-[20px] font-semibold text-pos-text-main">{storage.kb}{' '}{t("KB")}</span>
-                <span className="text-[11px] text-pos-text-muted">{t("of ~")}{storage.approxLimitMb}{' '}{t("MB")}</span>
-              </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-pos-border">
-                <div
-                  className={cx('h-full rounded-full', storage.percent > 80 ? 'bg-pos-danger' : storage.percent > 55 ? 'bg-pos-warning' : 'bg-pos-primary-hover')}
-                  style={{ width: `${Math.max(2, storage.percent)}%` }}
-                />
-              </div>
-              <p className="mt-1.5 text-[10.5px] text-pos-text-muted">
-                {storage.percent}{t("% used · Last saved")}{' '}{settings.updated_at ? formatDateTime(settings.updated_at) : '—'}
-              </p>
-
-              <dl className="mt-3 space-y-1.5 border-t border-pos-border pt-3 text-[11.5px]">
-                {counts.map(([label, value, Icon]) => (
-                  <div key={label} className="flex items-center gap-2">
-                    <Icon className="h-3 w-3 text-pos-text-muted" />
-                    <dt className="flex-1 text-pos-text-secondary">{t(label)}</dt>
-                    <dd className="num font-semibold text-pos-text-main">{fmtQty(value)}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </section>
-
-          <section className="card p-4">
-            <h3 className="flex items-center gap-2 text-[12.5px] font-semibold text-pos-text-main">
-              <ShieldCheck className="h-3.5 w-3.5 text-pos-primary" />{' '}{t("Privacy")}</h3>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-pos-text-secondary">{t("No server, no account, no upload. Products, bills and customer details never leave this machine — they are stored in this browser profile only.")}</p>
-            <ul className="mt-2 space-y-1 text-[11px] text-pos-text-secondary">
-              <li className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Works fully offline.")}</li>
-              <li className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Export Excel and JSON backups any time.")}</li>
-              <li className="flex items-start gap-1.5">
-                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-pos-primary" />{' '}{t("Clearing browser data erases the store — back up first.")}</li>
-            </ul>
-          </section>
-
-          <section className="card border-pos-warning bg-pos-warning-bg p-4">
-            <h3 className="text-[12.5px] font-semibold text-pos-warning">{t("Need a real database?")}</h3>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-pos-warning/80">{t("This prototype is deliberately frontend-only. The same screens map one-to-one onto the FastAPI + PostgreSQL stack recorded in")}{' '}<span className="font-mono text-[10.5px]">{t("AGENTS.md")}</span>{' '}{t("when you are ready to go multi-counter.")}</p>
-          </section>
         </div>
       </div>
-
-      <ConfirmDialog
-        open={resetOpen}
-        onClose={() => setResetOpen(false)}
-        title={t("Reset to sample data?")}
-        description={t("Every product, bill, return, customer and supplier currently stored will be replaced with the bundled sample store. Download a backup first if you need to keep this data.")}
-        confirmLabel={t("Reset sample data")}
-        onConfirm={() => {
-          const res = resetDemo()
-          useCartStore.getState().clear()
-          syncFromStore()
-          setResetOpen(false)
-          if (!res.ok) {
-            toast.error('Sample data loaded in memory only', res.error)
-            return
-          }
-          toast.success('Sample data restored', 'The bundled catalogue, customers and bills are back.')
-        }}
-      />
-
-      <ConfirmDialog
-        open={clearOpen}
-        onClose={() => setClearOpen(false)}
-        title={t("Clear all store data?")}
-        description={t("Products, sales, returns, purchases, customers, suppliers and settings will all be deleted from this browser. This cannot be undone without a JSON backup.")}
-        confirmLabel={t("Clear everything")}
-        onConfirm={() => {
-          const res = clearAllData()
-          syncFromStore()
-          setClearOpen(false)
-          if (!res.ok) {
-            toast.error('Data cleared in memory only', res.error)
-            return
-          }
-          toast.success('Store cleared', 'Fresh settings are in place — import your catalogue to begin.')
-        }}
-      />
     </div>
   )
 }

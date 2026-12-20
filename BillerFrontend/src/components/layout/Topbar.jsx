@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
   Clock3,
+  LogOut,
   Menu,
   Moon,
   ScanBarcode,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react'
 import { pageTitle } from '../../config/nav.js'
 import { useAppStore } from '../../store/useAppStore.js'
+import { useAuthStore } from '../../store/useAuthStore.js'
 import { inCompany } from '../../services/expenseService.js'
 import { debtRows } from '../../services/debtService.js'
 import { formatDate, nowClock } from '../../utils/date.js'
@@ -179,6 +181,22 @@ export default function Topbar({ onMenu, theme, toggleTheme }) {
 
           <Button variant="primary" size="sm" icon={ScanBarcode} onClick={() => navigate('/billing')}>
             {t('New bill', language)}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={LogOut}
+            onClick={() => {
+              const authUser = useAuthStore.getState().user
+              const shift = useAppStore.getState().shift
+              if (authUser?.role === 'biller' && shift?.startedAt && !shift?.closedAt) {
+                navigate('/shift?close=1')
+                return
+              }
+              useAuthStore.getState().logout()
+            }}
+          >
+            {t('Logout', language)}
           </Button>
         </div>
       </div>

@@ -286,7 +286,7 @@ export default function MobilePos() {
 
             <div className="flex gap-2">
               <Button variant="ghost" size="sm" onClick={clear} className="flex-1">{t("Clear")}</Button>
-              <Button variant="primary" icon={Wallet} onClick={complete} loading={saving} disabled={!lines.length || (!walkIn && !customerId)} className="flex-[2]">{t("Charge")}{' '}{fmtINR(totals.total)}
+              <Button variant="success" icon={Wallet} onClick={complete} loading={saving} disabled={!lines.length || (!walkIn && !customerId)} className="flex-[2]">{t("Charge")}{' '}{fmtINR(totals.total)}
               </Button>
             </div>
           </div>

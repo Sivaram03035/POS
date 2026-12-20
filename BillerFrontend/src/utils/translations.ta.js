@@ -725,6 +725,7 @@ export const EXTRA_TA = {
   'New Purchase': 'புதிய கொள்முதல்',
   'New Sale': 'புதிய விற்பனை',
   'Product detail': 'பொருள் விவரம்',
+  'Regenerate Tamil': 'தமிழ் மீண்டும் உருவாக்கு',
 
   /* ---- empty states, dialog copy and helper text ---- */
   'Products added here are stored in this browser only.': 'இங்கு சேர்க்கப்படும் பொருட்கள் இந்த உலாவியில் மட்டுமே சேமிக்கப்படும்.',

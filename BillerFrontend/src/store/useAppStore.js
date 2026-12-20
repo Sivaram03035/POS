@@ -7,18 +7,11 @@
  */
 import { create } from 'zustand'
 import { useCartStore } from './useCartStore.js'
-import { buildDemoDataset, DEFAULT_SETTINGS } from '../data/demoData.js'
 import { LEGACY_BUNDLED_LOGO } from '../data/logo.js'
-import { defaultCompanies } from '../data/businessData.js'
-import {
-  readStoredState,
-  snapshotState,
-  writeStoredState,
-} from '../services/storageService.js'
+import { createLanSyncClient, getHubUrl } from '../services/lanSyncService.js'
 import { applyStockMoves } from '../services/inventoryService.js'
 import { buildSale, buildReturn, validateStock } from '../services/billingService.js'
 import { debtDueDate, saleBalance } from '../services/debtService.js'
-import { createLanSyncClient } from '../services/lanSyncService.js'
 import { buildInvoiceNo, returnNoFor } from '../utils/invoice.js'
 import { nowISO, clampFutureRows } from '../utils/date.js'
 
@@ -68,19 +61,38 @@ const LEGACY_PLACEHOLDER_LOGO =
 
 function sanitizeBillerData(raw) {
   const source = raw && typeof raw === 'object' ? raw : {}
-  const settings = { ...DEFAULT_SETTINGS, ...(source.settings || {}) }
+  const settings = {
+    storeName: String(source.settings?.storeName || '').trim() || 'My Store',
+    tagline: String(source.settings?.tagline || '').trim(),
+    address: String(source.settings?.address || '').trim(),
+    phone: String(source.settings?.phone || '').trim(),
+    invoicePrefix: String(source.settings?.invoicePrefix || 'INV').trim().toUpperCase(),
+    nextInvoiceNumber: Math.max(1, Number(source.settings?.nextInvoiceNumber) || 1),
+    receiptWidth: String(source.settings?.receiptWidth || '80'),
+    currency: String(source.settings?.currency || 'INR'),
+    language: String(source.settings?.language || 'en'),
+    lowStockThreshold: Math.max(0, Math.floor(Number(source.settings?.lowStockThreshold) || 5)),
+    cashier: String(source.settings?.cashier || 'Counter 1').trim(),
+    thankYouMessage: String(source.settings?.thankYouMessage || 'Thank you for shopping with us.').trim(),
+    terms: String(source.settings?.terms || '').trim(),
+    enableRoundOff: Boolean(source.settings?.enableRoundOff),
+    storeLogo: String(source.settings?.storeLogo || ''),
+    partiesBannerDismissed: Boolean(source.settings?.partiesBannerDismissed),
+    created_at: String(source.settings?.created_at || nowISO()),
+    updated_at: nowISO(),
+  }
   if (typeof settings.storeLogo === 'string') {
     if (
       settings.storeLogo.startsWith(LEGACY_PLACEHOLDER_LOGO) ||
       settings.storeLogo === LEGACY_BUNDLED_LOGO
     ) {
-      settings.storeLogo = DEFAULT_SETTINGS.storeLogo
+      settings.storeLogo = ''
     }
   }
   const companies = (
     Array.isArray(source.companies) && source.companies.length
       ? source.companies
-      : defaultCompanies(settings)
+      : []
   ).map((company, index) => ({
     id: company.id || `co-${String(index + 1).padStart(3, '0')}`,
     name: String(company.name || settings.storeName || 'My Business').trim(),
@@ -90,7 +102,9 @@ function sanitizeBillerData(raw) {
     address: String(company.address || ''),
     primary: company.primary ?? index === 0,
   }))
-  const primaryCompanyId = companies.find((c) => c.primary)?.id || companies[0].id
+  const primaryCompanyId = companies.length
+    ? companies.find((c) => c.primary)?.id || companies[0].id
+    : 'co-001'
   const activeCompanyId = companies.some((c) => c.id === source.activeCompanyId)
     ? source.activeCompanyId
     : primaryCompanyId
@@ -141,7 +155,7 @@ function sanitizeBillerData(raw) {
   })
 
   // Strip purchase_price so Biller terminals never expose supplier cost / margins
-  const products = (Array.isArray(source.products) ? source.products : []).map(
+  const products = stamp((Array.isArray(source.products) ? source.products : [])).map(
     ({ purchase_price, ...rest }) => ({
       ...rest,
       discount_type: rest.discount_type === 'amount' ? 'amount' : 'percent',
@@ -151,8 +165,8 @@ function sanitizeBillerData(raw) {
 
   return {
     schemaVersion: SCHEMA_VERSION,
-    seeded: source.seeded !== false,
-    demo: source.demo !== false,
+    seeded: false,
+    demo: false,
     products,
     categories: Array.isArray(source.categories) ? source.categories : [],
     customers: stamp(source.customers).map((c) => ({
@@ -206,7 +220,6 @@ function getLanClient() {
 
 export const useAppStore = create((set, get) => ({
   hydrated: false,
-  storageError: null,
   shift: readStoredShift(),
   lanStatus: {
     connected: false,
@@ -218,27 +231,49 @@ export const useAppStore = create((set, get) => ({
     lastSyncAt: null,
     error: null,
   },
-  ...sanitizeBillerData(buildDemoDataset()),
+  ...sanitizeBillerData({}),
 
   hydrate() {
     if (get().hydrated) return
-    const stored = readStoredState()
-    const data = stored ? sanitizeBillerData(stored) : sanitizeBillerData(buildDemoDataset())
-    set({ ...data, hydrated: true, shift: readStoredShift() })
-    if (!stored) {
-      const result = writeStoredState(get(), { immediate: true })
-      if (!result.ok) set({ storageError: result.error })
-    }
-    if (typeof window !== 'undefined' && typeof WebSocket !== 'undefined') {
-      getLanClient().start()
+    set({ ...sanitizeBillerData({}), hydrated: true, shift: readStoredShift() })
+    if (typeof window !== 'undefined') {
+      const token = typeof localStorage !== 'undefined' ? localStorage.getItem('pos_biller_token') : null
+      if (token && typeof fetch !== 'undefined') {
+        const base = getHubUrl()
+        fetch(`${base}/api/sync/biller-state`, { headers: { Authorization: `Bearer ${token}` } })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.has_state && d?.state) get().applyRemoteState(d.state)
+          })
+          .catch(() => {})
+      }
+      if (typeof WebSocket !== 'undefined') {
+        getLanClient().start()
+      }
     }
   },
 
   applyRemoteState(remote) {
     if (!remote || typeof remote !== 'object') return
     const normalized = sanitizeBillerData(remote)
-    set({ ...normalized, hydrated: true })
-    writeStoredState(get(), { immediate: true })
+    const local = get()
+    // Backend state doesn't carry shift metadata; preserve it so the active
+    // shift/cash-drawer stats don't lose the current bill after WS sync.
+    const localShiftBySaleId = new Map(
+      (local.sales || [])
+        .filter((s) => s?.id && (s.shift_id || s.counter_name))
+        .map((s) => [s.id, { shift_id: s.shift_id || '', counter_name: s.counter_name || '' }]),
+    )
+    const mergedSales = (normalized.sales || []).map((s) => {
+      const localShift = localShiftBySaleId.get(s.id)
+      if (!localShift) return s
+      return {
+        ...s,
+        shift_id: s.shift_id || localShift.shift_id,
+        counter_name: s.counter_name || localShift.counter_name,
+      }
+    })
+    set({ ...normalized, sales: mergedSales, hydrated: true })
   },
 
   reconnectLan(url) {
@@ -415,7 +450,14 @@ export const useAppStore = create((set, get) => ({
           return { ok: false, error: res.error || 'Could not sync sale to server' }
         }
         if (res.ok && res.sale) {
-          const syncedSale = res.sale
+          // Server is authoritative for totals/numbering, but it doesn't store
+          // shift metadata yet; preserve local shift fields for drawer stats.
+          const syncedSale = {
+            ...sale,
+            ...res.sale,
+            shift_id: res.sale.shift_id || sale.shift_id || '',
+            counter_name: res.sale.counter_name || sale.counter_name || '',
+          }
           const freshState = get()
           const already = freshState.sales.some((s) => s.id === syncedSale.id)
           if (!already) {
@@ -428,6 +470,12 @@ export const useAppStore = create((set, get) => ({
                 nextInvoiceNumber: Math.max(freshState.settings.nextInvoiceNumber || 1, number + 1),
                 updated_at: nowISO(),
               },
+            })
+          } else {
+            // WS/state sync may have arrived first; ensure the local shift stats
+            // still see this sale.
+            set({
+              sales: freshState.sales.map((s) => (s.id === syncedSale.id ? { ...s, ...syncedSale } : s)),
             })
           }
           return { ok: true, sale: syncedSale }
@@ -638,31 +686,3 @@ export const useAppStore = create((set, get) => ({
     set({ settings })
   },
 }))
-
-/* persist every change (debounced) */
-useAppStore.subscribe((state, prevState) => {
-  if (!state.hydrated) return
-  if (
-    state.lanStatus !== prevState.lanStatus &&
-    state.sales === prevState.sales &&
-    state.products === prevState.products &&
-    state.customers === prevState.customers &&
-    state.returns === prevState.returns &&
-    state.parkedBills === prevState.parkedBills &&
-    state.settings === prevState.settings
-  ) {
-    return
-  }
-  writeStoredState(state, {
-    onError: (error) => {
-      if (useAppStore.getState().storageError !== error) {
-        useAppStore.setState({ storageError: error })
-      }
-    },
-    onSuccess: () => {
-      if (useAppStore.getState().storageError) {
-        useAppStore.setState({ storageError: null })
-      }
-    },
-  })
-})

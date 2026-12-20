@@ -317,7 +317,7 @@ export default function Debts() {
         footer={
           <>
             <Button variant="ghost" onClick={() => setCollecting(null)}>{t("Cancel")}</Button>
-            <Button variant="primary" icon={Banknote} onClick={submitCollect}>{t("Record collection")}</Button>
+            <Button variant="success" icon={Banknote} onClick={submitCollect}>{t("Record collection")}</Button>
           </>
         }
       >

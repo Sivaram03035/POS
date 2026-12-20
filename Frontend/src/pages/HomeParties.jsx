@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  BookUser,
   Coins,
   Landmark,
   Package,
@@ -13,7 +12,6 @@ import {
   ScanBarcode,
   ShoppingBag,
   Trash2,
-  Upload,
   Users,
   Wallet,
   X } from
@@ -46,14 +44,6 @@ const TABS = [
 { key: 'items', label: 'Items' }];
 
 
-const SAMPLE_CONTACTS = [
-{ name: 'Vasan Provision Store', phone: '9840112233', kind: 'customer' },
-{ name: 'Meena Ravi', phone: '9884455661', kind: 'customer' },
-{ name: 'Kumar Catering Service', phone: '9600123400', kind: 'customer' },
-{ name: 'Noorjahan Fabrics', phone: '9445223344', kind: 'supplier' },
-{ name: 'Sakthi Plastics', phone: '9789001122', kind: 'supplier' }];
-
-
 const blankParty = {
   kind: 'customer',
   name: '',
@@ -83,8 +73,6 @@ export default function HomeParties() {
   const addParty = useAppStore((s) => s.addParty);
   const updateParty = useAppStore((s) => s.updateParty);
   const deleteParty = useAppStore((s) => s.deleteParty);
-  const importParties = useAppStore((s) => s.importParties);
-  const dismissPartiesBanner = useAppStore((s) => s.dismissPartiesBanner);
 
   const activeCompany = companies.find((c) => c.id === activeCompanyId) || companies[0];
   const scopedSales = useMemo(() => sales.filter((s) => inCompany(s, activeCompanyId)), [sales, activeCompanyId]);
@@ -244,18 +232,6 @@ export default function HomeParties() {
     toast.success('Party removed', 'The address book has been updated.');
   };
 
-  const importContacts = () => {
-    const result = importParties(SAMPLE_CONTACTS);
-    if (!result.created) {
-      toast.info('Nothing new to import', 'Those contacts are already in your address book.');
-      return;
-    }
-    toast.success(
-      `${result.created} ${result.created === 1 ? 'party' : 'parties'} imported`,
-      'Device contacts were added to the address book.'
-    );
-  };
-
   const quickActions = [
   { label: 'Sale invoice', to: '/billing', icon: ScanBarcode },
   { label: 'Purchase bill', to: '/purchase/bills', icon: ShoppingBag },
@@ -271,35 +247,11 @@ export default function HomeParties() {
         title={t("Home & Parties")}
         description={`Balances, activity and catalogue for ${activeCompany?.name || 'this business'}. Parties are shared across the workspace.`}
         actions={
-        <>
-            <Button variant="secondary" size="sm" icon={Upload} onClick={importContacts}>{t("Import parties")}</Button>
+          <>
             <Button variant="primary" size="sm" icon={Plus} onClick={() => openAdd('customer')}>{t("New Party")}</Button>
           </>
         }
       />
-
-      {!settings.partiesBannerDismissed ?
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-pos-primary/20 bg-pos-primary-light/70 px-3.5 py-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-pos-surface text-pos-primary ring-1 ring-pos-primary/20">
-            <BookUser className="h-4 w-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-pos-primary">{t("Bring your address book with you")}</p>
-            <p className="text-[11.5px] leading-snug text-pos-primary/70">{t("Import customers and suppliers from device contacts once, then keep balances and activity in one list.")}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" icon={Upload} onClick={importContacts}>{t("Import from device")}</Button>
-            <button
-            type="button"
-            onClick={dismissPartiesBanner}
-            className="btn-icon h-8 w-8 border-transparent bg-transparent"
-            aria-label={t("Dismiss import banner")}
-          >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div> :
-      null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

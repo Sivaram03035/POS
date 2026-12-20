@@ -3,6 +3,10 @@ import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'rea
 import { Compass, Home, Loader2 } from 'lucide-react'
 import { ToastProvider } from './context/ToastContext.jsx'
 import { useAppStore } from './store/useAppStore.js'
+import { useAuthStore } from './store/useAuthStore.js'
+import { hydrateHubUrlFromDesktop } from './services/lanSyncService.js'
+import Login from './pages/Login.jsx'
+import UsersCounters from './pages/UsersCounters.jsx'
 import AppLayout from './components/layout/AppLayout.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Billing from './pages/Billing.jsx'
@@ -25,6 +29,7 @@ import CashBank from './pages/CashBank.jsx'
 import Payments from './pages/Payments.jsx'
 import Documents from './pages/Documents.jsx'
 import MobilePos from './pages/MobilePos.jsx'
+import MobileAddProduct from './pages/MobileAddProduct.jsx'
 import Debts from './pages/Debts.jsx'
 import ProfitLoss from './pages/ProfitLoss.jsx'
 import Button from './components/common/Button.jsx'
@@ -39,7 +44,7 @@ function BootScreen() {
         </span>
         <div className="text-center">
           <p className="text-[14px] font-semibold text-pos-text-main">{t("Opening the store…")}</p>
-          <p className="mt-0.5 text-[11.5px] text-pos-text-secondary">{t("Loading products, bills and settings from this browser.")}</p>
+          <p className="mt-0.5 text-[11.5px] text-pos-text-secondary">{t("Syncing store state from the backend.")}</p>
         </div>
       </div>
     </div>
@@ -73,12 +78,40 @@ function DocumentRoute() {
 export default function App() {
   const hydrated = useAppStore((s) => s.hydrated)
   const hydrate = useAppStore((s) => s.hydrate)
+  const authUser = useAuthStore((s) => s.user)
+  const authChecking = useAuthStore((s) => s.checking)
+  const initAuth = useAuthStore((s) => s.init)
 
   useEffect(() => {
-    hydrate()
-  }, [hydrate])
+    let cancelled = false
+    // Wait for the packaged desktop config before auth/sync start, otherwise
+    // a remote terminal briefly uses localhost and can fail to connect.
+    hydrateHubUrlFromDesktop().finally(() => {
+      if (!cancelled) {
+        initAuth()
+        hydrate()
+      }
+    })
+    return () => { cancelled = true }
+  }, [initAuth, hydrate])
 
-  if (!hydrated) return <BootScreen />
+  const isMobileAddRoute = window.location.hash.startsWith('#/mobile-add-product')
+  if (isMobileAddRoute) {
+    return (
+      <ToastProvider>
+        <MobileAddProduct />
+      </ToastProvider>
+    )
+  }
+
+  if (!hydrated || authChecking) return <BootScreen />
+  if (!authUser) {
+    return (
+      <ToastProvider>
+        <Login />
+      </ToastProvider>
+    )
+  }
 
   return (
     <ToastProvider>
@@ -94,9 +127,11 @@ export default function App() {
             <Route path="parties/customers" element={<Customers />} />
             <Route path="parties/suppliers" element={<Suppliers />} />
             <Route path="items" element={<Products />} />
+            <Route path="mobile-add-product" element={<MobileAddProduct />} />
 
             {/* Business */}
             <Route path="dashboard" element={<Dashboard />} />
+            <Route path="users" element={<UsersCounters />} />
             <Route path="reports" element={<Reports />} />
             <Route path="profit-loss" element={<ProfitLoss />} />
 

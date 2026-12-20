@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Banknote,
+  Download,
   Eye,
   MessageCircle,
   Printer,
@@ -18,6 +19,7 @@ import { fmtINR, fmtQty } from '../utils/currency.js'
 import { formatDateTime, dateKey, addDays } from '../utils/date.js'
 import { paymentLabel, saleStatusMeta } from '../utils/invoice.js'
 import { printDocument } from '../utils/print.js'
+import { downloadPdf, generatePdf, printPdf } from '../utils/pdf.js'
 import PageHeader from '../components/common/PageHeader.jsx'
 import Button from '../components/common/Button.jsx'
 import Badge from '../components/common/Badge.jsx'
@@ -27,12 +29,14 @@ import Pagination from '../components/common/Pagination.jsx'
 import EmptyState from '../components/common/EmptyState.jsx'
 import Modal from '../components/common/Modal.jsx'
 import PrintSheet from '../components/common/PrintSheet.jsx'
+import PdfSheet from '../components/common/PdfSheet.jsx'
 import InvoiceDocument from '../components/common/InvoiceDocument.jsx'
 import PdfIncludeOptions from '../components/common/PdfIncludeOptions.jsx'
 import StatCard from '../components/common/StatCard.jsx'
 import { cx } from '../utils/cx.js'
 import { saleShareMessage } from '../utils/whatsapp.js'
 import { useWhatsAppShare } from '../hooks/useWhatsAppShare.js'
+import { useToast } from '../context/ToastContext.jsx'
 import ShareOptionsModal from '../components/common/ShareOptions.jsx'
 import { t } from '../utils/language.js'
 
@@ -44,8 +48,11 @@ const QUICK_RANGES = [
 
 export default function CounterBills() {
   const navigate = useNavigate()
+  const toast = useToast()
   const shareWhatsApp = useWhatsAppShare()
   const invoicePrintRef = useRef(null)
+  const pdfSheetRef = useRef(null)
+  const [pdfBusy, setPdfBusy] = useState('')
   const sales = useAppStore((s) => s.sales)
   const customers = useAppStore((s) => s.customers)
   const settings = useAppStore((s) => s.settings)
@@ -89,6 +96,42 @@ export default function CounterBills() {
   const totalRevenue = useMemo(() => filtered.reduce((s, x) => s + (Number(x.total) || 0), 0), [filtered])
   const tenders = useMemo(() => paymentTotals(filtered), [filtered])
   const page = usePagination(sorted, 12)
+
+  const buildPdf = async () => {
+    if (!selected || !pdfSheetRef.current) return null
+    return generatePdf({
+      element: pdfSheetRef.current,
+      filename: `${selected.invoice_no}.pdf`,
+      mode: printMode,
+    })
+  }
+
+  const handleDownloadPdf = async () => {
+    setPdfBusy('download')
+    try {
+      const pdf = await buildPdf()
+      if (!pdf) return
+      downloadPdf(pdf.blob, pdf.filename)
+      toast.success(t('PDF downloaded'), t('The bill was saved as a PDF file.', settings.language))
+    } catch (error) {
+      toast.error(t('Could not generate PDF'), error?.message)
+    } finally {
+      setPdfBusy('')
+    }
+  }
+
+  const handlePrintPdf = async () => {
+    setPdfBusy('print')
+    try {
+      const pdf = await buildPdf()
+      if (!pdf) return
+      await printPdf(pdf.blob)
+    } catch (error) {
+      toast.error(t('Could not print PDF'), error?.message)
+    } finally {
+      setPdfBusy('')
+    }
+  }
 
   const applyQuick = (days) => {
     setFrom(dateKey(addDays(new Date(), -days)))
@@ -310,8 +353,11 @@ export default function CounterBills() {
                 {t('Return items')}
               </Button>
             ) : null}
-            <Button variant="primary" icon={Printer} onClick={() => printDocument(printMode, settings.receiptWidth)}>
-              {t('Print / Save PDF')}
+            <Button variant="secondary" icon={Download} loading={pdfBusy === 'download'} onClick={handleDownloadPdf}>
+              {t('Download PDF')}
+            </Button>
+            <Button variant="primary" icon={Printer} loading={pdfBusy === 'print'} onClick={handlePrintPdf}>
+              {t('Print PDF')}
             </Button>
             <Button
               variant="secondary"
@@ -321,7 +367,7 @@ export default function CounterBills() {
                 setShareModalData({
                   defaultMessage: message,
                   defaultFilename: `${selected.invoice_no}.pdf`,
-                  elementRef: invoicePrintRef.current,
+                  elementRef: pdfSheetRef.current,
                   pdfIncludeOptions: pdfInclude,
                 })
                 setShareModalOpen(true)
@@ -338,6 +384,7 @@ export default function CounterBills() {
               <div className="inline-flex rounded-lg border border-pos-border bg-pos-surface-elevated p-0.5">
                 {[
                   { key: 'receipt', label: '80mm receipt' },
+                  { key: 'receipt-58', label: '58mm receipt' },
                   { key: 'a4', label: 'A4 invoice' },
                 ].map((m) => (
                   <button
@@ -370,6 +417,14 @@ export default function CounterBills() {
         <PrintSheet>
           <InvoiceDocument sale={selected} settings={settings} customer={selectedCustomer} mode={printMode} options={pdfInclude} />
         </PrintSheet>
+      ) : null}
+
+      {selected ? (
+        <PdfSheet active={Boolean(selected)} mode={printMode}>
+          <div ref={pdfSheetRef} className="bg-white">
+            <InvoiceDocument sale={selected} settings={settings} customer={selectedCustomer} mode={printMode} options={pdfInclude} />
+          </div>
+        </PdfSheet>
       ) : null}
 
       <ShareOptionsModal

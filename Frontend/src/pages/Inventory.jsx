@@ -86,7 +86,24 @@ export default function Inventory() {
     count: 27,
   })
   const [stickerPreviewPage, setStickerPreviewPage] = useState(0)
+  const [lowStockPrintOpen, setLowStockPrintOpen] = useState(false)
+  const [lowStockPrintMode, setLowStockPrintMode] = useState('a4')
+  const [lowStockPrintLang, setLowStockPrintLang] = useState(settings.language || 'en')
   const language = settings.language || 'en'
+
+  const openLowStockPrint = () => {
+    setLowStockPrintLang(settings.language || 'en')
+    setLowStockPrintMode('a4')
+    setLowStockPrintOpen(true)
+  }
+
+  const lowStockItems = useMemo(
+    () => products.filter((p) => {
+      const st = stockStatus(p, settings)
+      return st === 'low' || st === 'out'
+    }),
+    [products, settings],
+  )
 
   const summary = useMemo(() => inventorySummary(products, settings), [products, settings])
   const categories = useMemo(() => ['All', ...new Set(products.map((p) => p.category))], [products])
@@ -369,6 +386,7 @@ export default function Inventory() {
         actions={
           <>
             <Button variant="secondary" size="sm" icon={Download} onClick={() => { exportInventory(products, settings); toast.success('Inventory exported', 'Excel file downloaded.') }}>{t("Export")}</Button>
+            <Button variant="secondary" size="sm" icon={Printer} onClick={openLowStockPrint} disabled={!lowStockItems.length}>{t("Print low stock")} ({lowStockItems.length})</Button>
             <Button variant="secondary" size="sm" icon={Printer} onClick={() => openSticker(products[0])} disabled={!products.length}>{t("Print sticker")}</Button>
             <Button variant="primary" size="sm" icon={SlidersHorizontal} onClick={() => openAdjust(products[0], 'in')} disabled={!products.length}>{t("Adjust stock")}</Button>
           </>
@@ -702,7 +720,7 @@ export default function Inventory() {
         ) : null}
       </Modal>
 
-      <PrintSheet active={Boolean(stickerProduct) && !stickerError}>
+      <PrintSheet active={Boolean(stickerProduct) && !stickerError && !lowStockPrintOpen}>
         {stickerProduct ? (
           <StickerSheet
             product={stickerProduct}
@@ -713,6 +731,111 @@ export default function Inventory() {
             count={stickerForm.count}
           />
         ) : null}
+      </PrintSheet>
+
+      <Modal
+        open={lowStockPrintOpen}
+        onClose={() => setLowStockPrintOpen(false)}
+        title={t('Low stock items')}
+        subtitle={`${lowStockItems.length} ${t('products needing replenishment')}`}
+        size="lg"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setLowStockPrintOpen(false)}>{t('Close')}</Button>
+            <Button
+              variant="primary"
+              icon={Printer}
+              onClick={() => printDocument(lowStockPrintMode === 'receipt-58' ? 'receipt-58' : lowStockPrintMode, lowStockPrintMode === 'receipt' ? (settings.receiptWidth || '80') : undefined)}
+            >
+              {t('Print / Save PDF')}
+            </Button>
+          </>
+        }
+      >
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-pos-border bg-pos-surface-elevated p-0.5">
+            {[
+              { key: 'a4', label: 'A4' },
+              { key: 'receipt', label: '80mm' },
+              { key: 'receipt-58', label: '58mm' },
+            ].map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                onClick={() => setLowStockPrintMode(m.key)}
+                className={cx('rounded-md px-3 py-1 text-[11.5px] font-semibold transition-colors', lowStockPrintMode === m.key ? 'bg-pos-surface text-pos-text-main shadow-sm' : 'text-pos-text-secondary')}
+              >
+                {t(m.label)}
+              </button>
+            ))}
+          </div>
+          <select className="select input-sm w-auto" value={lowStockPrintLang} onChange={(e) => setLowStockPrintLang(e.target.value)} aria-label={t('Language')}>
+            <option value="en">{t('English')}</option>
+            <option value="ta">{t('Tamil')}</option>
+          </select>
+          <p className="text-[10.5px] text-pos-text-muted">{t('Select sheet size and language before printing.')}</p>
+        </div>
+        <div className="max-h-96 overflow-y-auto rounded-lg border border-pos-border bg-pos-surface">
+          <div className={cx('p-4 text-[12px] text-pos-text-main', lowStockPrintMode !== 'a4' && 'mx-auto max-w-[340px]')}>
+            <div className="mb-3 border-b border-pos-border pb-2">
+              <p className="text-[14px] font-bold">{settings.storeName || 'Store'}</p>
+              <p className="text-[11px] text-pos-text-secondary">{lowStockPrintLang === 'ta' ? 'குறைந்த இருப்பு அறிக்கை' : 'Low Stock Report'}</p>
+              <p className="text-[10.5px] text-pos-text-muted">{lowStockItems.length} {lowStockPrintLang === 'ta' ? 'பொருட்கள்' : 'item(s)'}</p>
+            </div>
+            <table className="w-full text-left text-[11px]">
+              <thead>
+                <tr className="border-b border-pos-border text-[10px] uppercase text-pos-text-muted">
+                  <th className="py-1.5 pr-2">{lowStockPrintLang === 'ta' ? 'பொருள்' : 'Product'}</th>
+                  <th className="py-1.5 pr-2 text-right">{lowStockPrintLang === 'ta' ? 'இருப்பு' : 'Stock'}</th>
+                  <th className="py-1.5 text-right">{lowStockPrintLang === 'ta' ? 'குறைந்தபட்சம்' : 'Min'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lowStockItems.map((p) => (
+                  <tr key={p.id} className="border-b border-pos-border/60">
+                    <td className="py-1.5 pr-2">
+                      <p className="font-medium">{lowStockPrintLang === 'ta' ? (p.name_ta || p.name) : p.name}</p>
+                      <p className="text-[9.5px] text-pos-text-muted">{p.product_id || '—'}{p.category ? ` · ${p.category}` : ''}</p>
+                    </td>
+                    <td className="py-1.5 pr-2 text-right font-semibold text-pos-danger">{fmtQty(p.stock)}</td>
+                    <td className="py-1.5 text-right">{p.min_stock ?? settings.lowStockThreshold ?? 5}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </Modal>
+
+      <PrintSheet active={lowStockPrintOpen}>
+        <div className={cx('bg-white p-4 text-black', lowStockPrintMode !== 'a4' ? 'mx-auto max-w-[80mm] p-2 text-[10px]' : 'text-[12px]')}>
+          <div className="mb-3 border-b border-gray-300 pb-2">
+            <h1 className={cx('font-bold', lowStockPrintMode !== 'a4' ? 'text-[13px]' : 'text-[16px]')}>{settings.storeName || 'Store'}</h1>
+            <p className="text-[10px] text-gray-600">{lowStockPrintLang === 'ta' ? 'குறைந்த இருப்பு அறிக்கை' : 'Low Stock Report'}</p>
+            <p className="text-[10px] text-gray-500">{lowStockItems.length} {lowStockPrintLang === 'ta' ? 'பொருட்கள்' : 'item(s)'}</p>
+          </div>
+          <table className="w-full border-collapse text-left text-[10px]">
+            <thead>
+              <tr className="border-b border-gray-400">
+                <th className="py-1 pr-1">{lowStockPrintLang === 'ta' ? 'பொருள்' : 'Product'}</th>
+                <th className="py-1 pr-1 text-right">{lowStockPrintLang === 'ta' ? 'இருப்பு' : 'Stock'}</th>
+                <th className="py-1 text-right">{lowStockPrintLang === 'ta' ? 'குறைந்தபட்சம்' : 'Min'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lowStockItems.map((p) => (
+                <tr key={p.id} className="border-b border-gray-200">
+                  <td className="py-1 pr-1">
+                    <div className="font-medium">{lowStockPrintLang === 'ta' ? (p.name_ta || p.name) : p.name}</div>
+                    <div className="text-[9px] text-gray-500">{p.product_id || ''}</div>
+                  </td>
+                  <td className="py-1 pr-1 text-right font-semibold">{fmtQty(p.stock)}</td>
+                  <td className="py-1 text-right">{p.min_stock ?? settings.lowStockThreshold ?? 5}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </PrintSheet>
 
       <ProductFormModal

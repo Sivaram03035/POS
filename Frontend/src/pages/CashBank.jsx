@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownLeft, ArrowUpRight, BookOpen, Landmark, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Landmark, SlidersHorizontal, Wallet } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore.js';
 import { inCompany } from '../services/expenseService.js';
 import { buildFinanceLedger, filterLedger, financeSummary } from '../services/financeService.js';
-import { fmtINR } from '../utils/currency.js';
+import { fmtINR, parseMoneyToPaise, rupeesInput } from '../utils/currency.js';
+import Modal from '../components/common/Modal.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import { dateKey, formatDate, formatTime } from '../utils/date.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import Button from '../components/common/Button.jsx';
@@ -29,6 +31,12 @@ export default function CashBank() {
   const suppliers = useAppStore((s) => s.suppliers);
   const companies = useAppStore((s) => s.companies);
   const activeCompanyId = useAppStore((s) => s.activeCompanyId);
+  const updateCompany = useAppStore((s) => s.updateCompany);
+  const toast = useToast();
+
+  const [balanceModalOpen, setBalanceModalOpen] = useState(false);
+  const [cashInput, setCashInput] = useState('0');
+  const [bankInput, setBankInput] = useState('0');
 
   const [account, setAccount] = useState('all');
   const [direction, setDirection] = useState('all');
@@ -79,6 +87,18 @@ export default function CashBank() {
         description={`Every rupee in and out of ${activeCompany?.name || 'this business'}, derived from bills, vouchers and payments.`}
         actions={
         <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={SlidersHorizontal}
+              onClick={() => {
+                setCashInput(rupeesInput(summary.cash));
+                setBankInput(rupeesInput(summary.bank));
+                setBalanceModalOpen(true);
+              }}
+            >
+              {t("Set Balances")}
+            </Button>
             <Link to="/sale/payment-in">
               <Button variant="secondary" size="sm" icon={ArrowDownLeft}>{t("Payment-In")}</Button>
             </Link>
@@ -189,6 +209,53 @@ export default function CashBank() {
           label={t("entries")}
         />
       </div>
+
+      <Modal
+        open={balanceModalOpen}
+        onClose={() => setBalanceModalOpen(false)}
+        title={t("Set Cash & Bank Balances")}
+        description={t("Set the current Cash Balance and Bank Balance for this store.")}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setBalanceModalOpen(false)}>{t("Cancel")}</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (!activeCompany) return;
+                const targetCash = parseMoneyToPaise(cashInput || '0');
+                const targetBank = parseMoneyToPaise(bankInput || '0');
+                const ledgerCashNet = summary.cash - (activeCompany.opening_cash || 0);
+                const ledgerBankNet = summary.bank - (activeCompany.opening_bank || 0);
+                updateCompany(activeCompany.id, {
+                  opening_cash: Math.max(0, targetCash - ledgerCashNet),
+                  opening_bank: Math.max(0, targetBank - ledgerBankNet),
+                });
+                toast.success(t("Balances updated"));
+                setBalanceModalOpen(false);
+              }}
+            >
+              {t("Save Balances")}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <Input
+            label={t("Cash Balance (₹)")}
+            inputMode="decimal"
+            value={cashInput}
+            onChange={(e) => setCashInput(e.target.value)}
+            data-modal-autofocus
+          />
+          <Input
+            label={t("Bank Balance (₹)")}
+            inputMode="decimal"
+            value={bankInput}
+            onChange={(e) => setBankInput(e.target.value)}
+          />
+        </div>
+      </Modal>
     </div>);
 
 }

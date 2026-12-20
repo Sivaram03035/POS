@@ -29,6 +29,8 @@ import Modal from '../components/common/Modal.jsx'
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx'
 import Barcode from '../components/common/Barcode.jsx'
 import ProductFormModal from '../components/modals/ProductFormModal.jsx'
+import MobileAddProductModal from '../components/modals/MobileAddProductModal.jsx'
+import { Smartphone } from 'lucide-react'
 import { useToast } from '../context/ToastContext.jsx'
 import { cx } from '../utils/cx.js'
 import { t } from '../utils/language.js'
@@ -49,6 +51,7 @@ export default function Products() {
   const [stockFilter, setStockFilter] = useState('all')
   const [sort, setSort] = useState('name')
   const [formOpen, setFormOpen] = useState(false)
+  const [mobileQrOpen, setMobileQrOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [detail, setDetail] = useState(null)
   const [deleting, setDeleting] = useState(null)
@@ -180,6 +183,7 @@ export default function Products() {
         actions={
           <>
             <Button variant="secondary" size="sm" icon={FileSpreadsheet} onClick={() => navigate('/excel')}>{t("Import")}</Button>
+            <Button variant="secondary" size="sm" icon={Smartphone} onClick={() => setMobileQrOpen(true)}>{t("Add product via Mobile")}</Button>
             <Button variant="secondary" size="sm" icon={Download} onClick={onExport}>{t("Export (")}{filtered.length})
             </Button>
             <Button
@@ -279,6 +283,7 @@ export default function Products() {
         <Pagination page={page} totalPages={totalPages} onChange={setPage} total={total} pageSize={12} label={t("products")} />
       </div>
 
+      <MobileAddProductModal open={mobileQrOpen} onClose={() => setMobileQrOpen(false)} />
       <ProductFormModal
         open={formOpen}
         onClose={() => { setFormOpen(false); setEditing(null) }}
